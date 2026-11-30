@@ -4,6 +4,7 @@
 | :--- | :--- | :--- | :--- |
 | 25/11/2026 | 1.0 | Registro da entrega final da Unidade 4: os dezenove itens pedidos pelo docente com o lugar de cada um no site, o roteiro da apresentação pelas histórias do MVP e os espaços do vídeo e do feedback final do Instituto | Maria Eduarda Marques |
 | 29/11/2026 | 1.1 | Roteiro estruturado da apresentação pelas dezessete histórias do MVP e ligação às lições aprendidas da Unidade 4 | Rodrigo Henrique |
+| 30/11/2026 | 1.2 | Síntese da validação final de 30/11/2026 na seção 3 | Maria Eduarda Marques |
 
 ---
 
@@ -61,8 +62,17 @@ A apresentação segue as histórias do MVP, uma a uma: a história e o seu ator
 
 ## 3. Feedback final do Instituto
 
+A validação final aconteceu em 30/11/2026, por videoconferência, com a demonstração de cada história do MVP no ambiente de homologação. Cada área do Instituto conferiu os critérios das suas histórias.
+
+- **Resultado:** 14 histórias validadas, 2 com ajuste e 1 pendente. Com exceção da administração de contas, que será validada depois da implantação, o Instituto confirmou a conclusão dos requisitos do MVP.
+- **O que o Instituto destacou:** o acompanhamento de prazos, comparado ao controle atual em pastas no Google Drive; o relatório em PDF com código de verificação de integridade.
+- **Ajustes pedidos:** a posição na lista de espera fica visível só para a equipe; a planilha exportada precisa de melhor formatação.
+- **Pedidos novos:** guardar as versões anteriores do documento formal e definir o perfil da Presidência.
+
+O resultado de cada história está nas seções [7.3.3](../visao/7-equipe-e-cliente.md#733-avaliacoes-realizadas-e-o-que-cada-uma-cobre) e [10.2.8](../requisitos/10-backlog.md#1028-validacao-com-o-instituto). A ata está em conferência pelo Instituto.
+
 !!! warning "A incluir antes da entrega"
-    Gravação do feedback final do Instituto sobre o produto entregue, com a autorização de uso acadêmico, e a síntese do que foi dito, com o link para a ata.
+    Gravação do feedback final, com a autorização de uso acadêmico do Instituto.
 
 ---
 

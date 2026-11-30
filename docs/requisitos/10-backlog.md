@@ -26,6 +26,7 @@
 | 26/11/2026 | 2.17 | Alinhamento das hipóteses avaliadas na 10.2.6 aos registros efetivos das sessões de 28/09 a 12/11/2026 | Rodrigo Henrique |
 | 30/11/2026 | 2.18 | Remissão da 10.2.7 à situação da verificação dos RNFs (8.3.1) | Daniel Batista |
 | 30/11/2026 | 2.19 | Conferência da Definition of Done nas dezessete fichas de histórias do MVP e síntese da conferência na 10.1, alinhadas à seção 8.3.1 | Rodrigo Henrique |
+| 30/11/2026 | 2.20 | Sessão de validação de 30/11/2026 na 10.2.8; HU-07c com a posição na lista de espera visível só para a equipe (CA-07c.1), conforme a validação | Maria Eduarda Marques |
 
 ---
 
@@ -407,7 +408,7 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 
 <a id="hu-07c"></a>
 ??? note "HU-07c · Saber se conseguiu a vaga ou a posição na lista de espera"
-    Como pessoa interessada em uma atividade do Instituto, quero saber se consegui a vaga ou qual é minha posição na lista de espera, para me organizar.
+    Como pessoa interessada em uma atividade do Instituto, quero saber se consegui a vaga ou se fiquei na lista de espera, para me organizar.
 
     **Épico:** Pessoas
 
@@ -417,7 +418,7 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 
     **Critérios de aceitação**
 
-    - CA-07c.1 Com as vagas esgotadas, a inscrição entra na lista de espera e a pessoa é informada da posição.
+    - CA-07c.1 Com as vagas esgotadas, a inscrição entra na lista de espera e a pessoa é informada de que está na espera, sem a posição; a posição aparece só para a equipe, na lista de inscritos.
     - CA-07c.2 A lista de espera segue a ordem de chegada das inscrições.
     - CA-07c.3 Com vaga livre e a confirmação automática desligada, o coordenador confirma a vaga de quem escolher na lista de espera; com menos vagas, ninguém perde a vaga já confirmada 🔧.
     - CA-07c.4 Com pessoas na lista de espera, a vaga que se libera é de quem espera: uma inscrição nova entra no fim da fila, mesmo havendo vaga livre 🔧.
@@ -968,7 +969,7 @@ A classe diz quando o requisito passa a valer; o resultado da verificação de c
 
 ### 10.2.8 Validação com o Instituto
 
-O recorte foi validado com o Instituto em três sessões: a de 28/09/2026 aprovou o MVP, a de 08/10/2026 confirmou o recorte e a de 29/10/2026, com a demonstração da primeira entrega, respondeu parte dos pontos em aberto da [seção 8.6](8-requisitos.md#86-pontos-em-aberto-e-auditoria-de-lacunas). Os registros de 08/10 e de 29/10 são preliminares e aguardam a conferência do Instituto. Cada sessão avaliou um objeto diferente (o recorte do MVP ou o incremento implementado), e a [seção 7.3.3](../visao/7-equipe-e-cliente.md#733-avaliacoes-realizadas-e-o-que-cada-uma-cobre) diz o que cada uma cobre.
+O recorte foi validado com o Instituto em três sessões: a de 28/09/2026 aprovou o MVP, a de 08/10/2026 confirmou o recorte e a de 29/10/2026, com a demonstração da primeira entrega, respondeu parte dos pontos em aberto da [seção 8.6](8-requisitos.md#86-pontos-em-aberto-e-auditoria-de-lacunas). Os registros de 08/10 e de 29/10 são preliminares e aguardam a conferência do Instituto. A validação final, em 30/11/2026, conferiu o incremento história por história, com a área competente de cada uma. Cada sessão avaliou um objeto diferente (o recorte do MVP ou o incremento implementado), e a [seção 7.3.3](../visao/7-equipe-e-cliente.md#733-avaliacoes-realizadas-e-o-que-cada-uma-cobre) diz o que cada uma cobre.
 
 **Alcance da validação:** o MVP foi aprovado pelo núcleo pedagógico, que também representou o Instituto em 08/10 e em 29/10. As funcionalidades que a [seção 7.3.1](../visao/7-equipe-e-cliente.md#731-area-competente-por-funcionalidade) atribui a outras áreas aguardam a validação da área competente, em especial o relatório e a planilha (HU-05a, HU-05b e HU-13), da área administrativo-financeira.
 
@@ -1026,3 +1027,15 @@ O recorte foi validado com o Instituto em três sessões: a de 28/09/2026 aprovo
     | Confirmado | A direção liberou a Escola Carnavalesca, projeto em andamento, como piloto do sistema; a autorização de uso de imagem e voz continua opcional e visível na lista de inscritos |
     | Pedidos novos | "Projeto" como referência na interface, com o número do instrumento e o processo SEI; "meios de aferição" no lugar de "requisitos"; metas organizadas por equipe e etapas dentro da meta; comprovação ligada à meta e guardada por data; inscrição que não garante a vaga, com confirmação pela equipe; acesso enxuto para a captação e envio de material por pessoas de fora do Instituto |
     | Seguem em aberto | Avaliação dos pedidos por valor, esforço e Definition of Ready na Sprint Review 5 (19/11/2026); acesso pelo celular, a investigar; validação do relatório e da planilha pela área administrativo-financeira |
+??? note "Sessão de 30/11/2026"
+    | Item | Registro |
+    | :--- | :--- |
+    | Objeto avaliado | Incremento implementado, história por história, na homologação |
+    | Data e formato | 30/11/2026, a partir das 15h11, reunião online com demonstração no ambiente de homologação; ata em conferência pelo Instituto |
+    | Participantes do Instituto | Direção pedagógica; as demais áreas conferiram as suas histórias (lista completa em conferência) |
+    | Participantes da equipe | Maria Eduarda Marques e Rodrigo Henrique; demais em conferência |
+    | Resultado | 14 histórias validadas; 2 com ajuste: HU-07c (a posição na lista de espera não aparece para a pessoa inscrita) e HU-13 (formatação do arquivo exportado; presenças no incremento 3); 1 pendente: HU-16 (administração de contas, a validar depois da implantação). Com essa exceção, o Instituto confirmou a conclusão dos requisitos do MVP |
+    | Validado pela área competente | Ciclo 1 pela Diretoria de Projetos; ciclo 2 pelo Núcleo Pedagógico e pela Direção; relatório, PDF e planilha pelo Administrativo-Financeiro |
+    | Pedidos novos | Guardar as versões anteriores do documento formal (editais e planos de trabalho) para comparação na prestação de contas, a definir tecnicamente; perfil da Presidência com os mesmos acessos da gestão, a validar |
+    | Seguem em aberto | Administração de contas e perfil da Presidência, depois da implantação; ajuste das mensagens da lista de espera e da formatação da planilha |
+

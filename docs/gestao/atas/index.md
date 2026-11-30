@@ -3,6 +3,7 @@
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 16/11/2026 | 1.0 | Reuniões numa linha do tempo, com filtro por tipo e as decisões de cada ata; política de registro recolhida | Vinicius Vieira |
+| 30/11/2026 | 1.1 | Validação final com o Instituto em 30/11/2026, com a ata em conferência | Maria Eduarda Marques |
 
 Reuniões da equipe e interações com o Instituto, da mais recente para a mais antiga. Abra um cartão para ver as decisões da reunião; os códigos de requisito e de história levam à definição. Desde 27/08/2026 as reuniões acontecem no Google Meet. O registro oficial é a ata sintética do relator, conforme a [política de registro, acesso e publicação](#politica-de-registro-acesso-e-publicacao).
 
@@ -44,6 +45,7 @@ Reuniões da equipe e interações com o Instituto, da mais recente para a mais 
 | [08/10/2026](2026-10-08-validacao-mvp-instituto.md) | Videoconferência | Validação do MVP com Maria Eduarda (Duda — Núcleo Pedagógico): parcerias e metas, aditivos e auditoria, inscrições, direitos do titular e prestação de contas; evidências fotográficas no segundo incremento; sprints de duas semanas e alinhamentos técnicos às quintas-feiras |
 | 29/10/2026 | Videoconferência | Checkpoint com demonstração na homologação para Maria Clara Novaes e Maria Eduarda (Duda — Núcleo Pedagógico): cadastros de participantes mantidos, cadastro já existente identificado na nova inscrição, avisos por e-mail, campos personalizados no formulário e acesso administrativo estendido; ata em conferência pelo Instituto |
 | 12/11/2026 | Videoconferência | Validação em uso na homologação com a direção pedagógica, o Núcleo Pedagógico e a coordenação administrativo-financeira: projeto piloto liberado, metas por equipe, comprovação na meta e por data, inscrição que não garante a vaga; ata em conferência pelo Instituto |
+| 30/11/2026 | Videoconferência | Validação final do MVP na homologação, história por história, por área competente: 14 histórias validadas, 2 com ajuste e 1 pendente; posição na lista de espera só para a equipe; formatação da planilha a melhorar; histórico do documento formal e perfil da Presidência em definição. Ata em conferência pelo Instituto |
 
 ## Política de registro, acesso e publicação
 
