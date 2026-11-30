@@ -63,6 +63,7 @@ function json(body: unknown): Response {
 describe.each([
   ['celular', 360, 800],
   ['desktop', 1280, 700],
+  ['tela-larga', 1920, 700],
 ])('relatorios emitidos no %s', (device, width, height) => {
   beforeEach(async () => {
     await page.viewport(width, height);
@@ -99,6 +100,8 @@ describe.each([
     const screen = await renderSection();
 
     await expect.element(screen.getByText('Ainda não gerado').first()).toBeInTheDocument();
+    const motivo = screen.getByText('Motivo: Inclusão de comprovação.');
+    await expect.element(device === 'celular' ? motivo.first() : motivo.last()).toBeVisible();
     await expect.element(screen.getByTestId('frame')).toMatchScreenshot(`relatorios-${device}`);
   });
 
@@ -110,6 +113,8 @@ describe.each([
       .click();
     await page.getByRole('menuitem', { name: 'Baixar PDF' }).click();
     await expect.element(page.getByLabelText('SHA-256 do arquivo')).toBeVisible();
+    // O anel de foco depois do clique varia entre navegadores (:focus-visible); a foto é do conteúdo.
+    (document.activeElement as HTMLElement | null)?.blur();
     await expect.element(page.getByRole('dialog')).toMatchScreenshot(`relatorio-pdf-${device}`);
   });
 

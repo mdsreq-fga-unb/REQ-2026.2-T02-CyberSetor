@@ -102,6 +102,7 @@ function person(
     responsavelNome: null,
     responsavelTelefone: null,
     cancelamento: null,
+    cadastroExistente: null,
   };
 }
 
@@ -408,9 +409,10 @@ describe('ProjectActivitiesSection', () => {
           emEspera: 1,
           canceladas: 0,
           inscricoes: [
-            person('Ana Souza', 'CONFIRMADA', null),
+            { ...person('Ana Souza', 'CONFIRMADA', null), cadastroExistente: 'REAPROVEITADO' },
             {
               ...person('Bruno Lima', 'LISTA_ESPERA', 1),
+              cadastroExistente: 'CPF',
               menor: true,
               responsavelNome: 'Carla Lima',
             },
@@ -430,10 +432,12 @@ describe('ProjectActivitiesSection', () => {
     ).toBeInTheDocument();
     const confirmadas = screen.getByRole('region', { name: 'Vagas confirmadas (1)' });
     expect(within(confirmadas).getByText('Ana Souza')).toBeInTheDocument();
+    expect(within(confirmadas).getByText('Cadastro já existente')).toBeInTheDocument();
     const espera = screen.getByRole('region', { name: 'Lista de espera (1)' });
     expect(within(espera).getByText(/1º ·/)).toBeInTheDocument();
     expect(within(espera).getByText('Bruno Lima', { exact: false })).toBeInTheDocument();
     expect(within(espera).getByText('Menor')).toBeInTheDocument();
+    expect(within(espera).getByText('Possível cadastro repetido (CPF)')).toBeInTheDocument();
     expect(within(espera).getByText(/Responsável: Carla Lima/)).toBeInTheDocument();
 
     // Sem vaga livre, a pessoa da espera só pode ter a inscrição cancelada.
@@ -524,6 +528,10 @@ describe('ProjectActivitiesSection', () => {
       }),
       [`GET /activities/${ACTIVITY_1.id}/registrations`]: () =>
         confirmed ? lista([ana, brunoConfirmado], []) : lista([ana], [bruno]),
+      [`GET /activities/${ACTIVITY_1.id}/registration`]: () => ({
+        status: 200,
+        body: { promocaoAutomatica: false, listaEspera: true },
+      }),
       [`POST /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(bruno.id)}/confirmation`]:
         () => {
           confirmed = true;
@@ -566,6 +574,28 @@ describe('ProjectActivitiesSection', () => {
       await screen.findByText(/fica livre para o Núcleo confirmar alguém da lista de espera/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/passa para a primeira da lista de espera/)).not.toBeInTheDocument();
+  });
+
+  it('com promocao automatica ligada, nao oferece confirmacao manual mesmo com vaga livre', async () => {
+    const ana = person('Ana Souza', 'CONFIRMADA', null);
+    const bruno = person('Bruno Lima', 'LISTA_ESPERA', 1);
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET /projects/${PROJECT.id}/activities`]: () => ({
+        status: 200,
+        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 1 } }],
+      }),
+      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => lista([ana], [bruno]),
+      [`GET /activities/${ACTIVITY_1.id}/registration`]: () => ({
+        status: 200,
+        body: { promocaoAutomatica: true, listaEspera: true },
+      }),
+    });
+    renderSection();
+
+    await openRegistrations();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Bruno Lima' }));
+    expect(await screen.findByRole('menuitem', { name: 'Cancelar inscrição' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Confirmar vaga' })).not.toBeInTheDocument();
   });
 
   it('ao trocar de atividade, a lista de inscritos nao mostra as pessoas da anterior', async () => {

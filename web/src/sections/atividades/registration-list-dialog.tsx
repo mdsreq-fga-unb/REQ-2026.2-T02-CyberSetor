@@ -27,11 +27,18 @@ import { ApiError } from '@/lib/api';
 import { formatDate, formatDateTime, formatPhone } from '@/lib/br';
 import { useConfirmFromWaitlist, useRegistration, useRegistrationList } from '@/queries/inscricoes';
 import type { Activity } from '@/types/atividades';
-import type { RegisteredPerson, SituacaoInscricao } from '@/types/inscricoes';
+import type { CadastroExistente, RegisteredPerson, SituacaoInscricao } from '@/types/inscricoes';
 import { CANAL_LABEL } from '../participantes/format';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import { ParticipantRecord } from '../participantes/participant-record';
 import { CancelRegistrationDialog } from './cancel-registration-dialog';
+
+/** Selo do cadastro que já existia antes da inscrição (RF22; D2 do checkpoint de 29/10). */
+const CADASTRO_LABEL: Record<CadastroExistente, string> = {
+  REAPROVEITADO: 'Cadastro já existente',
+  CPF: 'Possível cadastro repetido (CPF)',
+  EMAIL: 'Possível cadastro repetido (e-mail)',
+};
 
 const COLUMNS = 3;
 
@@ -101,6 +108,9 @@ function PeopleTable({
                     {waiting && `${person.posicaoEspera}º · `}
                     {person.nome}
                     {person.menor && <Badge variant="outline">Menor</Badge>}
+                    {person.cadastroExistente && (
+                      <Badge variant="secondary">{CADASTRO_LABEL[person.cadastroExistente]}</Badge>
+                    )}
                   </span>
                   <span className="text-sm text-muted-foreground">
                     {person.idade} anos · <Authorizations person={person} />
@@ -180,7 +190,10 @@ export function RegistrationListDialog({
   const confirm = useConfirmFromWaitlist(activity?.id ?? '');
   const [cancelling, setCancelling] = useState<RegisteredPerson | null>(null);
   const record = useDialogState<string>();
-  const freeVacancy = list.data ? list.data.confirmadas < list.data.vagas : false;
+
+  const hasFreeVacancy = list.data ? list.data.confirmadas < list.data.vagas : false;
+  // A regra vem da configuração da inscrição; enquanto ela carrega, a confirmação manual espera.
+  const canManuallyConfirm = hasFreeVacancy && registration.data?.promocaoAutomatica === false;
 
   async function confirmVacancy(person: RegisteredPerson) {
     try {
@@ -197,7 +210,7 @@ export function RegistrationListDialog({
       { label: 'Ver ficha', onSelect: () => record.show(person.participanteId) },
     ];
     if (!editable || person.situacao === 'CANCELADA') return actions;
-    if (person.situacao === 'LISTA_ESPERA' && freeVacancy) {
+    if (person.situacao === 'LISTA_ESPERA' && canManuallyConfirm) {
       actions.push({
         label: 'Confirmar vaga',
         disabled: confirm.isPending,
@@ -279,9 +292,16 @@ export function RegistrationListDialog({
 
               {(list.data?.emEspera ?? 0) > 0 && (
                 <section aria-labelledby="inscritos-espera" className="flex flex-col gap-2">
-                  <h3 id="inscritos-espera" className="text-sm font-medium">
-                    Lista de espera ({list.data?.emEspera})
-                  </h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 id="inscritos-espera" className="text-sm font-medium">
+                      Lista de espera ({list.data?.emEspera})
+                    </h3>
+                    {canManuallyConfirm && (
+                      <Badge variant="outline" className="text-xs">
+                        Vaga livre para confirmação
+                      </Badge>
+                    )}
+                  </div>
                   {of('LISTA_ESPERA').length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                       Ninguém encontrado na lista de espera.
