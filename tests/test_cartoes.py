@@ -145,3 +145,22 @@ def test_matriz_do_documento_lida_pelas_colunas_certas():
     assert f.matriz_rf["RF30"]["cobertura"] == "Parcial"
     assert f.rnf_rfs["RNF06"] == {"origem": "LGPD art. 18", "texto": "RF27", "transversal": False, "rfs": ["RF27"]}
     assert f.rnf_rfs["RNF03"]["transversal"] and f.rnf_rfs["RNF03"]["rfs"] == []
+
+
+def test_cada_cartao_de_rnf_mostra_a_situacao_da_8_3_1():
+    f = cartoes.carregar(SECAO8, BACKLOG)
+    saida = cartoes.compor(SECAO8, f)
+    rnfs = re.findall(r'<a id="rnf\d+"></a>\*\*(RNF\d+)\*\*', SECAO8)
+    assert set(f.situacao_rnf) == set(rnfs)
+    for cod in rnfs:
+        cartao = re.search(rf'id="{cod.lower()}".*?</article>', saida, re.S).group(0)
+        assert f"[{f.situacao_rnf[cod]}](#{cartoes.ANCORA_831})" in cartao, cod
+
+
+def test_falha_com_rnf_sem_situacao_ou_situacao_desconhecida():
+    sem_rnf03 = re.sub(r"^\| \[RNF03\]\(#rnf03\) \|.*\n", "", SECAO8, flags=re.M)
+    with pytest.raises(PluginError, match="RNF03"):
+        cartoes.carregar(sem_rnf03, BACKLOG)
+    inventada = SECAO8.replace("| [RNF03](#rnf03) | Atendido |", "| [RNF03](#rnf03) | Quase lá |")
+    with pytest.raises(PluginError, match="situação desconhecida"):
+        cartoes.carregar(inventada, BACKLOG)

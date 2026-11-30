@@ -24,6 +24,7 @@
 | 25/11/2026 | 2.15 | Objeto avaliado em cada sessão da 10.2.8 (recorte do MVP ou incremento implementado), com remissão à seção 7.3.3 | Maria Eduarda Marques |
 | 25/11/2026 | 2.16 | Delimitação das dependências parciais entre histórias na 10.1 e explicitação do alcance do MVP em 17/11/2026, efeito das lacunas de evidências e presença no relatório e hipóteses de valor por área na 10.2.6 | Rodrigo Henrique |
 | 26/11/2026 | 2.17 | Alinhamento das hipóteses avaliadas na 10.2.6 aos registros efetivos das sessões de 28/09 a 12/11/2026 | Rodrigo Henrique |
+| 30/11/2026 | 2.18 | Remissão da 10.2.7 à situação da verificação dos RNFs (8.3.1) | Daniel Batista |
 
 ---
 
@@ -839,6 +840,8 @@ Os gargalos do processo atual (seção 8.4.3) ficam assim no primeiro recorte:
 | Associados a RFs do MVP (exigíveis na conclusão da história que os lista) | [RNF01](8-requisitos.md#rnf01), [RNF02](8-requisitos.md#rnf02), [RNF05](8-requisitos.md#rnf05), [RNF06](8-requisitos.md#rnf06), [RNF07](8-requisitos.md#rnf07), [RNF08](8-requisitos.md#rnf08), [RNF11](8-requisitos.md#rnf11), [RNF12](8-requisitos.md#rnf12), [RNF13](8-requisitos.md#rnf13) | Integridade das metas, auditoria, minimização de dados e prazo de exclusão, guarda e integridade dos relatórios, desempenho do painel de prazos, da inscrição pública e da geração de relatórios |
 | Evolutivos | [RNF09](8-requisitos.md#rnf09), [RNF10](8-requisitos.md#rnf10), [RNF14](8-requisitos.md#rnf14), [RNF19](8-requisitos.md#rnf19), [RNF20](8-requisitos.md#rnf20) | Entram com os incrementos de evidência, de presença e de operação sem conexão; a cópia integral dos dados (RNF19), com a transferência do sistema |
 | Não aplicáveis | — | Nenhum requisito não funcional foi descartado |
+
+A classe diz quando o requisito passa a valer; o resultado da verificação de cada um, no incremento entregue, está na [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs).
 
 ### 10.2.8 Validação com o Instituto
 
