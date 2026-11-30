@@ -30,11 +30,7 @@ import type {
   UpdateGoalDto,
 } from './goals.dto.js';
 
-export const ORIGINS_REQUIRING_REQUIREMENT: readonly OrigemMeta[] = [
-  OrigemMeta.EDITAL,
-  OrigemMeta.PROJETO,
-  OrigemMeta.INSTITUTO,
-];
+export const ORIGINS_REQUIRING_REQUIREMENT: readonly OrigemMeta[] = [];
 
 export const OWNER_PROFILES = [
   Perfil.PRESIDENCIA_GESTAO,
@@ -59,6 +55,7 @@ const WITH_REQUIREMENTS = {
     select: { requisito: { select: { id: true, referencia: true, descricao: true } } },
     orderBy: [{ requisito: { criadoEm: 'asc' } }, { requisitoId: 'asc' }],
   },
+  _count: { select: { arquivos: { where: { arquivo: { removidoEm: null } } } } },
 } satisfies Prisma.MetaInclude;
 
 type GoalRow = Prisma.MetaGetPayload<{ include: typeof WITH_REQUIREMENTS }>;
@@ -158,6 +155,7 @@ function toResponse(row: GoalRow): GoalResponse {
     situacao: row.situacao,
     alertaPrazo: deadlineAlert(periodoFim, row.situacao, todayInBrasilia()),
     resultado: row.resultados[0] ? toResult(row.resultados[0]) : null,
+    comprovacoes: row._count.arquivos,
   };
 }
 
