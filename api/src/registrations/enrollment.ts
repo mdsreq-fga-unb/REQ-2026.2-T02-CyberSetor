@@ -3,6 +3,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { CampoInscricao, SituacaoInscricao } from '../generated/prisma/enums.js';
 import { ageOn, birthDateProblem } from '../public-registrations/participant-data.js';
 import { termVersion } from './term.js';
+import type { AdmissionRules } from './admission.js';
 import { nextSituation, waitlistPosition } from './waitlist.js';
 
 /**
@@ -92,7 +93,7 @@ export function guardianOf(
 
 export interface EnrollmentInput {
   atividadeId: string;
-  regras: { vagas: number; listaEspera: boolean };
+  regras: AdmissionRules;
   chave: string;
   versaoAviso: string;
   autorizaComunicados: boolean;
@@ -123,8 +124,8 @@ export async function enroll(
   });
   if (repeated > 0) throw alreadyRegistered();
 
-  const situacao = await nextSituation(tx, atividadeId, regras.vagas);
-  if (situacao === SituacaoInscricao.LISTA_ESPERA && !regras.listaEspera) {
+  const situacao = await nextSituation(tx, atividadeId, regras);
+  if (situacao === 'FULL') {
     throw new ConflictException({
       code: 'REGISTRATION_FULL',
       message: 'As vagas desta atividade já foram preenchidas.',

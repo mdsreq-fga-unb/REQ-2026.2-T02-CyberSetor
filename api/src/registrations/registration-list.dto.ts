@@ -77,6 +77,13 @@ export class RegisteredPersonResponse {
   @ApiProperty({ nullable: true })
   responsavelTelefone!: string | null;
 
+  @ApiProperty({
+    type: Date,
+    nullable: true,
+    description: 'Último contato feito pela equipe para confirmar a vaga',
+  })
+  contatoEm!: Date | null;
+
   @ApiProperty({ type: CancellationResponse, nullable: true })
   cancelamento!: CancellationResponse | null;
 
@@ -93,10 +100,13 @@ export class RegistrationListResponse {
   @ApiProperty()
   vagas!: number;
 
+  @ApiProperty({ description: 'A equipe confirma as vagas; a espera é quem aguarda confirmação' })
+  confirmacaoPelaEquipe!: boolean;
+
   @ApiProperty({ description: 'Inscrições com vaga confirmada' })
   confirmadas!: number;
 
-  @ApiProperty({ description: 'Inscrições na lista de espera' })
+  @ApiProperty({ description: 'Inscrições na lista de espera ou aguardando confirmação' })
   emEspera!: number;
 
   @ApiProperty({ description: 'Inscrições canceladas, que não ocupam vaga' })

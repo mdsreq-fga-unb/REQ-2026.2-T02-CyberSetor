@@ -13,7 +13,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { participantSearch } from '../participants/participant-search.js';
 import { ageOn } from '../public-registrations/participant-data.js';
 import type { CancelRegistrationDto, RegistrationListResponse } from './registration-list.dto.js';
-import { cancelRegistration, confirmFromWaitlist } from './waitlist.js';
+import {
+  cancelRegistration,
+  confirmFromWaitlist,
+  setContact,
+  unconfirmRegistration,
+} from './waitlist.js';
 import { loadExistingRecords } from './existing-record.js';
 
 const ADULT_AGE = 18;
@@ -96,10 +101,55 @@ export class RegistrationListService {
     return this.list(atividadeId);
   }
 
+  /** Desfaz a confirmação: a inscrição volta a aguardar na ordem de chegada original. */
+  async unconfirm(
+    atividadeId: string,
+    inscricaoId: string,
+    actor: Actor,
+  ): Promise<RegistrationListResponse> {
+    const refused = await this.prisma.$transaction(async (tx) => {
+      await assertEditable(tx, atividadeId);
+      return unconfirmRegistration(tx, this.audit, atividadeId, inscricaoId, actor);
+    });
+    if (refused === 'NOT_OPENED') throw notOpened();
+    if (refused === 'NOT_FOUND') throw new NotFoundException('Inscrição não encontrada.');
+    if (refused === 'TEAM_CONFIRMATION_OFF') {
+      throw new ConflictException({
+        code: 'TEAM_CONFIRMATION_OFF',
+        message: 'Nesta inscrição as vagas não são confirmadas pela equipe.',
+      });
+    }
+    if (refused === 'NOT_CONFIRMED') {
+      throw new ConflictException({
+        code: 'NOT_CONFIRMED',
+        message: 'Esta inscrição não está confirmada.',
+      });
+    }
+    return this.list(atividadeId);
+  }
+
+  /** Contato feito agora pela equipe, ou desmarcado com `null`. */
+  async contact(
+    atividadeId: string,
+    inscricaoId: string,
+    contatoEm: Date | null,
+    actor: Actor,
+  ): Promise<RegistrationListResponse> {
+    const refused = await this.prisma.$transaction(async (tx) => {
+      await assertEditable(tx, atividadeId);
+      const opened = await tx.configuracaoInscricao.count({ where: { atividadeId } });
+      if (opened === 0) return 'NOT_OPENED' as const;
+      return setContact(tx, this.audit, atividadeId, inscricaoId, contatoEm, actor);
+    });
+    if (refused === 'NOT_OPENED') throw notOpened();
+    if (refused === 'NOT_FOUND') throw new NotFoundException('Inscrição não encontrada.');
+    return this.list(atividadeId);
+  }
+
   async list(atividadeId: string, busca?: string): Promise<RegistrationListResponse> {
     const config = await this.prisma.configuracaoInscricao.findUnique({
       where: { atividadeId },
-      select: { vagas: true, campoDuplicidade: true },
+      select: { vagas: true, campoDuplicidade: true, confirmacaoPelaEquipe: true },
     });
     if (!config) {
       const count = await this.prisma.atividade.count({ where: { id: atividadeId } });
@@ -164,6 +214,7 @@ export class RegistrationListService {
           situacao: row.situacao,
           posicaoEspera: emEspera ? ++espera : null,
           inscritoEm: row.criadoEm,
+          contatoEm: row.contatoEm,
           cadastroExistente: existing.get(row.id) ?? null,
           autorizaComunicados: row.autorizaComunicados,
           autorizaImagem: row.autorizaImagem,
@@ -183,6 +234,7 @@ export class RegistrationListService {
     const canceladas = rows.filter((row) => row.situacao === SituacaoInscricao.CANCELADA).length;
     return {
       vagas: config.vagas,
+      confirmacaoPelaEquipe: config.confirmacaoPelaEquipe,
       confirmadas: inscricoes.length - espera - canceladas,
       emEspera: espera,
       canceladas,

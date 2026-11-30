@@ -114,6 +114,7 @@ describe('Inscrição presencial assistida e detecção de duplicidade (HU-08 / 
 
     await prisma.configuracaoInscricao.create({
       data: {
+        confirmacaoPelaEquipe: false,
         atividadeId: atv1.id,
         vagas: 20,
         camposAdicionais: [CampoInscricao.CPF, CampoInscricao.EMAIL],
@@ -137,6 +138,7 @@ describe('Inscrição presencial assistida e detecção de duplicidade (HU-08 / 
 
     await prisma.configuracaoInscricao.create({
       data: {
+        confirmacaoPelaEquipe: false,
         atividadeId: atv2.id,
         vagas: 1,
         camposAdicionais: [CampoInscricao.CPF],
@@ -465,6 +467,7 @@ describe('Inscrição presencial assistida e detecção de duplicidade (HU-08 / 
       });
       await prisma.configuracaoInscricao.create({
         data: {
+          confirmacaoPelaEquipe: false,
           atividadeId: atividade.id,
           vagas: 10,
           camposAdicionais: [CampoInscricao.EMAIL],

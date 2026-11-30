@@ -190,6 +190,7 @@ describe('Painel da tela inicial (e2e)', () => {
     const inscricao = (atividadeId: string, codigoPublico: string, aberta = true) =>
       prisma.configuracaoInscricao.create({
         data: {
+          confirmacaoPelaEquipe: false,
           atividadeId,
           aberta,
           vagas: 30,

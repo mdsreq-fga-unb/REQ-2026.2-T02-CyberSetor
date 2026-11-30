@@ -149,6 +149,7 @@ describe('Configuração da inscrição da atividade (e2e)', () => {
       camposMinimos: ['NOME', 'TELEFONE', 'DATA_NASCIMENTO', 'CONSENTIMENTOS'],
       camposAdicionais: ['CPF', 'EMAIL'],
       campoDuplicidade: 'CPF',
+      confirmacaoPelaEquipe: true,
     });
     expect(inscricao.linkPublico).toBe(`/inscrever/${inscricao.codigoPublico}`);
     const trilha = await prisma.trilhaAuditoria.findMany({ where: { entidadeId: atividadeId } });

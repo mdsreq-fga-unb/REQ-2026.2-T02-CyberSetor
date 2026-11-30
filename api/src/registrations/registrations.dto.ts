@@ -78,6 +78,15 @@ export class OpenRegistrationDto {
   promocaoAutomatica?: boolean;
 
   @ApiPropertyOptional({
+    default: true,
+    description:
+      'Toda inscrição entra aguardando, mesmo com vaga livre, e a equipe confirma até o número de vagas',
+  })
+  @ValidateIf((_obj, value) => value !== undefined)
+  @IsBoolean()
+  confirmacaoPelaEquipe?: boolean;
+
+  @ApiPropertyOptional({
     maxLength: MAX_TERMO,
     description: 'Compromissos da turma; com termo, o formulário exige o aceite',
   })
@@ -169,6 +178,15 @@ export class UpdateRegistrationDto {
   @IsBoolean()
   promocaoAutomatica?: boolean;
 
+  @ApiPropertyOptional({
+    default: true,
+    description:
+      'Toda inscrição entra aguardando, mesmo com vaga livre, e a equipe confirma até o número de vagas',
+  })
+  @ValidateIf((_obj, value) => value !== undefined)
+  @IsBoolean()
+  confirmacaoPelaEquipe?: boolean;
+
   @ApiPropertyOptional({ nullable: true, maxLength: MAX_TERMO, description: 'null tira o termo' })
   @ValidateIf((_obj, value) => value !== undefined && value !== null)
   @Transform(trimString)
@@ -239,6 +257,12 @@ export class RegistrationResponse {
       'Com mais vagas, a lista de espera é confirmada pela ordem de chegada; false deixa ao Núcleo',
   })
   promocaoAutomatica!: boolean;
+
+  @ApiProperty({
+    description:
+      'Toda inscrição entra aguardando, mesmo com vaga livre, e a equipe confirma até o número de vagas',
+  })
+  confirmacaoPelaEquipe!: boolean;
 
   @ApiProperty({ nullable: true, description: 'Compromissos da turma' })
   termoCompromisso!: string | null;
