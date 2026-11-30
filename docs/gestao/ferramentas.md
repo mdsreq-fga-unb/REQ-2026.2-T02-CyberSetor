@@ -5,6 +5,7 @@
 | 25/11/2026 | 1.0 | Declaração das ferramentas adotadas na gestão, engenharia de requisitos, desenvolvimento, testes, infraestrutura e apoio de inteligência artificial | Rodrigo Henrique |
 | 26/11/2026 | 1.1 | Alinhamento das bibliotecas e ferramentas declaradas ao código vigente das branches de integração | Rodrigo Henrique |
 | 26/11/2026 | 1.2 | Promoção da página para aba principal Ferramentas Utilizadas e detalhamento do papel da IA em testes unitários, integração e revisão de requisitos e validação de código da equipe | Rodrigo Henrique |
+| 29/11/2026 | 1.3 | Atualização do estado do axe-core após integração na suíte do front-end | Rodrigo Henrique |
 
 Esta página declara as ferramentas usadas pela equipe na condução do projeto CyberSetor e as atividades em que cada uma foi aplicada, com atenção específica ao papel e aos limites das ferramentas de inteligência artificial.
 
@@ -28,7 +29,7 @@ A construção e a validação técnica do produto empregam diretamente os pacot
 
 - **Back-end (`api/`):** **TypeScript**, **NestJS**, **Prisma** e **PostgreSQL** na modelagem de instrumentos, projetos, metas, atividades, inscrições, pessoas, consentimentos, perfis de acesso e relatórios; **Argon2** e **JWT** na autenticação e controle de sessões; **Swagger/OpenAPI** no contrato da API; **pdfmake** e **ExcelJS** na geração de relatórios em PDF e planilhas abertas (XLSX e CSV); **Handlebars** e **Brevo** no envio dos avisos por e-mail; **AWS SDK S3** compatível com **Backblaze B2** para anexos e cópias externas.
 - **Front-end (`web/`):** **Next.js**, **React**, **Tailwind CSS**, **shadcn/ui**, **React Hook Form**, **Zod** e **TanStack Query** na interface responsiva para gestão e no formulário público de inscrição via celular com geração de QR Code (`qrcode`); **Dexie** previsto com Service Worker para a fila local sem conexão em incrementos posteriores.
-- **Qualidade e entrega:** **Vitest**, **Supertest** e **Testing Library** nos testes unitários, de integração e de contrato da API por perfil; **Playwright** nos testes de interface e regressão visual (`360 px` a `1920 px`), acompanhado de **axe-core** nas medições de acessibilidade do RNF15 em integração na Sprint 6; **ESLint** e **Prettier** verificados por script (`pnpm verify`) e **GitHub Actions**; **pnpm**, **Docker Compose** no ambiente local e **Coolify** na implantação em homologação.
+- **Qualidade e entrega:** **Vitest**, **Supertest** e **Testing Library** nos testes unitários, de integração e de contrato da API por perfil; **Playwright** nos testes de interface e regressão visual (`360 px` a `1920 px`), acompanhado de **axe-core** nas medições de acessibilidade do RNF15; **ESLint** e **Prettier** verificados por script (`pnpm verify`) e **GitHub Actions**; **pnpm**, **Docker Compose** no ambiente local e **Coolify** na implantação em homologação.
 
 ## Ferramentas de inteligência artificial
 
