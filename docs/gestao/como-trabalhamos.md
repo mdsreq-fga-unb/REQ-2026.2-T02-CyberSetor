@@ -6,6 +6,7 @@
 | 16/11/2026 | 1.1 | Período, objetivo e entrega de cada sprint só na seção 6.1, com as abas mostrando a situação e os atalhos; atas citadas pela data | Vinicius Vieira |
 | 25/11/2026 | 1.2 | Mapa de fontes vigentes, fechamento da Sprint 5, abertura da Sprint 6 e regra de revisão aprovada em 22/11/2026 | Rodrigo Henrique |
 | 26/11/2026 | 1.3 | Ajuste do período de duas aprovações (Sprint 5) e redação da proposta apresentada na Sprint 6 | Rodrigo Henrique |
+| 30/11/2026 | 1.4 | Ata de 22/11/2026 e resultado da Sprint 5 ligados nas abas das Sprints 5 e 6 | Vinicius Vieira |
 
 A equipe adota o **ScrumXP**: Scrum para gerenciar o trabalho e práticas do eXtreme Programming para a engenharia. A fundamentação da escolha está na [seção 4](../visao/4-estrategia-esw.md); papéis, frequência e duração dos ritos, na [seção 7](../visao/7-equipe-e-cliente.md#72-comunicacao).
 
@@ -85,15 +86,15 @@ Cada sprint numa aba, com a situação e os atalhos para o plano, as tarefas e a
 
 === "Sprint 6"
 
-    **Em andamento** · 22/11 a 01/12/2026 — remodelação do front a partir da proposta apresentada ao Instituto, fechamento dos critérios e medições pendentes do MVP, validação final, manual de utilização e estabilização (Planning de 22/11/2026; ata em publicação no [índice de reuniões](atas/index.md))
+    **Em andamento** · 22/11 a 01/12/2026 — remodelação do front a partir da proposta apresentada ao Instituto, fechamento dos critérios e medições pendentes do MVP, validação final, manual de utilização e estabilização ([Planning de 22/11/2026](atas/2026-11-22-sprint-review-retrospectiva-planning.md))
 
-    [Tarefas](sprints/tarefas-sprint-6.md) · [Calendário](../visao/6-cronograma.md#61-calendario-vigente)
+    [Tarefas](sprints/tarefas-sprint-6.md) · [Calendário](../visao/6-cronograma.md#61-calendario-vigente) · [Planning 6](atas/2026-11-22-sprint-review-retrospectiva-planning.md)
 
 === "Sprint 5"
 
     **Encerrada** · meta parcialmente atingida (Unidade 3 publicada em 17/11/2026 com a tag `u3-2026-11-17`; critérios pendentes e ajustes da validação de 12/11 replanejados para a Sprint 6)
 
-    [Meta da Sprint](sprints/sprint-5.md#42-meta-da-sprint) · [Sprint Backlog](sprints/sprint-5.md#62-sprint-backlog) · [Critérios de aceitação](sprints/sprint-5.md#10-criterios-de-aceitacao-da-sprint) · [Tarefas](sprints/tarefas-sprint-5.md) · [Planning 5](atas/2026-11-05-sprint-review-retrospectiva-planning.md) · [Equipe, 10/11](atas/2026-11-10-reuniao-equipe.md) · [Monitoria, 12/11](atas/2026-11-12-reuniao-monitoria.md)
+    [Meta da Sprint](sprints/sprint-5.md#42-meta-da-sprint) · [Sprint Backlog](sprints/sprint-5.md#62-sprint-backlog) · [Critérios de aceitação](sprints/sprint-5.md#10-criterios-de-aceitacao-da-sprint) · [Tarefas](sprints/tarefas-sprint-5.md) · [Planning 5](atas/2026-11-05-sprint-review-retrospectiva-planning.md) · [Equipe, 10/11](atas/2026-11-10-reuniao-equipe.md) · [Monitoria, 12/11](atas/2026-11-12-reuniao-monitoria.md) · [Resultado da Sprint](sprints/sprint-5.md#11-resultado-da-sprint) · [Review 5](atas/2026-11-22-sprint-review-retrospectiva-planning.md)
 
 === "Sprint 4"
 

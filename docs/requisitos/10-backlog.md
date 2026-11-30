@@ -25,6 +25,7 @@
 | 25/11/2026 | 2.16 | Delimitação das dependências parciais entre histórias na 10.1 e explicitação do alcance do MVP em 17/11/2026, efeito das lacunas de evidências e presença no relatório e hipóteses de valor por área na 10.2.6 | Rodrigo Henrique |
 | 26/11/2026 | 2.17 | Alinhamento das hipóteses avaliadas na 10.2.6 aos registros efetivos das sessões de 28/09 a 12/11/2026 | Rodrigo Henrique |
 | 30/11/2026 | 2.18 | Remissão da 10.2.7 à situação da verificação dos RNFs (8.3.1) | Daniel Batista |
+| 30/11/2026 | 2.19 | Conferência da Definition of Done nas dezessete fichas de histórias do MVP e síntese da conferência na 10.1, alinhadas à seção 8.3.1 | Rodrigo Henrique |
 | 30/11/2026 | 2.20 | Ajustes da validação com o Instituto em 12/11/2026 e da proposta apresentada a ele em 30/11/2026: instrumento com nome, código do Instituto, número do instrumento e novos tipos (CA-01a.1); código e coordenador da parte do projeto (CA-01a.3, CA-01a.4); situação do projeto (RF48, CA-01a.5) na HU-01a; meta sem requisito obrigatório e meios de aferição (CA-01b.1, CA-01b.2, CA-01b.3, CA-01b.5, CA-02b.1); inscrição pública que só confirma o recebimento, sem lista de espera nem posição para a pessoa (CA-07a.2, CA-07c.1); telefone dos inscritos abrindo o WhatsApp (CA-07c.7); ajuda na aba de relatórios (CA-05a.8); vaga confirmada pela equipe, com desfazer e data do contato registrada, e folha de presença (CA-07b.1, CA-07c.1, CA-07c.3, CA-07c.7, CA-07c.9), com o título e a narrativa da HU-07c ajustados; comprovação na meta e arquivos do projeto (HU-04c nova, RF49, CA-04a.1); lista de metas por equipe (CA-02a.1); selo 🔧 retirado dos critérios e valores fechados pela validação (CA-07a.8, CA-07c.3, CA-07c.4, CA-07c.6, CA-08.3, CA-14.5, CA-16.1 a CA-16.3 e HU-07d); rodada de ajustes no MVP e o que continua fora (10.2.6) | Vinicius Vieira |
 
 ---
@@ -72,6 +73,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-01a.4 Sem instrumento cadastrado, a lista indica o cadastro do instrumento; sem projeto no instrumento, a lista dele indica o cadastro do projeto; documento formal fora de PDF ou DOCX, código de projeto já usado no instrumento (CA-01a.3) e código do Instituto já usado em outro instrumento (CA-01a.1) são recusados com o motivo.
     - CA-01a.5 A situação do instrumento (aguardando recurso, em execução ou travado), com a observação e a previsão quando houver, aparece na lista e no instrumento para todos os perfis com acesso a ele; mudá-la não impede nenhum registro e fica na trilha.
 
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** implementação integrada por pull requests revisados nas duas linhas e disponível em homologação (`api-develop` `8dc5a2f`, `web-develop` `b020240`), cobrindo cadastro de instrumentos, documento formal com armazenamento externo e cadastro de projetos.
+        - **Verificação automatizada:** na API, `instruments.e2e-spec.ts`, `instrument-documents.e2e-spec.ts`, `projects.e2e-spec.ts` e `document-type.spec.ts`; no front-end, `instruments-view.test.tsx`, `instruments-view.visual.test.tsx`, `instrument-document.test.tsx`, `format.test.ts`, `instrument-projects-view.test.tsx` e `instrument-projects-view.visual.test.tsx`.
+        - **Critérios de aceitação e RNFs:** `CA-01a.1` a `CA-01a.4` implementados com regras provisórias (`🔧`) de número de processo repetível e código de projeto único dentro do instrumento; `RNF02`, `RNF03`, `RNF04` e `RNF17` cobertos em CI; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)); `RNF07` (implantação definitiva) e `RNF18` (ensaio de restauração) ainda não avaliados.
+        - **Validação com o Instituto e situação:** permanece em *Aguardando* até a confirmação dos pontos provisórios (`🔧`, itens da [seção 8.6](8-requisitos.md#86-pontos-em-aberto-e-auditoria-de-lacunas)) pela Diretoria de Projetos e Captação e conclusão da remodelação centrada em projeto e processo SEI solicitada em `12/11/2026` (`S1`).
+
 <a id="hu-01b"></a>
 ??? note "HU-01b · Desdobrar requisitos do instrumento e metas com parâmetros de aferição"
     Como Diretora de Projetos, quero cadastrar os requisitos do instrumento e as metas do plano de trabalho de um projeto, com os parâmetros de aferição de cada meta, para saber exatamente o que precisa ser comprovado, como e quando.
@@ -89,6 +97,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-01b.3 Meta sem indicador, meios de aferição, prazo ou, na meta quantitativa, parâmetro planejado com unidade fica como rascunho 🔧, é identificada como tal na lista de metas e não entra na apuração.
     - CA-01b.4 O período da meta fica dentro da execução do projeto; data de início ou de fim fora dela é recusada no cadastro e na edição.
     - CA-01b.5 Sem meta no projeto, a lista indica o cadastro, e a falta de requisito no instrumento não impede o cadastro das metas; a meta em rascunho mostra, na lista, os campos que faltam; parâmetro planejado que não é número na meta quantitativa e período fora da execução do projeto são recusados no próprio campo.
+
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** implementação integrada por pull requests revisados e exercitada em homologação (`0f6f192` / `b211005`, mantida até `api-develop` `8dc5a2f` e `web-develop` `b020240`), cobrindo requisitos do instrumento, cadastro de metas, rascunho e validações no campo.
+        - **Verificação automatizada:** na API, `requirements.e2e-spec.ts` e `goals.e2e-spec.ts`; no front-end, `instrument-requirements.test.tsx`, `project-goals-view.test.tsx`, `project-goals-view.visual.test.tsx` e `metas/format.test.ts`.
+        - **Critérios de aceitação e RNFs:** `CA-01b.1` a `CA-01b.5` atendidos no código vigente, mantendo em aberto a regra provisória de rascunho (`CA-01b.3` 🔧); `RNF01`, `RNF02`, `RNF03`, `RNF04` e `RNF17` verificados em CI; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)).
+        - **Validação com o Instituto e situação:** item de código encerrado em `27/10/2026`, reaberto para revisão de estado em *Aguardando* quanto à confirmação da condição de rascunho (`🔧`) e à divisão de metas por equipe e etapa (`S3` a `S5` de `12/11/2026`) com o Núcleo Pedagógico e a Diretoria de Projetos.
 
 <a id="hu-02"></a>
 <a id="hu-02a"></a>
@@ -108,6 +123,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-02a.3 Reabrir uma meta concluída exige justificativa registrada, visível às demais áreas e sem aprovação.
     - CA-02a.4 Meta sem responsável aparece assim identificada na lista; reabrir meta concluída sem justificativa é recusado no campo da justificativa.
 
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** implementação integrada por pull requests revisados nas duas linhas e publicada em homologação (`api-develop` `8dc5a2f`, `web-develop` `b020240`), cobrindo setores, atribuição de responsável e prazo à meta, mudança de situação e reabertura com justificativa.
+        - **Verificação automatizada:** na API, `sectors.e2e-spec.ts`, `goals.e2e-spec.ts` e `goal-completion.spec.ts`; no front-end, `sectors-view.test.tsx`, `sectors-view.visual.test.tsx`, `project-goals-view.test.tsx`, `project-goals-view.visual.test.tsx` e `goal-filters.test.ts`.
+        - **Critérios de aceitação e RNFs:** `CA-02a.1` a `CA-02a.4` implementados; `RNF02`, `RNF03`, `RNF04` e `RNF17` verificados em CI; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)).
+        - **Validação com o Instituto e situação:** percurso executado em homologação, sujeito à adequação em curso na Sprint 6 para atribuição por área executora e pessoa na remodelação solicitada em `12/11/2026` (`S3` e `S4`) antes da aceitação final.
+
 <a id="hu-02b"></a>
 ??? note "HU-02b · Acompanhar prazos no painel e receber avisos de vencimento"
     Como responsável de área do Instituto, quero acompanhar os prazos no painel e na linha do tempo do projeto e ser avisado dos vencimentos, para agir antes de o prazo expirar.
@@ -125,6 +147,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-02b.3 Meta sem responsável atribuído é sinalizada no painel do projeto.
     - CA-02b.4 Os usuários autorizados recebem por e-mail o aviso de vencimento 30 dias antes do prazo e o aviso de meta vencida sem comprovação ou sem responsável; avisos adicionais podem ser registrados na própria meta.
     - CA-02b.5 Projeto sem meta indica no painel o cadastro das metas; projeto com metas e nenhuma com prazo próximo, vencida ou sem responsável mostra que não há pendência de prazo.
+
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** implementação integrada por pull requests revisados e publicada em homologação (`api-develop` `8dc5a2f`, `web-develop` `b020240`), cobrindo painel de prazos, linha do tempo do projeto, destaque de metas sem responsável ou vencidas e avisos por e-mail.
+        - **Verificação automatizada:** na API, `dashboard.e2e-spec.ts`, `project-timeline.e2e-spec.ts`, `notices.e2e-spec.ts`, `requirement-situation.spec.ts`, `goal-deadline.spec.ts`, `notice-templates.spec.ts`, `brevo-email-sender.spec.ts` e `allowed-recipients.spec.ts`; no front-end, `timeline.test.ts`, `project-deadlines-section.test.tsx`, `project-deadlines-section.visual.test.tsx`, `home-view.test.tsx` e `home-view.visual.test.tsx`.
+        - **Critérios de aceitação e RNFs:** `CA-02b.1` a `CA-02b.5` cobertos no código entregue; `RNF02`, `RNF03`, `RNF04` e `RNF17` verificados em CI; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)); `RNF11` ainda não avaliado sob carga em homologação; pendente confirmação da repetição de avisos após 30 dias (`🔧`, item 6 da [seção 8.6](8-requisitos.md#86-pontos-em-aberto-e-auditoria-de-lacunas)).
+        - **Validação com o Instituto e situação:** permanece aberta em *Aguardando* até a conclusão da medição de `RNF11`, confirmação do item provisório de avisos e revalidação pós-remodelação da Sprint 6.
 
 <a id="hu-14"></a>
 ??? note "HU-14 · Registrar termo aditivo ou mudança de período como nova versão do plano"
@@ -144,6 +173,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-14.4 A mudança do período de execução por ofício, registrada com a publicação de origem e a justificativa, gera nova versão do plano e atualiza a vigência do instrumento, preservando a versão anterior.
     - CA-14.5 Na nova versão, as metas com prazo fora da nova vigência ficam sinalizadas para revisão pelo usuário autorizado, sem mudança automática de prazo; ao editar o período de uma dessas metas, vale o CA-01b.4.
     - CA-14.6 Projeto sem termo aditivo, apostila ou mudança de período mostra só a versão original do plano, sem comparativo; registro sem documento de origem ou, na mudança por ofício, sem publicação e justificativa é recusado com o motivo.
+
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** implementação integrada por pull requests revisados nas duas linhas e disponível em homologação (`api-develop` `8dc5a2f`, `web-develop` `b020240`), cobrindo criação de versões do plano de trabalho por aditivo, apostila ou mudança de período, preservação histórica e comparativo entre previsto original, reprogramado e realizado.
+        - **Verificação automatizada:** na API, `work-plan.e2e-spec.ts`; no front-end, `project-plan-section.test.tsx`.
+        - **Critérios de aceitação e RNFs:** `CA-14.1` a `CA-14.6` implementados com comportamento provisório (`🔧`) para sinalização sem alteração automática de prazos das metas (`CA-14.5`) e justificativa do documento de origem; `RNF02`, `RNF03`, `RNF04`, `RNF08` e `RNF17` cobertos em CI; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)); pendente teste visual específico da tela de plano.
+        - **Validação com o Instituto e situação:** permanece em *Aguardando* para confirmação dos pontos provisórios (`🔧`, itens 5 e 20 da [seção 8.6](8-requisitos.md#86-pontos-em-aberto-e-auditoria-de-lacunas)) pela Diretoria de Projetos e ensaio em piloto com termo aditivo.
 
 <a id="hu-11"></a>
 ??? note "HU-11 · Acompanhar progresso e risco de meta"
@@ -182,6 +218,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-03a.2 Ao cadastrar uma atividade em um projeto, o coordenador seleciona a meta ou as metas contratuais a que a atividade contribui e a modalidade de objeto entre as cadastradas pelo Instituto (por exemplo, oficina contínua, evento aberto, ação de acolhimento).
     - CA-03a.3 A atividade registra título, local, responsável e data de realização dentro da execução do projeto.
     - CA-03a.4 Sem modalidade cadastrada, a lista de modalidades indica o cadastro; sem atividade no projeto, a lista indica o cadastro da atividade; sem modalidade disponível ou sem meta no projeto, o formulário da atividade indica o que falta cadastrar; data fora da execução do projeto é recusada no campo.
+
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** implementação integrada por pull requests revisados nas duas linhas e disponível em homologação (`api-develop` `8dc5a2f`, `web-develop` `b020240`), cobrindo modalidades próprias, cadastro de atividades com horário e vínculo a metas.
+        - **Verificação automatizada:** na API, `modalities.e2e-spec.ts` e `activities.e2e-spec.ts`; no front-end, `modalities-view.test.tsx`, `modalities-view.visual.test.tsx`, `activity-form-dialog.test.tsx`, `project-activities-section.test.tsx` e `atividades/format.test.ts`.
+        - **Critérios de aceitação e RNFs:** `CA-03a.1` a `CA-03a.3` entregues e `CA-03a.4` reforçada após reabertura de conferência (aviso no formulário sem modalidade disponível e cobertura de falha de carregamento); `RNF02`, `RNF03`, `RNF04` e `RNF17` cobertos em CI; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)).
+        - **Validação com o Instituto e situação:** permanece em *Aguardando* verificação final de regressão visual da aba de atividades após a reabertura de conferência e validação com o Núcleo Pedagógico diante da reorganização solicitada em `12/11/2026` (`S9`).
 
 <a id="hu-03b"></a>
 ??? note "HU-03b · Ver as comprovações exigidas pela modalidade"
@@ -352,6 +395,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-07a.7 O link de atividade com inscrição não aberta ou encerrada pelo coordenador mostra que a inscrição não está aberta, sem o formulário; com as vagas esgotadas, vale o CA-07c.1.
     - CA-07a.8 A inscrição com e-mail ou CPF de cadastro prévio, conforme o campo escolhido no formulário, é aceita sem mostrar à pessoa dados do cadastro existente e aparece na lista de inscritos com o indicador de cadastro existente, para o coordenador reaproveitar o cadastro.
 
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** fluxo central integrado por pull requests revisados e conferido em homologação (`4615de8` / `4db9b1a` em `09/11/2026`), acrescido na Sprint 5 pelo indicador de cadastro prévio (`api-develop` `8dc5a2f`, `web-develop` `b020240`).
+        - **Verificação automatizada:** na API, `public-registrations.e2e-spec.ts`, `registrations.e2e-spec.ts`, `public-registrations-rate-limit.e2e-spec.ts` e `existing-record.spec.ts`; no front-end, `inscrever/[codigo]/page.test.ts`, `public-registration-view.test.tsx`, `public-registration-view.visual.test.tsx` e `registration-list-dialog.visual.test.tsx`.
+        - **Critérios de aceitação e RNFs:** `CA-07a.1` a `CA-07a.8` implementados (com definição provisória 🔧 de e-mail ou CPF na duplicidade); `RNF02`, `RNF03`, `RNF04`, `RNF05` e `RNF17` verificados em CI; `RNF12` medida em `14/11/2026` (`1,78 s`, abaixo do limite de `2,5 s`); `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)).
+        - **Validação com o Instituto e situação:** fluxo principal conferido em `09/11/2026` e autorização de imagem confirmada em `12/11/2026` (`S14`); mantém acompanhamento na Sprint 6 para confirmação em uso da correção de compatibilidade móvel integrada em `web-develop` (`b020240`, aviso de navegador sem suporte e carregamento lento referente à `S20`) e confirmação final de `CA-07a.8` (`🔧`).
+
 <a id="hu-07b"></a>
 ??? note "HU-07b · Abrir a inscrição: configurar o formulário e gerar link e QR Code"
     Como coordenador pedagógico, quero configurar o formulário de inscrição de uma atividade e gerar o link e o QR Code dele, para divulgar a inscrição nos canais do Instituto pedindo só os dados de que a atividade precisa.
@@ -368,6 +418,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-07b.2 O formulário não aceita campo estruturado de dado pessoal sensível.
     - CA-07b.3 Para cada atividade com inscrição aberta, o coordenador gera um link e um QR Code que abrem o formulário público dela.
     - CA-07b.4 Atividade sem inscrição configurada mostra a ação de abrir a inscrição, sem link nem QR Code; com a inscrição encerrada, o link e o QR Code aparecem com o aviso de encerramento; número de vagas menor que um é recusado no campo.
+
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** implementação integrada por pull requests revisados e conferida em homologação em `09/11/2026` (`4615de8` / `4db9b1a`, mantida até `api-develop` `8dc5a2f` e `web-develop` `b020240`), cobrindo vagas, campos permitidos sem dado sensível, campo de duplicidade, link público, QR Code e estados de abertura/encerramento.
+        - **Verificação automatizada:** na API, `registrations.e2e-spec.ts` e `public-registrations.e2e-spec.ts`; no front-end, `registration-form-dialog.test.tsx`, `registration-share-dialog.test.tsx`, `share-message.test.ts`, `qrcode.test.ts` e `registration-toggle-dialog.visual.test.tsx`.
+        - **Critérios de aceitação e RNFs:** `CA-07b.1` a `CA-07b.4` atendidos em código (mantendo marcação provisória 🔧 nas opções padrão de lista de espera e confirmação automática); `RNF02`, `RNF03`, `RNF04`, `RNF05`, `RNF12` e `RNF17` cobertos; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)).
+        - **Validação com o Instituto e situação:** conferida em `09/11/2026` e mantida em revisão na Sprint 6 apenas para confirmação da política de lista de espera (`S10`/`S11` de `12/11/2026`) e remoção da marca `🔧` na [seção 8.6](8-requisitos.md#86-pontos-em-aberto-e-auditoria-de-lacunas).
 
 <a id="hu-07c"></a>
 ??? note "HU-07c · Ter a vaga confirmada pelo Instituto"
@@ -389,6 +446,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-07c.6 Quem cancelou pode se inscrever de novo na mesma atividade, e o cancelamento anterior continua no histórico da inscrição.
     - CA-07c.7 Na lista de inscritos, o telefone abre a conversa no WhatsApp com uma mensagem pronta, que a equipe pode editar antes de enviar, e a data do contato fica registrada, ao abrir a conversa ou à mão.
     - CA-07c.9 A lista de inscritos confirmados pode ser impressa como folha de presença da atividade.
+
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** controle de vagas e lista de espera conferido em homologação em `09/11/2026` (`4615de8` / `4db9b1a`), complementado na Sprint 5 por confirmação manual, cancelamento, nova inscrição e ficha de participante (`api-develop` `8dc5a2f`, `web-develop` `b020240`).
+        - **Verificação automatizada:** na API, `registration-waitlist.e2e-spec.ts` e `registrations.e2e-spec.ts`; no front-end, `registration-list-dialog.visual.test.tsx`, `public-registration-view.test.tsx` e `participants-view.test.tsx`.
+        - **Critérios de aceitação e RNFs:** `CA-07c.1` a `CA-07c.6` implementados com regras provisórias (`🔧`) em `CA-07c.3` a `CA-07c.6`; `RNF01`, `RNF02`, `RNF03`, `RNF04` e `RNF17` cobertos em CI; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)).
+        - **Validação com o Instituto e situação:** percurso conferido em `09/11/2026`, condicionado na Sprint 6 à confirmação do valor de negócio herdado (`🔧`) e ao alinhamento da confirmação explícita de vaga solicitada em `12/11/2026` (`S10`).
 
 <a id="hu-07d"></a>
 ??? note "HU-07d · Apresentar a inscrição com texto, prazo e contato"
@@ -413,6 +477,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 
     Confirmado na validação com o Instituto em 12/11/2026: o descritivo na página substitui o envio à parte e o contato é o WhatsApp do Instituto; reabrir com o prazo vencido pede prazo novo e o prazo vai até a data da atividade, como teto, por decisão da equipe. Segue como valor inicial só o limite de 2.000 caracteres 🔧.
 
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** implementação integrada por pull requests revisados nas duas linhas e disponível em homologação (`api-develop` `8dc5a2f`, `web-develop` `b020240`), cobrindo texto de apresentação, prazo com fuso de Brasília, contato WhatsApp e reabertura com novo prazo.
+        - **Verificação automatizada:** na API, `deadline.spec.ts` e `public-registrations.e2e-spec.ts`; no front-end, `registration-form-dialog.test.tsx`, `registration-toggle-dialog.visual.test.tsx` e `public-registration-view.test.tsx`.
+        - **Critérios de aceitação e RNFs:** `CA-07d.1` a `CA-07d.7` implementados com comportamento provisório (`🔧`) até confirmação final; `RNF02`, `RNF03`, `RNF04`, `RNF12` (`1,78 s` em `14/11/2026`) e `RNF17` verificados; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)).
+        - **Validação com o Instituto e situação:** permanece em *Aguardando* confirmação do Núcleo Pedagógico sobre os parâmetros provisórios (`🔧`) levados à sessão de `12/11/2026` e liberação do acesso móvel (`S20`).
+
 <a id="hu-08"></a>
 ??? note "HU-08 · Inscrever presencialmente pessoa sem celular"
     Como coordenador ou educador, quero inscrever presencialmente uma pessoa que não tem celular ou conexão, para que ela participe nas mesmas condições de quem se inscreve pelo link.
@@ -430,6 +501,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-08.3 Antes de concluir, o coordenador vê o aviso de possível cadastro repetido, pelo e-mail ou pelo CPF, conforme o campo escolhido no formulário, e pode reaproveitar o cadastro existente.
     - CA-08.4 O aviso de tratamento de dados apresentado à pessoa fica registrado com data, hora e autor da inscrição assistida; para menor de idade, a identificação do responsável legal também é registrada.
     - CA-08.5 Com as vagas esgotadas, o coordenador vê, antes de concluir, que a pessoa entrará na lista de espera e em que posição.
+
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** implementação integrada por pull requests revisados e conferida em homologação em `09/11/2026` (`4615de8` / `4db9b1a`, mantida até `api-develop` `8dc5a2f` e `web-develop` `b020240`), cobrindo inscrição presencial assistida, reaproveitamento de cadastro mascarado, aviso de dados, menor de idade e lista de espera.
+        - **Verificação automatizada:** na API, `assisted-registrations.e2e-spec.ts` e `existing-record.spec.ts`; no front-end, `assisted-registration-dialog.test.tsx` e `assisted-registration-dialog.visual.test.tsx`.
+        - **Critérios de aceitação e RNFs:** `CA-08.1` a `CA-08.5` implementados (com campo de duplicidade `🔧` ligado ao configurado no formulário); `RNF02`, `RNF03`, `RNF04`, `RNF05` e `RNF17` verificados em CI; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)).
+        - **Validação com o Instituto e situação:** percurso conferido em `09/11/2026` com o Núcleo Pedagógico; permanece em acompanhamento apenas quanto ao e-mail opcional de confirmação na inscrição presencial e à confirmação do campo `🔧`.
 
 <a id="hu-06"></a>
 ??? note "HU-06 · Consultar histórico e carga horária de pessoa"
@@ -465,6 +543,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-15a.1 A correção de dado a pedido do titular registra autor, data, hora e justificativa.
     - CA-15a.2 Correção sem justificativa é recusada no campo da justificativa.
 
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** implementação integrada por pull requests revisados nas duas linhas e disponível em homologação (`api-develop` `8dc5a2f`, `web-develop` `b020240`), cobrindo busca de participantes, ficha cadastral e correção de dados com motivo obrigatório e trilha de auditoria.
+        - **Verificação automatizada:** na API, `participants.e2e-spec.ts`; no front-end, `participants-view.test.tsx` e `participants-view.visual.test.tsx`.
+        - **Critérios de aceitação e RNFs:** `CA-15a.1` e `CA-15a.2` implementados; `RNF02`, `RNF03`, `RNF04`, `RNF05` e `RNF17` cobertos em CI; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)).
+        - **Validação com o Instituto e situação:** permanece em *Aguardando* validação do fluxo de direitos do titular com o Núcleo Pedagógico e a Direção em homologação (o valor de negócio `🔧` decorre de obrigação legal da LGPD).
+
 <a id="hu-15b"></a>
 ??? note "HU-15b · Excluir ou anonimizar dados a pedido do titular"
     Como integrante do núcleo pedagógico, quero excluir ou anonimizar os dados de uma pessoa a pedido dela ou ao fim da finalidade, para cumprir os direitos do titular sem comprometer a prestação de contas.
@@ -481,6 +566,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-15b.2 Totais já reportados a financiadores e registros sob guarda legal são preservados, com o fundamento registrado por classe de dado.
     - CA-15b.3 O pedido é atendido dentro do prazo da [RNF06](8-requisitos.md#rnf06), medido na trilha de auditoria.
     - CA-15b.4 Antes de confirmar, a tela mostra o que será excluído, o que será anonimizado e o que fica preservado por guarda legal.
+
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** implementação integrada por pull requests revisados nas duas linhas e disponível em homologação (`api-develop` `8dc5a2f`, `web-develop` `b020240`), cobrindo prévia detalhada por classe de dado, anonimização ou exclusão seletiva e preservação dos totais sob guarda legal.
+        - **Verificação automatizada:** na API, `participant-erasure.e2e-spec.ts`; no front-end, `participants-view.test.tsx` e `participants-view.visual.test.tsx`.
+        - **Critérios de aceitação e RNFs:** `CA-15b.1`, `CA-15b.2` e `CA-15b.4` implementados; `CA-15b.3` dependente da aferição do prazo operacional de atendimento (`RNF06` 🔧); `RNF02`, `RNF03`, `RNF04`, `RNF05` e `RNF17` cobertos em CI; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)).
+        - **Validação com o Instituto e situação:** permanece em *Aguardando* confirmação do prazo operacional (`RNF06` 🔧) e validação do fluxo com o Instituto.
 
 <a id="hu-16"></a>
 ??? note "HU-16 · Administrar contas e perfis da equipe do Instituto"
@@ -500,6 +592,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-16.4 Nenhuma operação deixa o sistema sem ao menos uma conta de administração ativa.
     - CA-16.5 Criação, mudança de perfil, desativação e redefinição de senha ficam na trilha de auditoria, sem a senha.
     - CA-16.6 Conta desativada aparece identificada na lista; a operação recusada pelo CA-16.4 informa o motivo na tela.
+
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** implementação integrada por pull requests revisados nas duas linhas e disponível em homologação (`api-develop` `8dc5a2f`, `web-develop` `b020240`), cobrindo gestão de contas, perfis, setores, troca obrigatória de senha inicial, bloqueio da última conta ativa e revogação de sessões abertas.
+        - **Verificação automatizada:** na API, `accounts.e2e-spec.ts`, `auth.e2e-spec.ts`, `authorization.e2e-spec.ts`, `password-change.e2e-spec.ts`, `account-lockout.e2e-spec.ts`, `login-rate-limit.e2e-spec.ts`, `seed-admin.e2e-spec.ts`, `password.service.spec.ts`, `seed-admin.config.spec.ts` e `profiles.guard.spec.ts`; no front-end, `accounts-view.test.tsx`, `accounts-view.visual.test.tsx`, `account-status.test.ts`, `temporary-password-dialog.test.tsx`, `change-password-view.test.tsx`, `sign-in-view.test.tsx`, `guards.test.tsx`, `profiles.test.ts` e `session.test.ts`.
+        - **Critérios de aceitação e RNFs:** `CA-16.1` a `CA-16.6` implementados com regras provisórias (`🔧`) em `CA-16.1` a `CA-16.3`; `RNF02`, `RNF03`, `RNF04` e `RNF17` verificados em CI; `RNF15` (incluindo aviso de expiração de sessão WCAG 2.2.1) e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)).
+        - **Validação com o Instituto e situação:** permanece em *Aguardando* definição de transferência da administração técnica pós-dezembro ([seção 8.6](8-requisitos.md#86-pontos-em-aberto-e-auditoria-de-lacunas)) e adequação de papéis conforme esclarecido em `12/11/2026` (`S18` e `S19`).
 
 <a id="hu-05"></a>
 <a id="hu-05a"></a>
@@ -523,6 +622,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-05a.7 Meta sem resultado registrado no período aparece no relatório como sem resultado registrado e impede a finalização, como a meta sem justificativa (CA-05a.2); o registro do resultado recusa data de referência futura e meta em rascunho.
     - CA-05a.8 No alto da aba de relatórios, o usuário vê de onde vêm os números (o resultado registrado em cada meta até o fim do período) e como registrá-lo.
 
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** fatia do MVP integrada por pull requests revisados e publicada em homologação (`api-develop` `8dc5a2f`, `web-develop` `b020240`), cobrindo registro de resultado alcançado (`RF43`), prévia documental, trava por falta de resultado ou justificativa, notificação, retificação versionada, trilha de auditoria e verificação de integridade (`RNF08`).
+        - **Verificação automatizada:** na API, `goal-results.e2e-spec.ts`, `reports.e2e-spec.ts`, `notices.e2e-spec.ts`, `rnf08-integridade.e2e-spec.ts`, `goal-result.spec.ts`, `report-preview.spec.ts` e `report-finalization.spec.ts`; no front-end, `report-finalization.test.ts`, `project-report-preview-section.test.tsx`, `project-reports-section.test.tsx` e `project-reports-section.visual.test.tsx`.
+        - **Critérios de aceitação e RNFs:** `CA-05a.2`, `CA-05a.3`, `CA-05a.5`, `CA-05a.6`, `CA-05a.7` e o núcleo de metas/resultados/justificativas de `CA-05a.1` implementados no MVP; permanecem fora do MVP para o **Incremento 2** (dependência da `HU-04a`) o índice cronológico de evidências em `CA-05a.1` e o bloqueio por rascunho de evidência em `CA-05a.4`. `RNF02`, `RNF03`, `RNF04`, `RNF05`, `RNF08` (`rnf08-integridade.e2e-spec.ts`), `RNF13` sem miniaturas (`2,13 s` em `14/11/2026`) e `RNF17` verificados; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)); `RNF07` ainda não avaliado por depender da infraestrutura definitiva.
+        - **Validação com o Instituto e situação:** permanece em *Aguardando* validação formal pela área **Administrativo-Financeiro** ([seção 7.3.1](../visao/7-equipe-e-cliente.md#731-area-competente-por-funcionalidade)), ainda não realizada até a sessão de `12/11/2026`.
+
 <a id="hu-05b"></a>
 ??? note "HU-05b · Baixar o relatório em PDF diagramado"
     Como Diretora de Projetos, quero baixar o relatório finalizado em PDF diagramado, para entregá-lo ao financiador no formato institucional.
@@ -537,6 +643,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 
     - CA-05b.1 O relatório finalizado é gerado em PDF diagramado, com cabeçalho institucional, sumário, as metas em tabelas, as justificativas e, quando houver evidência vinculada, as miniaturas das evidências com seus dados de registro.
     - CA-05b.2 Relatório não finalizado não oferece o PDF; falha na geração informa o motivo e permite gerar de novo.
+
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** geração do PDF diagramado da primeira versão integrada por pull requests revisados e publicada em homologação (`api-develop` `8dc5a2f`, `web-develop` `b020240`), cobrindo cabeçalho, sumário, metas, justificativas, bloqueio antes da finalização e tratamento de falha.
+        - **Verificação automatizada:** na API, `report-pdf.e2e-spec.ts`, `rnf08-integridade.e2e-spec.ts`, `report-document.spec.ts` e `report-pdf.service.spec.ts`; no front-end, `project-reports-section.test.tsx` e `project-reports-section.visual.test.tsx`.
+        - **Critérios de aceitação e RNFs:** `CA-05b.2` e o esqueleto institucional sem imagens de `CA-05b.1` atendidos no MVP; permanecem para o **Incremento 2** (dependência da `HU-04a`) a inclusão das miniaturas de evidências em `CA-05b.1` e a medição de `RNF13` com até 50 páginas e 100 miniaturas. `RNF08` e `RNF13` sem miniaturas (`2,13 s` em `14/11/2026`) verificados; `RNF15`, `RNF16` e `RNF17` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)).
+        - **Validação com o Instituto e situação:** permanece em *Aguardando* validação pela área **Administrativo-Financeiro** ([seção 7.3.1](../visao/7-equipe-e-cliente.md#731-area-competente-por-funcionalidade)) e conferência do modelo real de relatório junto ao Instituto (`🔧`).
 
 <a id="hu-13"></a>
 ??? note "HU-13 · Exportar dados do projeto em planilha aberta"
@@ -556,6 +669,16 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-13.4 Cada exportação fica registrada na trilha de auditoria, com autor e data.
     - CA-13.5 Ao exportar, a pessoa escolhe entre a visão analítica e a consolidada das metas.
     - CA-13.6 Período sem registro gera o arquivo com a legenda, a data de corte e a indicação de que não há registros no período.
+
+    ??? abstract "Conferência da Definition of Done"
+
+        - **Código, revisão e homologação:** fatia do MVP integrada por pull requests revisados e publicada em homologação (`api-develop` `8dc5a2f`, `web-develop` `b020240`), cobrindo exportação aberta em XLSX e CSV de atividades e metas, visões analítica e consolidada, legenda, data de corte, período vazio, restrição por perfil e trilha de auditoria.
+        - **Verificação automatizada:** na API, `exports.e2e-spec.ts`, `authorization.e2e-spec.ts`, `project-export.csv.spec.ts` e `project-export.xlsx.spec.ts`; no front-end, `project-reports-section.test.tsx` e `project-reports-section.visual.test.tsx`.
+        - **Critérios de aceitação e RNFs:** `CA-13.2` a `CA-13.6` e a parcela de atividades e metas de `CA-13.1` atendidos no MVP; permanece para o **Incremento 3** (dependência da `HU-09a`) a inclusão dos registros de presença na planilha (`CA-13.1`). `RNF02`, `RNF03`, `RNF04`, `RNF05` e `RNF17` verificados em CI; `RNF15` e `RNF16` atendidos em `web-develop` (`b020240`, [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs)).
+        - **Validação com o Instituto e situação:** permanece em *Aguardando* validação formal pela área **Administrativo-Financeiro** ([seção 7.3.1](../visao/7-equipe-e-cliente.md#731-area-competente-por-funcionalidade)).
+
+??? note "Síntese da conferência da Definition of Done"
+    A conferência aplica os três degraus da [seção 9.2.2](9-dor-dod.md#922-itens-de-codigo): (1) código revisado, aprovado e testado em `api-develop` (`8dc5a2f`) e `web-develop` (`b020240`); (2) fluxo publicado e exercitado em homologação; e (3) validação com o Instituto registrada pela área competente ([seção 7.3.1](../visao/7-equipe-e-cliente.md#731-area-competente-por-funcionalidade)). A situação verificada de cada requisito não funcional consta na [seção 8.3.1](8-requisitos.md#831-situacao-da-verificacao-dos-rnfs) (com `RNF15` e `RNF16` atendidos no incremento entregue), os pontos provisórios (`🔧`) permanecem acompanhados na [seção 8.6](8-requisitos.md#86-pontos-em-aberto-e-auditoria-de-lacunas) e o roteiro de demonstração por história encontra-se na [entrega da Unidade 4](../entregas/unidade-4.md#2-apresentacao-da-unidade-4). Histórias já encerradas anteriormente no código (`HU-01b`, `HU-02a`, `HU-07a`, `HU-07b`, `HU-07c` e `HU-08`) permanecem diferenciadas quanto à conclusão técnica alcançada frente aos ajustes da sessão de `12/11/2026` e à confirmação final com o Instituto; as demais permanecem em revisão ou *Aguardando* validação externa, evitando encerramento prematuro no backlog.
 
 ## 10.2 Priorização do backlog geral e MVP
 
