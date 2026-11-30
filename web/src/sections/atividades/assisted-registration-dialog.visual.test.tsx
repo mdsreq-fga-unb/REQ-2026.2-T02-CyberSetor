@@ -55,8 +55,6 @@ describe.each([
           return json({
             atividade: { titulo: ACTIVITY.titulo, data: ACTIVITY.data, local: ACTIVITY.local },
             aberta: true,
-            vagasEsgotadas: false,
-            listaEspera: true,
             camposMinimos: ['NOME', 'TELEFONE', 'DATA_NASCIMENTO', 'CONSENTIMENTOS'],
             camposAdicionais: ['CPF', 'EMAIL'],
             aviso: {

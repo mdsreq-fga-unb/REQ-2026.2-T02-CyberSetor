@@ -15,8 +15,6 @@ const FORM: PublicForm = {
     local: 'Setor Comercial Sul',
   },
   aberta: true,
-  vagasEsgotadas: false,
-  listaEspera: true,
   camposMinimos: ['NOME', 'TELEFONE', 'DATA_NASCIMENTO', 'CONSENTIMENTOS'],
   camposAdicionais: ['CPF'],
   aviso: { versao: '2026-10-28-provisoria', texto: 'O Instituto usa os dados para a inscrição.' },
@@ -101,7 +99,6 @@ describe('formulario publico de inscricao', () => {
         status: 201,
         body: {
           situacao: 'CONFIRMADA',
-          posicaoEspera: null,
           atividade,
           inscritoEm: '2026-10-28T13:00:00.000Z',
         },
@@ -113,9 +110,7 @@ describe('formulario publico de inscricao', () => {
     expect(await screen.findByText(quando)).toBeInTheDocument();
     fillAdult();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar inscrição' }));
-    expect(
-      await screen.findByRole('heading', { name: 'Inscrição confirmada' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Inscrição recebida' })).toBeInTheDocument();
     expect(screen.getByText(quando)).toBeInTheDocument();
   });
 
@@ -146,7 +141,6 @@ describe('formulario publico de inscricao', () => {
         status: 201,
         body: {
           situacao: 'CONFIRMADA',
-          posicaoEspera: null,
           atividade: FORM.atividade,
           inscritoEm: '2026-10-28T13:00:00.000Z',
         },
@@ -159,10 +153,11 @@ describe('formulario publico de inscricao', () => {
     fireEvent.click(screen.getByLabelText('Quero receber comunicados do Instituto'));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar inscrição' }));
 
+    expect(await screen.findByRole('heading', { name: 'Inscrição recebida' })).toBeInTheDocument();
     expect(
-      await screen.findByRole('heading', { name: 'Inscrição confirmada' }),
+      screen.getByText('O Instituto vai entrar em contato para confirmar a sua vaga.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Sua vaga está garantida.')).toBeInTheDocument();
+    expect(screen.queryByText(/garantida/)).not.toBeInTheDocument();
     expect(calls.find((call) => call.key === POST)?.body).toEqual({
       nome: 'Ana Souza',
       telefone: '61999998888',
@@ -181,7 +176,6 @@ describe('formulario publico de inscricao', () => {
         status: 201,
         body: {
           situacao: 'CONFIRMADA',
-          posicaoEspera: null,
           atividade: FORM.atividade,
           inscritoEm: '2026-10-30T13:00:00.000Z',
         },
@@ -194,7 +188,7 @@ describe('formulario publico de inscricao', () => {
     fill('Como prefere ser chamado(a)? (opcional)', '  Aninha  ');
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar inscrição' }));
 
-    await screen.findByRole('heading', { name: 'Inscrição confirmada' });
+    await screen.findByRole('heading', { name: 'Inscrição recebida' });
     expect(calls.find((call) => call.key === POST)?.body).toMatchObject({
       nome: 'Ana Souza',
       nomePreferencia: 'Aninha',
@@ -264,7 +258,6 @@ describe('formulario publico de inscricao', () => {
         status: 201,
         body: {
           situacao: 'CONFIRMADA',
-          posicaoEspera: null,
           atividade: FORM.atividade,
           inscritoEm: '2026-10-30T13:00:00.000Z',
         },
@@ -286,7 +279,7 @@ describe('formulario publico de inscricao', () => {
     fireEvent.click(screen.getByLabelText('Li os compromissos acima e concordo com todos'));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar inscrição' }));
 
-    await screen.findByRole('heading', { name: 'Inscrição confirmada' });
+    await screen.findByRole('heading', { name: 'Inscrição recebida' });
     expect(calls.find((call) => call.key === POST)?.body).toMatchObject({
       versaoTermo: TERMO.versao,
     });
@@ -321,84 +314,40 @@ describe('formulario publico de inscricao', () => {
     expect(calls.filter((call) => call.key === GET).length).toBeGreaterThan(1);
   });
 
-  it('com as vagas esgotadas, avisa da lista de espera e mostra a posicao depois do envio', async () => {
-    stubApi({
-      [GET]: () => ({ status: 200, body: { ...FORM, vagasEsgotadas: true } }),
-      [POST]: () => ({
-        status: 201,
-        body: {
-          situacao: 'LISTA_ESPERA',
-          posicaoEspera: 3,
-          atividade: FORM.atividade,
-          inscritoEm: '2026-10-28T13:00:00.000Z',
-        },
-      }),
-    });
-    renderView();
-
-    expect(
-      await screen.findByText(/As vagas já foram preenchidas\. Quem se inscrever agora entra/),
-    ).toBeInTheDocument();
-    fillAdult();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar inscrição' }));
-
-    expect(
-      await screen.findByRole('heading', { name: 'Você está na lista de espera' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Sua posição: 3º lugar\./)).toBeInTheDocument();
-  });
-
-  it('sem lista de espera e com as vagas esgotadas, mostra o aviso sem o formulario', async () => {
-    stubApi({
-      [GET]: () => ({
-        status: 200,
-        body: { ...FORM, vagasEsgotadas: true, listaEspera: false },
-      }),
-    });
-    renderView();
-
-    expect(await screen.findByRole('heading', { name: 'Vagas esgotadas' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Confirmar inscrição' })).not.toBeInTheDocument();
-  });
-
-  it('vagas esgotadas durante o preenchimento releem o formulario e mostram o aviso', async () => {
-    let esgotadas = false;
-    const calls = stubApi({
-      [GET]: () => ({
-        status: 200,
-        body: { ...FORM, listaEspera: false, vagasEsgotadas: esgotadas },
-      }),
-      [POST]: () => {
-        esgotadas = true;
-        return {
-          status: 409,
-          body: {
-            code: 'REGISTRATION_FULL',
-            message: 'As vagas desta atividade já foram preenchidas.',
-          },
-        };
-      },
-    });
-    renderView();
-
-    await screen.findByLabelText('CPF');
-    fillAdult();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar inscrição' }));
-
-    expect(await screen.findByRole('heading', { name: 'Vagas esgotadas' })).toBeInTheDocument();
-    // O aviso vem do formulário relido: se a vaga voltar, a próxima leitura mostra o formulário.
-    expect(calls.filter((c) => c.key === GET)).toHaveLength(2);
-  });
-
-  it('a tela de sucesso segue a situacao da inscricao, mesmo sem a posicao na resposta', async () => {
+  it('inscricao em lista de espera mostra a mesma confirmacao de recebimento', async () => {
     stubApi({
       [GET]: () => ({ status: 200, body: FORM }),
       [POST]: () => ({
         status: 201,
         body: {
-          situacao: 'CONFIRMADA',
+          situacao: 'LISTA_ESPERA',
           atividade: FORM.atividade,
           inscritoEm: '2026-10-28T13:00:00.000Z',
+        },
+      }),
+    });
+    renderView();
+
+    await screen.findByLabelText('CPF');
+    expect(screen.queryByText(/lista de espera/i)).not.toBeInTheDocument();
+    fillAdult();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar inscrição' }));
+
+    expect(await screen.findByRole('heading', { name: 'Inscrição recebida' })).toBeInTheDocument();
+    expect(
+      screen.getByText('O Instituto vai entrar em contato para confirmar a sua vaga.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/lista de espera|posição/i)).not.toBeInTheDocument();
+  });
+
+  it('vagas esgotadas no envio mostram a recusa da API sem trocar de tela', async () => {
+    stubApi({
+      [GET]: () => ({ status: 200, body: FORM }),
+      [POST]: () => ({
+        status: 409,
+        body: {
+          code: 'REGISTRATION_FULL',
+          message: 'As vagas desta atividade já foram preenchidas.',
         },
       }),
     });
@@ -408,10 +357,10 @@ describe('formulario publico de inscricao', () => {
     fillAdult();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar inscrição' }));
 
-    expect(
-      await screen.findByRole('heading', { name: 'Inscrição confirmada' }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Sua posição/)).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'As vagas desta atividade já foram preenchidas.',
+    );
+    expect(screen.getByRole('button', { name: 'Confirmar inscrição' })).toBeInTheDocument();
   });
 
   it('menor de 18 anos ve e precisa preencher o responsavel legal antes de enviar', async () => {
