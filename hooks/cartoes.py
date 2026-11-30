@@ -10,7 +10,8 @@ em outras seções:
   - requisitos não funcionais ligados ao RF e RFs ligados ao RNF: matriz 8.4.2;
   - valor, esforço e destino (MVP ou fora dele): tabela 10.2.4;
   - classe do RNF no MVP: tabela 10.2.7;
-  - situação no quadro: selo já aplicado por hooks/selos.py, quando houver leitura do quadro.
+  - situação no quadro: selo já aplicado por hooks/selos.py, quando houver leitura do quadro;
+  - situação da verificação do RNF: tabela 8.3.1.
 
 O cartão guarda a âncora do requisito (#rf01, #rnf01), e por isso os links de outras páginas
 continuam chegando ao mesmo lugar. Se a fonte mudar de forma, o build falha em vez de publicar
@@ -36,6 +37,9 @@ ANCORA = re.compile(r'^<a id="(rn?f\d+)"></a>\*\*(RN?F\d+)\*\*\s*(.*)$')
 LINHA_841 = re.compile(r"^\| \*\*(RF\d+)\*\* \|")
 LINHA_842 = re.compile(r"^\| \*\*(RNF\d+)\*\* \|")
 LINHA_1024 = re.compile(r"^\| \[(RF\d+)\]\(")
+LINHA_831 = re.compile(r"^\| \[(RNF\d+)\]\(#rnf\d+\) \|")
+SITUACOES = ("Atendido", "Parcialmente atendido", "Ainda não avaliado", "Não aplicável ao incremento")
+ANCORA_831 = "831-situacao-da-verificacao-dos-rnfs"
 HU = re.compile(r"HU-\d{2}[a-z]?")
 CODIGO_RF = re.compile(r"(?<![\w#\[])RF(\d{2})(?![\w\]])")
 
@@ -63,6 +67,7 @@ class Fontes:
     classe_rnf: dict[str, str] = field(default_factory=dict)  # RNF -> classe na 10.2.7
     matriz_rf: dict[str, dict] = field(default_factory=dict)  # RF -> gargalo, histórias, cobertura
     rnf_rfs: dict[str, dict] = field(default_factory=dict)  # RNF -> lista de RFs ou transversal
+    situacao_rnf: dict[str, str] = field(default_factory=dict)  # RNF -> situação da verificação na 8.3.1
 
 
 def ler_backlog(md: str) -> tuple[dict, dict]:
@@ -110,13 +115,30 @@ def ler_matrizes(md: str) -> tuple[dict, dict]:
     return matriz_rf, rnf_rfs
 
 
+def ler_situacoes(md: str) -> dict[str, str]:
+    situacao = {}
+    for linha in md.splitlines():
+        m = LINHA_831.match(linha)
+        if m:
+            # RNF | Situação | Como foi verificado | Resultado | Versão e ambiente | Tratamento.
+            sit = celulas(linha)[1].strip("* ")
+            if sit not in SITUACOES:
+                raise PluginError(f"cartoes: situação desconhecida para {m.group(1)} na 8.3.1: {sit}")
+            situacao[m.group(1)] = sit
+    return situacao
+
+
 def carregar(md_rf: str, md_backlog: str) -> Fontes:
     destino, classe = ler_backlog(md_backlog)
     matriz_rf, rnf_rfs = ler_matrizes(md_rf)
-    for nome, dado in (("10.2.4", destino), ("10.2.7", classe), ("8.4.1", matriz_rf), ("8.4.2", rnf_rfs)):
+    situacao = ler_situacoes(md_rf)
+    for nome, dado in (("10.2.4", destino), ("10.2.7", classe), ("8.4.1", matriz_rf), ("8.4.2", rnf_rfs), ("8.3.1", situacao)):
         if not dado:
             raise PluginError(f"cartoes: a tabela da seção {nome} não foi encontrada; os cartões da seção 8 dependem dela.")
-    return Fontes(destino, classe, matriz_rf, rnf_rfs)
+    faltam = sorted(set(re.findall(r'<a id="rnf\d+"></a>\*\*(RNF\d+)\*\*', md_rf)) - set(situacao))
+    if faltam:
+        raise PluginError(f"cartoes: sem situação da verificação na 8.3.1: {', '.join(faltam)}")
+    return Fontes(destino, classe, matriz_rf, rnf_rfs, situacao)
 
 
 def _e(texto: str) -> str:
@@ -218,6 +240,9 @@ def cartao_rnf(linha: str, fontes: Fontes) -> str:
         raise PluginError(f"cartoes: {cod} não está na matriz 8.4.2.")
     rfs = "Todos os RFs (transversal)" if rel["transversal"] else chips_rf(rel["texto"])
     partes = [item("Métrica", metrica), item("RFs", rfs), item("Origem", rel["origem"])]
+    sit = fontes.situacao_rnf.get(cod)
+    if sit:
+        partes.append(item("Verificação", f"[{sit}](#{ANCORA_831})"))
     return (
         f'<article class="rq-card rq-card--{chave}" id="{ancora}" data-destino="{chave}" markdown="1">\n'
         f'<div class="rq-card__topo" markdown="span">[{cod}](#{ancora}){destino}<span class="rq-chip">{_e(classif)}</span></div>\n'
