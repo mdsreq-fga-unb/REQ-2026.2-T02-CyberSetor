@@ -7,7 +7,8 @@ import type { Project } from '@/types/projetos';
 import { InstrumentProjectsView } from './instrument-projects-view';
 
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+const replace = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }) }));
 
 const INSTRUMENT: Instrument = {
   id: '00000000-0000-4000-8000-000000000101',
@@ -113,10 +114,34 @@ async function openNew() {
 }
 
 describe('projetos do instrumento', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/?partes');
+  });
+
   afterEach(() => {
     cleanup();
     clearLocalSession();
     vi.unstubAllGlobals();
+    replace.mockReset();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('com uma parte so, abre direto a pagina dela', async () => {
+    window.history.replaceState(null, '', '/');
+    await signedInAs('PEDAGOGICO', page(INSTRUMENT, [DANCA]));
+    renderView();
+    await vi.waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(`/instrumentos/${INSTRUMENT.id}/projetos/${DANCA.id}`),
+    );
+  });
+
+  it('com mais de uma parte, lista as partes', async () => {
+    window.history.replaceState(null, '', '/');
+    const other = { ...DANCA, id: '00000000-0000-4000-8000-000000000302', codigo: 'P02' };
+    await signedInAs('PEDAGOGICO', page(INSTRUMENT, [DANCA, other]));
+    renderView();
+    expect(await screen.findByText('P02', { exact: false })).toBeTruthy();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('lista os projetos com coordenacao e execucao, sem acoes para quem so consulta', async () => {

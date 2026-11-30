@@ -3,6 +3,7 @@
 import { ArrowLeftIcon, ChevronRightIcon, FolderKanbanIcon, PlusIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useSession } from '@/auth/hooks/use-session';
 import { SITUATION_EDITORS } from '@/auth/profiles';
 import { ListPagination } from '@/components/list/list-pagination';
@@ -80,12 +81,24 @@ function InstrumentSummary({ instrument }: { instrument: Instrument }) {
   );
 }
 
+/** Com este parâmetro a página lista a parte única em vez de abrir direto a página dela. */
+export const PARTS_PARAM = 'partes';
+
+const noSubscription = () => () => {};
+
 export function InstrumentProjectsView({ instrumentId }: { instrumentId: string }) {
   const { session } = useSession();
   const router = useRouter();
   const instrument = useInstrument(instrumentId);
   const projects = useProjects(instrumentId);
   const pagination = usePagination(projects.data);
+  const listParts = useSyncExternalStore(
+    noSubscription,
+    () => new URLSearchParams(window.location.search).has(PARTS_PARAM),
+    () => true,
+  );
+  const single = projects.data?.length === 1 ? projects.data[0] : undefined;
+  const redirecting = !!single && !listParts;
   const form = useDialogState<{ project: Project | null }>();
   const situation = useDialogState<Instrument>();
   const canChangeSituation = !!session && SITUATION_EDITORS.includes(session.perfil);
@@ -100,6 +113,10 @@ export function InstrumentProjectsView({ instrumentId }: { instrumentId: string 
     { label: 'Projetos', href: paths.dashboard.instruments },
     { label: title },
   ]);
+
+  useEffect(() => {
+    if (single && !listParts) router.replace(paths.dashboard.project(instrumentId, single.id));
+  }, [single, listParts, router, instrumentId]);
 
   const back = (
     <Link
@@ -137,6 +154,15 @@ export function InstrumentProjectsView({ instrumentId }: { instrumentId: string 
       {createButton}
     </div>
   );
+
+  if (redirecting) {
+    return (
+      <div className="flex flex-col gap-3" aria-busy="true">
+        <Skeleton className="h-8 w-full max-w-md" />
+        <Skeleton className="h-4 w-full max-w-xs" />
+      </div>
+    );
+  }
 
   return (
     <>

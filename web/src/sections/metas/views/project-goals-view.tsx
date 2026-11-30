@@ -62,6 +62,10 @@ import type { Goal } from '@/types/metas';
 import type { Project } from '@/types/projetos';
 import { formatDate } from '@/lib/br';
 import { instrumentName } from '../../instrumentos/format';
+import { InstrumentSituationBadge } from '../../instrumentos/instrument-situation-badge';
+import { ProjectOverview } from '../../projetos/project-overview';
+import { PARTS_PARAM } from '../../projetos/views/instrument-projects-view';
+import { useProjects } from '@/queries/projetos';
 import {
   DEADLINE_ALERTS,
   SITUATIONS,
@@ -338,7 +342,15 @@ function GoalSummary({ goal, fim }: { goal: Goal; fim?: string }) {
   );
 }
 
-const PROJECT_TABS = ['metas', 'prazos', 'plano', 'atividades', 'relatorios', 'arquivos'] as const;
+const PROJECT_TABS = [
+  'visao-geral',
+  'metas',
+  'atividades',
+  'arquivos',
+  'relatorios',
+  'plano',
+  'prazos',
+] as const;
 type ProjectTab = (typeof PROJECT_TABS)[number];
 
 export function ProjectGoalsView({
@@ -428,23 +440,33 @@ export function ProjectGoalsView({
   const activities = useActivities(projectId);
   const reports = useReports(projectId, readsReports);
 
+  const parts = useProjects(instrumentId);
+  const singlePart = parts.data?.length === 1;
+  const projectName = singlePart
+    ? instrument.data
+      ? instrumentName(instrument.data, project.data?.titulo)
+      : project.data?.titulo
+    : project.data?.titulo;
+  const partsHref = singlePart
+    ? `${paths.dashboard.instrument(instrumentId)}?${PARTS_PARAM}`
+    : paths.dashboard.instrument(instrumentId);
+
   useBreadcrumbs([
     { label: 'Início', href: paths.dashboard.root },
     { label: 'Projetos', href: paths.dashboard.instruments },
-    {
-      label: instrument.data ? instrumentName(instrument.data) : 'Projeto',
-      href: paths.dashboard.instrument(instrumentId),
-    },
-    { label: project.data?.codigo ?? 'Parte do projeto' },
+    ...(singlePart || !instrument.data
+      ? []
+      : [{ label: instrumentName(instrument.data), href: partsHref }]),
+    { label: projectName ?? 'Projeto' },
   ]);
 
   const back = (
     <Link
-      href={paths.dashboard.instrument(instrumentId)}
+      href={singlePart ? paths.dashboard.instruments : partsHref}
       className="flex min-h-12 items-center gap-2 self-start rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted"
     >
       <ArrowLeftIcon className="size-4 shrink-0" />
-      {instrument.data ? instrumentName(instrument.data) : 'Projeto'}
+      {singlePart ? 'Projetos' : instrument.data ? instrumentName(instrument.data) : 'Projeto'}
     </Link>
   );
 
@@ -470,9 +492,21 @@ export function ProjectGoalsView({
       {project.data ? (
         <div className="flex flex-col gap-3">
           <PageHeader
-            title={`${project.data.codigo} · ${project.data.titulo}`}
+            title={projectName ?? project.data.titulo}
             action={tab === 'metas' ? createButton : undefined}
           />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-sm text-muted-foreground">
+              {singlePart && instrument.data?.codigo ? instrument.data.codigo : project.data.codigo}
+            </span>
+            {instrument.data && <InstrumentSituationBadge instrument={instrument.data} />}
+            <Link
+              href={partsHref}
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {singlePart ? 'Exigências e partes do projeto' : 'Todas as partes'}
+            </Link>
+          </div>
           <ProjectSummary project={project.data} />
         </div>
       ) : (
@@ -494,16 +528,16 @@ export function ProjectGoalsView({
 
       <Tabs value={tab} onValueChange={(next: ProjectTab) => chooseTab(next)}>
         <TabsList aria-label="Seções do projeto">
+          <TabsTab value="visao-geral">Visão geral</TabsTab>
           <TabsTab value="metas">
             Metas
             <TabsCount value={goals.data?.length} label="metas" />
           </TabsTab>
-          <TabsTab value="prazos">Prazos</TabsTab>
-          <TabsTab value="plano">Plano de trabalho</TabsTab>
           <TabsTab value="atividades">
             Atividades
             <TabsCount value={activities.data?.length} label="atividades" />
           </TabsTab>
+          {folders.length > 0 && <TabsTab value="arquivos">Arquivos</TabsTab>}
           <TabsTab value="relatorios">
             Relatórios
             <TabsCount
@@ -511,8 +545,18 @@ export function ProjectGoalsView({
               label="relatórios emitidos"
             />
           </TabsTab>
-          {folders.length > 0 && <TabsTab value="arquivos">Arquivos</TabsTab>}
+          <TabsTab value="plano">Plano de trabalho</TabsTab>
+          <TabsTab value="prazos">Prazos</TabsTab>
         </TabsList>
+
+        <TabsPanel value="visao-geral">
+          <ProjectOverview
+            instrument={instrument.data}
+            goals={goals.data}
+            activities={activities.data}
+            onOpenTab={chooseTab}
+          />
+        </TabsPanel>
 
         <TabsPanel value="metas">
           <h2 className="text-lg font-semibold">Metas</h2>

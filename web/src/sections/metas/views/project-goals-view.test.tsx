@@ -169,7 +169,8 @@ function page(
   };
 }
 
-function renderView(instrumentId = INSTRUMENT.id) {
+function renderView(instrumentId = INSTRUMENT.id, { tab = 'metas' } = {}) {
+  if (tab && !window.location.hash) window.location.hash = tab;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -269,7 +270,7 @@ describe('metas do projeto', () => {
       'href',
       `/instrumentos/${INSTRUMENT.id}`,
     );
-    expect(within(trail).getByText(PROJECT.codigo)).toHaveAttribute('aria-current', 'page');
+    expect(within(trail).getByText(PROJECT.titulo)).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('button', { name: 'Nova meta' })).not.toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: /Ações da meta/ })[0]);
     await screen.findByRole('menuitem', { name: 'Ver comprovações' });
@@ -303,14 +304,50 @@ describe('metas do projeto', () => {
     expect(calls).not.toContain(`GET /projects/${PROJECT.id}/reports`);
   });
 
-  it('as abas separam metas, atividades e relatorios, e a aba fica no endereco', async () => {
-    await signedInAs('PRESIDENCIA_GESTAO', page([COMPLETA]));
+  it('com uma parte so, o cabecalho e a trilha mostram o projeto sem o nivel das partes', async () => {
+    await signedInAs(
+      'ADMINISTRATIVO_FINANCEIRO',
+      page([COMPLETA], {
+        [`GET /instruments/${INSTRUMENT.id}/projects`]: () => ({ status: 200, body: [PROJECT] }),
+      }),
+    );
     renderView();
 
-    expect(await screen.findByRole('tab', { name: 'Metas' })).toHaveAttribute(
+    const trail = screen.getByRole('navigation', { name: 'Trilha de navegação' });
+    const name = PROJECT.titulo;
+    expect(await screen.findByRole('heading', { level: 1, name })).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(
+        within(trail)
+          .getAllByRole('link')
+          .map((link) => link.textContent),
+      ).toEqual(['Início', 'Projetos']),
+    );
+    expect(within(trail).getByText(name)).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Exigências e partes do projeto' })).toHaveAttribute(
+      'href',
+      `/instrumentos/${INSTRUMENT.id}?partes`,
+    );
+  });
+
+  it('as abas separam metas, atividades e relatorios, e a aba fica no endereco', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', page([COMPLETA]));
+    renderView(INSTRUMENT.id, { tab: '' });
+
+    expect(await screen.findByRole('tab', { name: 'Visão geral' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
+    expect(await screen.findByRole('heading', { name: 'Metas por equipe' })).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent?.replace(/\d+$/, ''))).toEqual([
+      'Visão geral',
+      'Metas',
+      'Atividades',
+      'Arquivos',
+      'Relatórios',
+      'Plano de trabalho',
+      'Prazos',
+    ]);
     expect(screen.queryByRole('heading', { name: 'Atividades' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Atividades' }));
