@@ -164,14 +164,6 @@ export class PublicFormResponse {
   @ApiProperty({ description: 'Se o formulário aceita novas inscrições' })
   aberta!: boolean;
 
-  @ApiProperty({ description: 'Vagas preenchidas: a próxima inscrição entra na lista de espera' })
-  vagasEsgotadas!: boolean;
-
-  @ApiProperty({
-    description: 'Com as vagas esgotadas: true entra na lista de espera; false recusa o envio',
-  })
-  listaEspera!: boolean;
-
   @ApiProperty({
     isArray: true,
     example: ['NOME', 'TELEFONE', 'DATA_NASCIMENTO', 'CONSENTIMENTOS'],
@@ -218,13 +210,6 @@ export class PublicFormResponse {
 export class SubmittedRegistrationResponse {
   @ApiProperty({ enum: SituacaoInscricao, example: SituacaoInscricao.CONFIRMADA })
   situacao!: SituacaoInscricao;
-
-  @ApiProperty({
-    type: Number,
-    nullable: true,
-    description: 'Posição na lista de espera (1, 2, …); nula quando a vaga foi confirmada',
-  })
-  posicaoEspera!: number | null;
 
   @ApiProperty({ type: PublicActivityResponse })
   atividade!: PublicActivityResponse;
