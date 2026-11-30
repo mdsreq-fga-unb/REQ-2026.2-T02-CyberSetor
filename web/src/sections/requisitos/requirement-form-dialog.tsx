@@ -26,8 +26,8 @@ const schema = z.object({
   descricao: z
     .string()
     .trim()
-    .min(1, 'Descreva o requisito.')
-    .max(1000, 'O requisito tem no máximo 1.000 caracteres.'),
+    .min(1, 'Descreva a exigência.')
+    .max(1000, 'A exigência tem no máximo 1.000 caracteres.'),
   referencia: z.string().trim().max(100, 'A referência tem no máximo 100 caracteres.'),
 });
 
@@ -44,7 +44,7 @@ function valuesOf(requirement: Requirement | null): FormValues {
 function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
   if (error.status === 409 || error.status === 400 || error.status === 404) return error.message;
-  if (error.status === 403) return 'Só a Presidência e Gestão de Projetos cadastra requisitos.';
+  if (error.status === 403) return 'Só a Presidência e Gestão de Projetos cadastra exigências.';
   return 'Não foi possível salvar. Tente de novo.';
 }
 
@@ -84,13 +84,13 @@ export function RequirementFormDialog({
   async function reloadAfterConflict(id: string) {
     const fresh = await freshRequirement(id).catch(() => null);
     if (!fresh) {
-      setFailure('O requisito não foi encontrado. Feche e confira a lista.');
+      setFailure('A exigência não foi encontrada. Feche e confira a lista.');
       return;
     }
     setCurrent(fresh);
     form.reset(valuesOf(fresh));
     setFailure(
-      'Outra pessoa alterou este requisito. Os campos mostram a versão atual: refaça a sua alteração e salve de novo.',
+      'Outra pessoa alterou esta exigência. Os campos mostram a versão atual: refaça a sua alteração e salve de novo.',
     );
   }
 
@@ -117,20 +117,20 @@ export function RequirementFormDialog({
     <Dialog open={open} onOpenChange={(next) => !next && !form.formState.isSubmitting && close()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{requirement ? 'Editar requisito' : 'Novo requisito'}</DialogTitle>
+          <DialogTitle>{requirement ? 'Editar exigência' : 'Nova exigência'}</DialogTitle>
           <DialogDescription>
-            Requisito do instrumento do processo {instrument.numeroProcesso}.
+            Exigência do instrumento do processo SEI {instrument.numeroProcesso}.
           </DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={onSubmit}>
           <FieldGroup>
-            <FormField name="descricao" label="Requisito" control={form.control}>
+            <FormField name="descricao" label="Exigência" control={form.control}>
               {(props) => <Textarea {...props} />}
             </FormField>
             <FormField
               name="referencia"
               label="Referência (opcional)"
-              description="Onde o requisito aparece no instrumento, como um item do termo de referência."
+              description="Onde a exigência aparece no termo, como um item do plano de trabalho."
               control={form.control}
             >
               {(props) => <Input {...props} autoComplete="off" />}
@@ -142,7 +142,7 @@ export function RequirementFormDialog({
             )}
             <DialogFooter>
               <Button type="submit" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? 'Salvando…' : 'Salvar requisito'}
+                {form.formState.isSubmitting ? 'Salvando…' : 'Salvar exigência'}
               </Button>
             </DialogFooter>
           </FieldGroup>

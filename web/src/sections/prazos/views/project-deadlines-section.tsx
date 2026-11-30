@@ -229,12 +229,12 @@ function Panel({
           tone="warning"
         />
         <SummaryWidget
-          title="Requisitos atendidos"
+          title="Exigências atendidas"
           value={attended}
           caption={
             requisitos.length > 0
               ? `De ${requisitos.length} do instrumento`
-              : 'Nenhum requisito cadastrado'
+              : 'Nenhuma exigência cadastrada'
           }
           icon={CheckCircle2Icon}
           tone="success"
@@ -275,10 +275,10 @@ function Panel({
           </PanelCard>
           <PanelCard
             id="requisitos-do-instrumento"
-            title="Requisitos do instrumento"
+            title="Exigências do instrumento"
             description="Atendido: metas vinculadas concluídas e cumpridas"
             empty={
-              requisitos.length === 0 ? 'O instrumento ainda não tem requisitos cadastrados.' : null
+              requisitos.length === 0 ? 'O instrumento ainda não tem exigências cadastradas.' : null
             }
           >
             <RequirementList timeline={timeline} />

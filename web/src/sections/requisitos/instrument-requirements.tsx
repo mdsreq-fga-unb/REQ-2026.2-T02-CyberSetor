@@ -36,38 +36,44 @@ export function InstrumentRequirements({
   const createButton = canEdit && (
     <Button variant="outline" onClick={() => form.show({ requirement: null })}>
       <PlusIcon data-icon="inline-start" />
-      Novo requisito
+      Nova exigência
     </Button>
   );
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="requisitos-titulo">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id="requisitos-titulo" className="text-lg font-semibold">
-          Requisitos do instrumento
-        </h2>
+        <div className="flex flex-col gap-1">
+          <h2 id="requisitos-titulo" className="text-lg font-semibold">
+            Exigências do instrumento
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            O que o termo obriga além das metas, como relatórios, prestações de contas e identidade
+            visual.
+          </p>
+        </div>
         {requirements.data?.length !== 0 && createButton}
       </div>
 
       {requirements.error && !requirements.data ? (
-        <ListError message="Não foi possível carregar os requisitos. Tente de novo." />
+        <ListError message="Não foi possível carregar as exigências. Tente de novo." />
       ) : requirements.data?.length === 0 ? (
         <ListEmpty
           icon={ListChecksIcon}
-          title="Nenhum requisito neste instrumento"
-          description="Cadastre o que o instrumento exige, para ligar cada meta aos requisitos que ela atende."
+          title="Nenhuma exigência neste projeto"
+          description="Cadastre o que o termo obriga além das metas, se houver. As metas não dependem disso."
           action={createButton || undefined}
         />
       ) : (
         <ListCard>
           <Table aria-busy={requirements.isPending}>
             <TableCaption className="sr-only">
-              Requisitos do instrumento do processo {instrument.numeroProcesso}.
+              Exigências do instrumento do processo SEI {instrument.numeroProcesso}.
             </TableCaption>
             <TableHeader>
               <TableRow>
                 <TableHead scope="col" className="px-4">
-                  Requisito
+                  Exigência
                 </TableHead>
                 <TableHead scope="col" className="hidden md:table-cell">
                   Referência
@@ -101,10 +107,10 @@ export function InstrumentRequirements({
                     {canEdit && (
                       <TableCell className="px-4 text-right">
                         <RowActionsMenu
-                          label="Ações do requisito"
+                          label="Ações da exigência"
                           actions={[
                             {
-                              label: 'Editar requisito',
+                              label: 'Editar exigência',
                               onSelect: () => form.show({ requirement }),
                             },
                           ]}
@@ -116,7 +122,7 @@ export function InstrumentRequirements({
               )}
             </TableBody>
           </Table>
-          <ListPagination pagination={pagination} label="Paginação dos requisitos" />
+          <ListPagination pagination={pagination} label="Paginação das exigências" />
         </ListCard>
       )}
 
@@ -125,7 +131,7 @@ export function InstrumentRequirements({
         instrument={instrument}
         requirement={form.value?.requirement ?? null}
         onClose={form.close}
-        onSaved={() => toast.add({ type: 'success', title: 'Requisito salvo' })}
+        onSaved={() => toast.add({ type: 'success', title: 'Exigência salva' })}
       />
     </section>
   );

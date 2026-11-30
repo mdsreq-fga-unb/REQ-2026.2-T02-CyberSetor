@@ -43,7 +43,7 @@ export const REACHES: Record<GoalReach, string> = {
 const COMPLETION_LABELS: Record<CompletionField, string> = {
   indicador: 'indicador',
   parametroPlanejado: 'parâmetro planejado',
-  formaComprovacao: 'forma de comprovação',
+  formaComprovacao: 'meios de aferição',
   periodoInicio: 'início do período',
   periodoFim: 'fim do período',
 };

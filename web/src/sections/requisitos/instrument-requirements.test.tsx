@@ -18,6 +18,13 @@ const INSTRUMENT: Instrument = {
   vigenciaFim: '2026-07-26',
   ativo: true,
   documentoFormalEm: null,
+  nome: null,
+  codigo: null,
+  numeroInstrumento: null,
+  situacao: 'EM_EXECUCAO',
+  situacaoObservacao: null,
+  situacaoPrevisao: null,
+  situacaoDesde: '2026-11-10T15:00:00.000Z',
 };
 
 const FREQUENCIA: Requirement = {
@@ -96,12 +103,12 @@ describe('requisitos do instrumento', () => {
 
     await screen.findByText('Frequência mínima de 70% dos participantes');
     const table = screen.getByRole('table', {
-      name: 'Requisitos do instrumento do processo 71000.057425/2025-03.',
+      name: 'Exigências do instrumento do processo SEI 71000.057425/2025-03.',
     });
     expect(table).toHaveTextContent('TR, item 24.1');
     expect(table).toHaveTextContent('—');
-    expect(screen.queryByRole('button', { name: 'Novo requisito' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ações do requisito' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nova exigência' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ações da exigência' })).not.toBeInTheDocument();
   });
 
   it('cadastra o requisito pelo estado vazio', async () => {
@@ -111,13 +118,13 @@ describe('requisitos do instrumento', () => {
     });
     renderSection(true);
 
-    await screen.findByText('Nenhum requisito neste instrumento');
-    fireEvent.click(screen.getByRole('button', { name: 'Novo requisito' }));
-    fill('Requisito', '  Frequência mínima de 70% dos participantes ');
+    await screen.findByText('Nenhuma exigência neste projeto');
+    fireEvent.click(screen.getByRole('button', { name: 'Nova exigência' }));
+    fill('Exigência', '  Frequência mínima de 70% dos participantes ');
     fill('Referência (opcional)', 'TR, item 24.1');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar requisito' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar exigência' }));
 
-    expect(await screen.findByText('Requisito salvo')).toBeInTheDocument();
+    expect(await screen.findByText('Exigência salva')).toBeInTheDocument();
     expect(calls.find((call) => call.key === CREATE)?.body).toEqual({
       descricao: 'Frequência mínima de 70% dos participantes',
       referencia: 'TR, item 24.1',
@@ -130,11 +137,11 @@ describe('requisitos do instrumento', () => {
     });
     renderSection(true);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Novo requisito' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Nova exigência' }));
     fill('Referência (opcional)', 'TR, item 24.2');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar requisito' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar exigência' }));
 
-    expect(await screen.findByText('Descreva o requisito.')).toBeInTheDocument();
+    expect(await screen.findByText('Descreva a exigência.')).toBeInTheDocument();
     expect(calls.some((call) => call.key === CREATE)).toBe(false);
   });
 
@@ -156,16 +163,16 @@ describe('requisitos do instrumento', () => {
     });
     renderSection(true);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Ações do requisito' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Editar requisito' }));
-    fill('Requisito', 'Frequência mínima de 75%');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar requisito' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações da exigência' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Editar exigência' }));
+    fill('Exigência', 'Frequência mínima de 75%');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar exigência' }));
 
-    expect(await screen.findByText(/Outra pessoa alterou este requisito/)).toBeInTheDocument();
+    expect(await screen.findByText(/Outra pessoa alterou esta exigência/)).toBeInTheDocument();
     expect(screen.getByLabelText('Referência (opcional)')).toHaveValue('TR, item 24.1.a');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar requisito' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar exigência' }));
 
-    expect(await screen.findByText('Requisito salvo')).toBeInTheDocument();
+    expect(await screen.findByText('Exigência salva')).toBeInTheDocument();
     expect(patches[1]).toMatchObject({ versao: 3, referencia: 'TR, item 24.1.a' });
   });
 
@@ -182,9 +189,9 @@ describe('requisitos do instrumento', () => {
     });
     renderSection(true);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Novo requisito' }));
-    fill('Requisito', 'Relatório fotográfico');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar requisito' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Nova exigência' }));
+    fill('Exigência', 'Relatório fotográfico');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar exigência' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'O instrumento está inativo e não recebe nem altera requisitos.',
