@@ -21,6 +21,13 @@ const INSTRUMENT: Instrument = {
   vigenciaFim: '2027-03-31',
   ativo: true,
   documentoFormalEm: null,
+  nome: null,
+  codigo: null,
+  numeroInstrumento: null,
+  situacao: 'EM_EXECUCAO',
+  situacaoObservacao: null,
+  situacaoPrevisao: null,
+  situacaoDesde: '2026-11-10T15:00:00.000Z',
 };
 
 const ANA = { id: '00000000-0000-4000-8000-000000000201', nome: 'Ana Pedagógica' };
@@ -101,7 +108,7 @@ function fillValid() {
 }
 
 async function openNew() {
-  fireEvent.click((await screen.findAllByRole('button', { name: 'Novo projeto' }))[0]);
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Nova parte' }))[0]);
   await screen.findByRole('option', { name: BIA.nome });
 }
 
@@ -122,9 +129,11 @@ describe('projetos do instrumento', () => {
     await signedInAs('ADMINISTRATIVO_FINANCEIRO', page(INSTRUMENT, [DANCA, desativada]));
     renderView();
 
-    const table = await screen.findByRole('table', {
-      name: 'Projetos do instrumento do processo 00150-1/2026.',
-    });
+    await screen.findAllByText('Ana Pedagógica');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Oficinas de dança');
+    expect(screen.getByText('Processo SEI 00150-1/2026')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mudar situação' })).not.toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Partes do projeto.' });
     const [, first, second] = within(table).getAllByRole('row');
     const [projeto, coordenacao, execucao] = within(first).getAllByRole('cell');
     expect(projeto).toHaveTextContent('P01');
@@ -133,8 +142,8 @@ describe('projetos do instrumento', () => {
     expect(execucao).toHaveTextContent('01/05/2026 a 15/12/2026');
     expect(within(second).getAllByText('Conta desativada')[0]).toBeInTheDocument();
     expect(screen.getByText('Vigência 01/04/2026 a 31/03/2027')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Novo projeto' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Ações do projeto/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nova parte' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ações da parte/ })).not.toBeInTheDocument();
     expect(within(projeto).getByRole('link', { name: 'P01 · Oficinas de dança' })).toHaveAttribute(
       'href',
       `/instrumentos/${INSTRUMENT.id}/projetos/${DANCA.id}`,
@@ -145,10 +154,41 @@ describe('projetos do instrumento', () => {
     await signedInAs('PRESIDENCIA_GESTAO', page(INSTRUMENT, [DANCA]));
     renderView();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Ações do projeto P01' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Abrir projeto' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações da parte P01' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Abrir parte' }));
 
     expect(push).toHaveBeenCalledWith(`/instrumentos/${INSTRUMENT.id}/projetos/${DANCA.id}`);
+  });
+
+  it('cabecalho mostra nome, codigo e situacao, e muda a situacao em dialogo', async () => {
+    const named = {
+      ...INSTRUMENT,
+      nome: 'Escola Carnavalesca',
+      codigo: 'INS 061',
+      situacao: 'AGUARDANDO_RECURSO' as const,
+      situacaoPrevisao: '2026-12-15',
+    };
+    await signedInAs(
+      'PRESIDENCIA_GESTAO',
+      page(named, [DANCA], {
+        [`PATCH ${BASE}/situation`]: () => ({ status: 200, body: { ...named, versao: 2 } }),
+      }),
+    );
+    renderView();
+
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'Escola Carnavalesca',
+    );
+    expect(screen.getByText(/^INS 061 · /)).toBeInTheDocument();
+    expect(screen.getByText('Aguardando recurso')).toBeInTheDocument();
+    expect(screen.getByText('desde 10/11 · previsão 15/12/2026')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mudar situação' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mudar situação' });
+    expect(within(dialog).getByLabelText('Situação')).toHaveValue('AGUARDANDO_RECURSO');
+    expect(within(dialog).getByLabelText('Previsão')).toHaveValue('2026-12-15');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar situação' }));
+    expect(await screen.findByText('Situação atualizada')).toBeInTheDocument();
   });
 
   it('instrumento inativo nao oferece cadastro nem edicao', async () => {
@@ -156,15 +196,13 @@ describe('projetos do instrumento', () => {
     renderView();
 
     expect(
-      await screen.findByText(
-        'Instrumento inativo: não recebe nem altera requisitos nem projetos.',
-      ),
+      await screen.findByText('Projeto inativo: não recebe nem altera exigências nem partes.'),
     ).toBeInTheDocument();
     await screen.findByText('P01 · Oficinas de dança');
-    await screen.findByText('Nenhum requisito neste instrumento');
-    expect(screen.queryByRole('button', { name: 'Novo requisito' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Novo projeto' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Ações do projeto/ })).not.toBeInTheDocument();
+    await screen.findByText('Nenhuma exigência neste projeto');
+    expect(screen.queryByRole('button', { name: 'Nova exigência' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nova parte' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ações da parte/ })).not.toBeInTheDocument();
   });
 
   it('cadastra o projeto com a coordenacao escolhida', async () => {
@@ -176,12 +214,12 @@ describe('projetos do instrumento', () => {
     );
     renderView();
 
-    await screen.findByText('Nenhum projeto neste instrumento');
+    await screen.findByText('Nenhuma parte neste projeto');
     await openNew();
     fillValid();
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar projeto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar parte' }));
 
-    expect(await screen.findByText('Projeto P02 salvo')).toBeInTheDocument();
+    expect(await screen.findByText('Parte P02 salva')).toBeInTheDocument();
     expect(calls.find((call) => call.key === `POST ${BASE}/projects`)?.body).toEqual({
       codigo: 'P02',
       titulo: 'Cineclube itinerante',
@@ -198,7 +236,7 @@ describe('projetos do instrumento', () => {
     await openNew();
     fill('Início da execução', '2026-03-01');
     fill('Fim da execução', '2027-05-01');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar projeto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar parte' }));
 
     expect(await screen.findByText('Informe o código.')).toBeInTheDocument();
     expect(screen.getByText('Escolha a coordenação.')).toBeInTheDocument();
@@ -228,7 +266,7 @@ describe('projetos do instrumento', () => {
 
     await openNew();
     fillValid();
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar projeto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar parte' }));
 
     expect(
       await screen.findByText('Já existe projeto com este código no instrumento.'),
@@ -241,8 +279,8 @@ describe('projetos do instrumento', () => {
     await signedInAs('PRESIDENCIA_GESTAO', page(INSTRUMENT, [projeto]));
     renderView();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Ações do projeto P01' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Editar projeto' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações da parte P01' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Editar parte' }));
 
     expect(await screen.findByRole('option', { name: 'Fábio (conta desativada)' })).toBeDisabled();
     expect(screen.getByLabelText('Coordenação')).toHaveValue('x');
@@ -268,17 +306,17 @@ describe('projetos do instrumento', () => {
     );
     renderView();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Ações do projeto P01' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Editar projeto' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações da parte P01' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Editar parte' }));
     await screen.findByRole('option', { name: BIA.nome });
     fill('Fim da execução', '2027-02-28');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar projeto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar parte' }));
 
-    expect(await screen.findByText(/Outra pessoa alterou este projeto/)).toBeInTheDocument();
+    expect(await screen.findByText(/Outra pessoa alterou esta parte/)).toBeInTheDocument();
     expect(screen.getByLabelText('Título')).toHaveValue('Oficinas de dança e teatro');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar projeto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar parte' }));
 
-    expect(await screen.findByText('Projeto P01 salvo')).toBeInTheDocument();
+    expect(await screen.findByText('Parte P01 salva')).toBeInTheDocument();
     expect(patches[1]).toMatchObject({ versao: 5, titulo: 'Oficinas de dança e teatro' });
   });
 
@@ -295,11 +333,11 @@ describe('projetos do instrumento', () => {
     );
     renderView();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Ações do projeto P01' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Editar projeto' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações da parte P01' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Editar parte' }));
     await screen.findByRole('option', { name: BIA.nome });
     fill('Fim da execução', '2026-12-20');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar projeto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar parte' }));
 
     expect(
       await screen.findByText('A execução termina dentro da vigência, de 01/04/2026 a 31/10/2026.'),
@@ -308,9 +346,9 @@ describe('projetos do instrumento', () => {
 
     fill('Fim da execução', DANCA.fim);
     fill('Título', 'Dança no SCS');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar projeto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar parte' }));
 
-    expect(await screen.findByText('Projeto P01 salvo')).toBeInTheDocument();
+    expect(await screen.findByText('Parte P01 salva')).toBeInTheDocument();
     expect(patches[0]).toMatchObject({ versao: 2, titulo: 'Dança no SCS', fim: DANCA.fim });
   });
 
@@ -331,7 +369,7 @@ describe('projetos do instrumento', () => {
 
     await openNew();
     fillValid();
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar projeto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar parte' }));
 
     expect(
       await screen.findByText('A execução deve ficar dentro da vigência do instrumento.'),
@@ -344,10 +382,7 @@ describe('projetos do instrumento', () => {
     await signedInAs('PRESIDENCIA_GESTAO', {});
     renderView();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Instrumento não encontrado.');
-    expect(screen.getByRole('link', { name: 'Instrumentos' })).toHaveAttribute(
-      'href',
-      '/instrumentos',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Projeto não encontrado.');
+    expect(screen.getByRole('link', { name: 'Projetos' })).toHaveAttribute('href', '/instrumentos');
   });
 });

@@ -197,7 +197,7 @@ export function GoalOwner({
           Sem responsável
         </span>
       )}
-      {setor && <span className="text-muted-foreground"> · Setor: {setor.nome}</span>}
+      {setor && <span className="text-muted-foreground"> · Equipe: {setor.nome}</span>}
     </p>
   );
 }
@@ -349,7 +349,7 @@ export function TermList({ terms, hoje }: { terms: InstrumentTerm[]; hoje: strin
             </div>
             <Progress
               value={total > 0 ? (elapsed / total) * 100 : 100}
-              label={`Vigência decorrida do processo ${term.numeroProcesso}`}
+              label={`Vigência decorrida do processo SEI ${term.numeroProcesso}`}
             />
             <p className="break-words text-xs text-muted-foreground">{term.orgaoConcedente}</p>
             <p className="text-xs text-muted-foreground">

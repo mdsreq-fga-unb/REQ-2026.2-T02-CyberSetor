@@ -134,9 +134,9 @@ function PanelHome({ dashboard, panel }: { dashboard: Dashboard; panel: Panel })
       </PanelCard>
       <PanelCard
         id="vigencias"
-        title="Vigência dos instrumentos"
-        description="Instrumentos ativos, do fim mais próximo"
-        empty={panel.vigencias.length === 0 ? 'Nenhum instrumento ativo.' : null}
+        title="Vigência dos projetos"
+        description="Projetos ativos, do fim mais próximo"
+        empty={panel.vigencias.length === 0 ? 'Nenhum projeto ativo.' : null}
         className="lg:col-span-4"
       >
         <TermList terms={panel.vigencias} hoje={panel.hoje} />

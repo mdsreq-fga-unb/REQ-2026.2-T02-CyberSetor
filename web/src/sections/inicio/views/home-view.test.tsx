@@ -99,7 +99,9 @@ describe('tela inicial', () => {
     expect(atividades.getAllByText('Inscrição não aberta').length).toBeGreaterThan(0);
 
     expect(
-      screen.getByRole('progressbar', { name: 'Vigência decorrida do processo DEMO-0001/2026' }),
+      screen.getByRole('progressbar', {
+        name: 'Vigência decorrida do processo SEI DEMO-0001/2026',
+      }),
     ).toHaveAttribute('aria-valuenow', '66');
     expect(screen.getByText('Faltam 123 dias')).toBeInTheDocument();
   });
