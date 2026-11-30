@@ -25,6 +25,7 @@
 | 25/11/2026 | 2.16 | Delimitação das dependências parciais entre histórias na 10.1 e explicitação do alcance do MVP em 17/11/2026, efeito das lacunas de evidências e presença no relatório e hipóteses de valor por área na 10.2.6 | Rodrigo Henrique |
 | 26/11/2026 | 2.17 | Alinhamento das hipóteses avaliadas na 10.2.6 aos registros efetivos das sessões de 28/09 a 12/11/2026 | Rodrigo Henrique |
 | 30/11/2026 | 2.18 | Remissão da 10.2.7 à situação da verificação dos RNFs (8.3.1) | Daniel Batista |
+| 30/11/2026 | 2.20 | Ajustes da validação com o Instituto em 12/11/2026 e da proposta apresentada a ele em 30/11/2026: instrumento com nome, código do Instituto, número do instrumento e novos tipos (CA-01a.1); código e coordenador da parte do projeto (CA-01a.3, CA-01a.4); situação do projeto (RF48, CA-01a.5) na HU-01a; meta sem requisito obrigatório e meios de aferição (CA-01b.1, CA-01b.2, CA-01b.3, CA-01b.5, CA-02b.1); inscrição pública que só confirma o recebimento, sem lista de espera nem posição para a pessoa (CA-07a.2, CA-07c.1); telefone dos inscritos abrindo o WhatsApp (CA-07c.7); ajuda na aba de relatórios (CA-05a.8); vaga confirmada pela equipe, com desfazer e data do contato registrada, e folha de presença (CA-07b.1, CA-07c.1, CA-07c.3, CA-07c.7, CA-07c.9), com o título e a narrativa da HU-07c ajustados; comprovação na meta e arquivos do projeto (HU-04c nova, RF49, CA-04a.1); lista de metas por equipe (CA-02a.1); selo 🔧 retirado dos critérios e valores fechados pela validação (CA-07a.8, CA-07c.3, CA-07c.4, CA-07c.6, CA-08.3, CA-14.5, CA-16.1 a CA-16.3 e HU-07d); rodada de ajustes no MVP e o que continua fora (10.2.6) | Vinicius Vieira |
 
 ---
 
@@ -59,16 +60,17 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 
     **Épico:** Requisito e meta
 
-    **Requisitos funcionais:** RF01, RF02, RF03
+    **Requisitos funcionais:** RF01, RF02, RF03, RF48
 
     **Depende de:** —
 
     **Critérios de aceitação**
 
-    - CA-01a.1 O instrumento é cadastrado com tipo (edital, emenda ou parceria), órgão concedente, número do processo, valor global e datas de celebração e de vigência; um número de processo já usado em outro instrumento é aceito 🔧.
+    - CA-01a.1 O instrumento é cadastrado com nome, código do Instituto e número do instrumento, opcionais, tipo (termo de fomento, termo de colaboração, convênio, edital, emenda ou parceria), órgão concedente, número do processo, valor global e datas de celebração e de vigência; o código do Instituto, quando informado, é único no Instituto, sem diferenciar maiúsculas; um número de processo já usado em outro instrumento é aceito.
     - CA-01a.2 O documento formal que celebra o instrumento, em PDF ou DOCX, fica anexado a ele e pode ser aberto por quem tem acesso ao instrumento.
-    - CA-01a.3 O projeto é cadastrado em um instrumento ativo, com código único dentro do instrumento 🔧, título, coordenador e cronograma de execução.
-    - CA-01a.4 Sem instrumento cadastrado, a lista indica o cadastro do instrumento; sem projeto no instrumento, a lista dele indica o cadastro do projeto; documento formal fora de PDF ou DOCX e código de projeto já usado no instrumento (CA-01a.3) 🔧 são recusados com o motivo.
+    - CA-01a.3 O projeto é cadastrado em um instrumento ativo, com código único dentro do instrumento, título, coordenador e cronograma de execução; o código que o Instituto dá ao projeto fica no instrumento (CA-01a.1).
+    - CA-01a.4 Sem instrumento cadastrado, a lista indica o cadastro do instrumento; sem projeto no instrumento, a lista dele indica o cadastro do projeto; documento formal fora de PDF ou DOCX, código de projeto já usado no instrumento (CA-01a.3) e código do Instituto já usado em outro instrumento (CA-01a.1) são recusados com o motivo.
+    - CA-01a.5 A situação do instrumento (aguardando recurso, em execução ou travado), com a observação e a previsão quando houver, aparece na lista e no instrumento para todos os perfis com acesso a ele; mudá-la não impede nenhum registro e fica na trilha.
 
 <a id="hu-01b"></a>
 ??? note "HU-01b · Desdobrar requisitos do instrumento e metas com parâmetros de aferição"
@@ -82,11 +84,11 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 
     **Critérios de aceitação**
 
-    - CA-01b.1 Em um projeto vinculado a um instrumento, a Diretora de Projetos cadastra requisitos do instrumento e metas como registros distintos e relaciona cada meta a um ou mais requisitos.
-    - CA-01b.2 Cada meta registra origem, indicador, modalidade de aferição, parâmetro planejado, período e frequência de apuração e forma de comprovação.
-    - CA-01b.3 Meta sem indicador, forma de verificação, prazo ou, na meta quantitativa, parâmetro planejado com unidade fica como rascunho 🔧, é identificada como tal na lista de metas e não entra na apuração.
+    - CA-01b.1 Em um projeto vinculado a um instrumento, a Diretora de Projetos cadastra requisitos do instrumento e metas como registros distintos e relaciona cada meta aos requisitos que ela atende, quando houver.
+    - CA-01b.2 Cada meta registra origem, indicador, tipo de aferição (quantitativa ou qualitativa), parâmetro planejado, período e frequência de apuração e meios de aferição.
+    - CA-01b.3 Meta sem indicador, meios de aferição, prazo ou, na meta quantitativa, parâmetro planejado com unidade fica como rascunho 🔧, é identificada como tal na lista de metas e não entra na apuração.
     - CA-01b.4 O período da meta fica dentro da execução do projeto; data de início ou de fim fora dela é recusada no cadastro e na edição.
-    - CA-01b.5 Sem requisito no instrumento ou sem meta no projeto, a lista indica o cadastro; a meta em rascunho mostra, na lista, os campos que faltam; parâmetro planejado que não é número na meta quantitativa e período fora da execução do projeto são recusados no próprio campo.
+    - CA-01b.5 Sem meta no projeto, a lista indica o cadastro, e a falta de requisito no instrumento não impede o cadastro das metas; a meta em rascunho mostra, na lista, os campos que faltam; parâmetro planejado que não é número na meta quantitativa e período fora da execução do projeto são recusados no próprio campo.
 
 <a id="hu-02"></a>
 <a id="hu-02a"></a>
@@ -101,7 +103,7 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 
     **Critérios de aceitação**
 
-    - CA-02a.1 A meta registra responsável, setor executor e prazo, exibidos junto dela na lista de metas do projeto.
+    - CA-02a.1 A meta registra responsável, setor executor e prazo, exibidos junto dela na lista de metas do projeto; a lista pode ser vista por equipe, com as metas sem equipe à parte.
     - CA-02a.2 A situação de cada meta (pendente, em andamento ou concluída) é exibida junto ao responsável e ao prazo.
     - CA-02a.3 Reabrir uma meta concluída exige justificativa registrada, visível às demais áreas e sem aprovação.
     - CA-02a.4 Meta sem responsável aparece assim identificada na lista; reabrir meta concluída sem justificativa é recusado no campo da justificativa.
@@ -118,7 +120,7 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 
     **Critérios de aceitação**
 
-    - CA-02b.1 O painel e a linha do tempo do projeto mostram a vigência do instrumento, os prazos das metas com seus responsáveis e os requisitos do instrumento já atendidos.
+    - CA-02b.1 O painel e a linha do tempo do projeto mostram a vigência do instrumento, os prazos das metas com seus responsáveis e, quando houver, os requisitos do instrumento já atendidos.
     - CA-02b.2 Meta cujo prazo esteja dentro da antecedência de aviso, ou já vencida sem comprovação, aparece destacada no painel.
     - CA-02b.3 Meta sem responsável atribuído é sinalizada no painel do projeto.
     - CA-02b.4 Os usuários autorizados recebem por e-mail o aviso de vencimento 30 dias antes do prazo e o aviso de meta vencida sem comprovação ou sem responsável; avisos adicionais podem ser registrados na própria meta.
@@ -140,7 +142,7 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-14.2 A versão original das metas e os resultados já apurados são preservados.
     - CA-14.3 Cada meta repactuada exibe o comparativo entre previsto original, reprogramado e realizado.
     - CA-14.4 A mudança do período de execução por ofício, registrada com a publicação de origem e a justificativa, gera nova versão do plano e atualiza a vigência do instrumento, preservando a versão anterior.
-    - CA-14.5 Na nova versão, as metas com prazo fora da nova vigência ficam sinalizadas para revisão pelo usuário autorizado, sem mudança automática de prazo 🔧; ao editar o período de uma dessas metas, vale o CA-01b.4.
+    - CA-14.5 Na nova versão, as metas com prazo fora da nova vigência ficam sinalizadas para revisão pelo usuário autorizado, sem mudança automática de prazo; ao editar o período de uma dessas metas, vale o CA-01b.4.
     - CA-14.6 Projeto sem termo aditivo, apostila ou mudança de período mostra só a versão original do plano, sem comparativo; registro sem documento de origem ou, na mudança por ofício, sem publicação e justificativa é recusado com o motivo.
 
 <a id="hu-11"></a>
@@ -212,7 +214,7 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 
     **Critérios de aceitação**
 
-    - CA-04a.1 Ao anexar uma evidência a uma atividade realizada, o educador informa data, local e a meta ou as metas relacionadas; autor, data e hora de envio são registrados automaticamente.
+    - CA-04a.1 Ao anexar uma evidência a uma meta ou a uma atividade realizada, o usuário informa a data de referência e a meta ou as metas relacionadas; autor, data e hora de envio são registrados automaticamente.
     - CA-04a.2 Quando o aparelho autoriza, a evidência registra as coordenadas geográficas do envio.
     - CA-04a.3 Ao abrir uma meta, o usuário vê as comprovações já recebidas e as pendentes, conforme a modalidade da atividade.
     - CA-04a.4 Arquivo salvo sem meta vinculada fica como rascunho, com aviso de que não compõe o índice de comprovações nem o relatório.
@@ -235,6 +237,25 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-04b.1 Imagem registrada como prova de execução fica visível apenas aos perfis de coordenação e prestação de contas.
     - CA-04b.2 Ao registrar uma foto, o educador vê a orientação de enquadramento que evita identificar participantes.
     - CA-04b.3 Para quem não tem perfil de coordenação ou de prestação de contas, a evidência em imagem aparece sem a imagem, com a indicação de acesso restrito.
+
+<a id="hu-04c"></a>
+??? note "HU-04c · Anexar a comprovação da meta aos poucos 🔧"
+    Como integrante da equipe do projeto, quero anexar a comprovação de uma meta aos poucos, com a data a que ela se refere, para que o relatório já encontre a comprovação organizada por meta.
+
+    **Épico:** Evidência
+
+    **Requisitos funcionais:** RF49
+
+    **Depende de:** HU-01b
+
+    **Critérios de aceitação**
+
+    - CA-04c.1 Na meta, o usuário anexa um arquivo (PDF, DOCX ou imagem), informa a data de referência e a descrição; autor, data e hora do envio são registrados.
+    - CA-04c.2 A comprovação pode ser ligada a mais de uma meta e, quando houver, à atividade.
+    - CA-04c.3 Ao abrir a meta, o usuário vê as comprovações recebidas, da mais recente para a mais antiga.
+    - CA-04c.4 Remover uma comprovação exige justificativa, registrada na trilha (RN-13).
+    - CA-04c.5 Meta sem comprovação indica o envio da primeira; arquivo de tipo ou tamanho não aceito é recusado com o motivo.
+    - CA-04c.6 Os arquivos do projeto, inclusive as comprovações das metas, ficam nas pastas Comunicação, Documentos de gestão, Execução técnica, Fluxo de caixa, Monitoramento e Documentação, em PDF, DOCX, JPG ou PNG de até 20 MB; a pasta Fluxo de caixa só aparece para o Administrativo-Financeiro, a gestão e a administração do sistema (seção 8.5.1).
 
 <a id="hu-09"></a>
 <a id="hu-09a"></a>
@@ -312,7 +333,7 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 <a id="hu-07"></a>
 <a id="hu-07a"></a>
 ??? note "HU-07a · Inscrever-se em atividade pelo formulário público"
-    Como pessoa interessada em uma atividade do Instituto, quero me inscrever pelo celular, sem criar conta, para garantir minha vaga sem depender de a equipe transcrever meus dados.
+    Como pessoa interessada em uma atividade do Instituto, quero me inscrever pelo celular, sem criar conta, para concorrer a uma vaga sem depender de a equipe transcrever meus dados.
 
     **Épico:** Pessoas
 
@@ -323,13 +344,13 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     **Critérios de aceitação**
 
     - CA-07a.1 O formulário público da atividade abre em navegador de celular, sem cadastro de conta ou senha.
-    - CA-07a.2 Ao enviar os campos mínimos válidos, a pessoa recebe confirmação da inscrição na tela.
+    - CA-07a.2 Ao enviar os campos mínimos válidos, a pessoa vê na tela que a inscrição foi recebida e que o Instituto entra em contato para confirmar a vaga, sem a situação da inscrição, a lista de espera nem a posição.
     - CA-07a.3 O formulário apresenta o aviso de tratamento de dados e registra, com data e hora, a versão apresentada; para menor de idade, pede a identificação do responsável legal.
     - CA-07a.4 Envio repetido pela mesma pessoa para a mesma atividade não gera inscrição duplicada.
     - CA-07a.5 Autorização para receber comunicados e autorização de uso de imagem são opções separadas e opcionais; recusar qualquer uma não impede a inscrição.
     - CA-07a.6 A revogação da autorização de comunicados ou de uso de imagem, pedida pela pessoa por qualquer canal, fica registrada com data e canal e não afeta a inscrição.
     - CA-07a.7 O link de atividade com inscrição não aberta ou encerrada pelo coordenador mostra que a inscrição não está aberta, sem o formulário; com as vagas esgotadas, vale o CA-07c.1.
-    - CA-07a.8 A inscrição com e-mail ou CPF de cadastro prévio, conforme o campo escolhido no formulário 🔧, é aceita sem mostrar à pessoa dados do cadastro existente e aparece na lista de inscritos com o indicador de cadastro existente, para o coordenador reaproveitar o cadastro.
+    - CA-07a.8 A inscrição com e-mail ou CPF de cadastro prévio, conforme o campo escolhido no formulário, é aceita sem mostrar à pessoa dados do cadastro existente e aparece na lista de inscritos com o indicador de cadastro existente, para o coordenador reaproveitar o cadastro.
 
 <a id="hu-07b"></a>
 ??? note "HU-07b · Abrir a inscrição: configurar o formulário e gerar link e QR Code"
@@ -343,14 +364,14 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 
     **Critérios de aceitação**
 
-    - CA-07b.1 Ao abrir a inscrição, o coordenador define o número de vagas, os campos do formulário além dos mínimos, se o e-mail ou o CPF identifica cadastro repetido, se as vagas esgotadas abrem lista de espera e se a espera é confirmada sozinha quando houver vaga, as duas opções ativadas por padrão 🔧.
+    - CA-07b.1 Ao abrir a inscrição, o coordenador define o número de vagas, os campos do formulário além dos mínimos, se o e-mail ou o CPF identifica cadastro repetido, se as vagas esgotadas abrem lista de espera, se a espera é confirmada sozinha quando houver vaga e se a vaga é confirmada pela equipe; por padrão, a equipe confirma.
     - CA-07b.2 O formulário não aceita campo estruturado de dado pessoal sensível.
     - CA-07b.3 Para cada atividade com inscrição aberta, o coordenador gera um link e um QR Code que abrem o formulário público dela.
     - CA-07b.4 Atividade sem inscrição configurada mostra a ação de abrir a inscrição, sem link nem QR Code; com a inscrição encerrada, o link e o QR Code aparecem com o aviso de encerramento; número de vagas menor que um é recusado no campo.
 
 <a id="hu-07c"></a>
-??? note "HU-07c · Saber se conseguiu a vaga ou a posição na lista de espera"
-    Como pessoa interessada em uma atividade do Instituto, quero saber se consegui a vaga ou qual é minha posição na lista de espera, para me organizar.
+??? note "HU-07c · Ter a vaga confirmada pelo Instituto"
+    Como pessoa interessada em uma atividade do Instituto, quero que a equipe confirme comigo a minha vaga, para saber se vou participar e me organizar.
 
     **Épico:** Pessoas
 
@@ -360,15 +381,17 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 
     **Critérios de aceitação**
 
-    - CA-07c.1 Com as vagas esgotadas, a inscrição entra na lista de espera e a pessoa é informada da posição.
+    - CA-07c.1 Com as vagas esgotadas, a inscrição entra na lista de espera, que só a equipe vê; a pessoa vê apenas que a inscrição foi recebida (CA-07a.2); quando a vaga depende de confirmação da equipe, toda inscrição aguarda a confirmação, sem limite de inscrições.
     - CA-07c.2 A lista de espera segue a ordem de chegada das inscrições.
-    - CA-07c.3 Com vaga livre e a confirmação automática desligada, o coordenador confirma a vaga de quem escolher na lista de espera; com menos vagas, ninguém perde a vaga já confirmada 🔧.
-    - CA-07c.4 Com pessoas na lista de espera, a vaga que se libera é de quem espera: uma inscrição nova entra no fim da fila, mesmo havendo vaga livre 🔧.
+    - CA-07c.3 O coordenador confirma a vaga de quem escolher entre as inscrições que aguardam, até o número de vagas, e pode desfazer a confirmação; com menos vagas, ninguém perde a vaga já confirmada.
+    - CA-07c.4 Com pessoas na lista de espera, a vaga que se libera é de quem espera: uma inscrição nova entra no fim da fila, mesmo havendo vaga livre.
     - CA-07c.5 O cancelamento ou a desistência pedida pela pessoa é registrado com a data e o canal do pedido, sem apagar a inscrição; a vaga confirmada que se libera passa à lista de espera conforme a confirmação automática 🔧.
-    - CA-07c.6 Quem cancelou pode se inscrever de novo na mesma atividade, e o cancelamento anterior continua no histórico da inscrição 🔧.
+    - CA-07c.6 Quem cancelou pode se inscrever de novo na mesma atividade, e o cancelamento anterior continua no histórico da inscrição.
+    - CA-07c.7 Na lista de inscritos, o telefone abre a conversa no WhatsApp com uma mensagem pronta, que a equipe pode editar antes de enviar, e a data do contato fica registrada, ao abrir a conversa ou à mão.
+    - CA-07c.9 A lista de inscritos confirmados pode ser impressa como folha de presença da atividade.
 
 <a id="hu-07d"></a>
-??? note "HU-07d · Apresentar a inscrição com texto, prazo e contato 🔧"
+??? note "HU-07d · Apresentar a inscrição com texto, prazo e contato"
     Como coordenador pedagógico, quero escrever a apresentação da atividade e informar o prazo e o contato do Instituto na página de inscrição, para que quem recebe o link entenda a atividade e saiba a quem perguntar.
 
     **Épico:** Pessoas
@@ -388,7 +411,7 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-07d.7 Reabrir uma inscrição com o prazo vencido pede um prazo novo; sem ele, a reabertura é recusada com o motivo.
 
 
-    Comportamento padrão levado à reunião de validação de 12/11/2026, com os retornos em análise pela equipe 🔧: o contato é o WhatsApp do Instituto, reabrir com o prazo vencido pede prazo novo e o prazo vai até a data da atividade.
+    Confirmado na validação com o Instituto em 12/11/2026: o descritivo na página substitui o envio à parte e o contato é o WhatsApp do Instituto; reabrir com o prazo vencido pede prazo novo e o prazo vai até a data da atividade, como teto, por decisão da equipe. Segue como valor inicial só o limite de 2.000 caracteres 🔧.
 
 <a id="hu-08"></a>
 ??? note "HU-08 · Inscrever presencialmente pessoa sem celular"
@@ -404,7 +427,7 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 
     - CA-08.1 O coordenador inscreve a pessoa na atividade em seu nome, a partir do próprio aparelho, sem que ela precise de celular.
     - CA-08.2 A inscrição assistida respeita o limite de vagas e a lista de espera da atividade.
-    - CA-08.3 Antes de concluir, o coordenador vê o aviso de possível cadastro repetido, pelo e-mail ou pelo CPF, conforme o campo escolhido no formulário 🔧, e pode reaproveitar o cadastro existente.
+    - CA-08.3 Antes de concluir, o coordenador vê o aviso de possível cadastro repetido, pelo e-mail ou pelo CPF, conforme o campo escolhido no formulário, e pode reaproveitar o cadastro existente.
     - CA-08.4 O aviso de tratamento de dados apresentado à pessoa fica registrado com data, hora e autor da inscrição assistida; para menor de idade, a identificação do responsável legal também é registrada.
     - CA-08.5 Com as vagas esgotadas, o coordenador vê, antes de concluir, que a pessoa entrará na lista de espera e em que posição.
 
@@ -471,9 +494,9 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
 
     **Critérios de aceitação**
 
-    - CA-16.1 A conta é criada com um perfil e uma senha temporária, e a pessoa troca a senha no primeiro acesso antes de usar o sistema 🔧.
-    - CA-16.2 A mudança de perfil ou a desativação vale a partir da ação seguinte da pessoa, sem esperar novo acesso 🔧.
-    - CA-16.3 Redefinir a senha gera nova senha temporária e encerra os acessos abertos da pessoa 🔧.
+    - CA-16.1 A conta é criada com um perfil e uma senha temporária, e a pessoa troca a senha no primeiro acesso antes de usar o sistema.
+    - CA-16.2 A mudança de perfil ou a desativação vale a partir da ação seguinte da pessoa, sem esperar novo acesso.
+    - CA-16.3 Redefinir a senha gera nova senha temporária e encerra os acessos abertos da pessoa.
     - CA-16.4 Nenhuma operação deixa o sistema sem ao menos uma conta de administração ativa.
     - CA-16.5 Criação, mudança de perfil, desativação e redefinição de senha ficam na trilha de auditoria, sem a senha.
     - CA-16.6 Conta desativada aparece identificada na lista; a operação recusada pelo CA-16.4 informa o motivo na tela.
@@ -498,6 +521,7 @@ Cada ficha traz a história, o destino, o valor, o esforço, os requisitos como 
     - CA-05a.5 A emissão de cada relatório e cada justificativa registrada ficam na trilha de auditoria, com autor, data e hora.
     - CA-05a.6 O usuário autorizado registra o resultado alcançado de cada meta com a data de referência: descrição, classificação do alcance (cumprida, parcialmente cumprida ou não cumprida) e, na meta quantitativa, o valor alcançado na unidade do parâmetro planejado; na meta quantitativa, o percentual de cumprimento e a classificação são calculados, nunca digitados.
     - CA-05a.7 Meta sem resultado registrado no período aparece no relatório como sem resultado registrado e impede a finalização, como a meta sem justificativa (CA-05a.2); o registro do resultado recusa data de referência futura e meta em rascunho.
+    - CA-05a.8 No alto da aba de relatórios, o usuário vê de onde vêm os números (o resultado registrado em cada meta até o fim do período) e como registrá-lo.
 
 <a id="hu-05b"></a>
 ??? note "HU-05b · Baixar o relatório em PDF diagramado"
@@ -576,12 +600,13 @@ O Instituto deu o valor a quatorze das quinze histórias apresentadas na valida�
 | HU-13 | HU-13 | 4 | Problema central | Exportação para conferência e auditoria proposta pela equipe e confirmada pelo Instituto no corte do MVP. |
 | HU-03 | HU-03a, HU-03b | 4 | Dependência de outra função | Complemento das parcerias e metas; as modalidades são criadas pelo próprio Instituto. |
 | HU-04 | HU-04a, HU-04b | 4 | Problema central | Comprovação "não pode passar despercebido"; entra logo depois do MVP. |
+| HU-04 | HU-04c | 4 🔧 | Problema central | Herdado da HU-04: na validação de 12/11/2026, o Instituto pediu para anexar a comprovação na meta, aos poucos e por data, e reunir os arquivos do projeto nas pastas que já usa. |
 | HU-09 | HU-09a, HU-09b | 2 | Urgência | Registro sem internet "não é um must have": as quedas são pontuais e lista e foto sobem depois. |
 | HU-10 | HU-10 | 4 | Obrigação legal | Justificativa obrigatória para correção fora do prazo "deveríamos ter", sem exigir aprovação. |
 | HU-12 | HU-12 | 2 | Urgência | Mesmo motivo da HU-09: sincronização sem conexão fica para depois. |
 | HU-06 | HU-06 | 2 | Impacto para os usuários | "Sonho do pedagógico", mas não é prioridade no contexto geral do Instituto. |
 | HU-07 | HU-07a, HU-07b, HU-07c | 4 | Abrangência de uso | "Seria excelente": facilitaria o controle de inscritos e de metas para todas as equipes. |
-| HU-07 | HU-07d | 4 🔧 | Abrangência de uso | Herdado da HU-07: no checkpoint de 29/10/2026, o Instituto disse que as perguntas são fixas e "a única variação… é o descritivo"; levado à reunião de validação de 12/11/2026, com o retorno em análise pela equipe. |
+| HU-07 | HU-07d | 4 | Abrangência de uso | Herdado da HU-07: no checkpoint de 29/10/2026, o Instituto disse que as perguntas são fixas e "a única variação… é o descritivo"; confirmado na validação de 12/11/2026, em que o descritivo na página da inscrição substitui o envio à parte. |
 | HU-08 | HU-08 | 4 | Abrangência de uso | Mesmo valor das inscrições por link ("seria excelente"); para a equipe, garante acesso a quem não tem celular. |
 | HU-15 | HU-15a, HU-15b | 4 🔧 | Obrigação legal | Obrigação legal (LGPD, art. 18); não foi votada em 28/09 e entrou no recorte confirmado em 08/10/2026. |
 | — | HU-16 | 4 🔧 | Dependência de outra função | Sem valor atribuído pelo Instituto 🔧; as contas e os perfis são condição do acesso por perfil, que vale para todo o produto (RNF04). |
@@ -643,6 +668,8 @@ Cada requisito funcional recebeu as três notas da 10.2.1; a média arredondada 
 | [RF44](8-requisitos.md#rf44) | 2 | 1 | 1 | 1,3 | **1** |
 | [RF45](8-requisitos.md#rf45) | 1 | 1 | 1 | 1,0 | **1** |
 | [RF46](8-requisitos.md#rf46) | 2 | 1 | 1 | 1,3 | **1** 🔧 |
+| [RF48](8-requisitos.md#rf48) | 1 | 1 | 1 | 1,0 | **1** |
+| [RF49](8-requisitos.md#rf49) | 2 | 2 | 1 | 1,7 | **2** |
 
 </details>
 
@@ -693,6 +720,8 @@ Cada requisito funcional recebeu as três notas da 10.2.1; a média arredondada 
     - **RF44:** Consulta sobre as versões do plano já guardadas pelo RF31, sem cálculo novo.
     - **RF45:** Texto de orientação na tela de captura da foto.
     - **RF46:** Campos opcionais na configuração da inscrição e o encerramento pelo prazo na mesma verificação que já decide se o formulário público está aberto.
+    - **RF48:** Campo de situação no instrumento, alterado por operação própria com registro na trilha, sem regra que bloqueie outros registros.
+    - **RF49:** Tabela de arquivos do projeto sobre o armazenamento que já guarda o documento formal (RF02), com pasta, metas, atividade opcional e data de referência; permissão por pasta e remoção lógica com justificativa na trilha.
 
 ### 10.2.4 Tabela consolidada
 
@@ -748,7 +777,9 @@ Valor, esforço técnico e destino de cada requisito funcional, de onde saem a m
 | [RF43](8-requisitos.md#rf43) | 4 | 1 | MVP |
 | [RF44](8-requisitos.md#rf44) | 4 | 1 | MVP |
 | [RF45](8-requisitos.md#rf45) | 4 | 1 | Incremento 2 |
-| [RF46](8-requisitos.md#rf46) | 4 🔧 | 1 🔧 | MVP 🔧 |
+| [RF46](8-requisitos.md#rf46) | 4 | 1 🔧 | MVP |
+| [RF48](8-requisitos.md#rf48) | 4 | 1 | MVP |
+| [RF49](8-requisitos.md#rf49) | 4 🔧 | 2 | MVP 🔧 |
 
 </details>
 
@@ -765,7 +796,7 @@ Candidatos ao MVP pela regra da matriz: valor 4 com esforço 1 ou 2, e valor 3 c
 
 | Valor \ Esforço | 1 | 2 | 3 | 4 |
 | :---: | :--- | :--- | :--- | :--- |
-| **4** | **RF01**, **RF02**, **RF03**, **RF05**, **RF06**, **RF09**, **RF12**, **RF13**, RF19, **RF23**, **RF24**, **RF26** 🔧, **RF35**, **RF38**, **RF39**, **RF40** 🔧, **RF41**, **RF43**, **RF44**, RF45, **RF46** 🔧 | **RF04**, **RF07**, **RF08**, **RF11**, **RF14** 🔧, **RF15** 🔧, **RF22**, **RF25**, **RF31**, RF33, **RF36**, **RF42** | RF10 🔧, **RF27** 🔧, RF32, RF34, **RF37** 🔧 | — |
+| **4** | **RF01**, **RF02**, **RF03**, **RF05**, **RF06**, **RF09**, **RF12**, **RF13**, RF19, **RF23**, **RF24**, **RF26** 🔧, **RF35**, **RF38**, **RF39**, **RF40** 🔧, **RF41**, **RF43**, **RF44**, RF45, **RF46**, **RF48** | **RF04**, **RF07**, **RF08**, **RF11**, **RF14** 🔧, **RF15** 🔧, **RF22**, **RF25**, **RF31**, RF33, **RF36**, **RF42**, **RF49** 🔧 | RF10 🔧, **RF27** 🔧, RF32, RF34, **RF37** 🔧 | — |
 | **3** | RF29 | RF28, RF30 | — | — |
 | **2** | RF21 | RF20 | RF16 🔧, RF17, RF18 | — |
 | **1** | — | — | — | — |
@@ -776,14 +807,14 @@ Candidatos ao MVP pela regra da matriz: valor 4 com esforço 1 ou 2, e valor 3 c
 
 <!-- priorizacao-mvp -->
 
-O MVP é o primeiro recorte utilizável pelo Instituto: cadastrar o instrumento e o projeto, desdobrar requisitos e metas, dar responsável e prazo a cada meta, ser avisado dos vencimentos, registrar aditivos, receber inscrições por link, QR Code ou presencialmente, atender pedidos dos titulares dos dados e gerar a prestação de contas com justificativas. Na validação, o Instituto definiu parcerias e metas como a entrega prioritária, apontou as inscrições como o que "facilitaria para todas as equipes" e confirmou tentar o relatório e a planilha já no MVP. O recorte foi confirmado em 08/10/2026; o que essa sessão e a de 29/10/2026 resolveram e o que segue pendente estão na [seção 10.2.8](#1028-validacao-com-o-instituto).
+O MVP é o primeiro recorte utilizável pelo Instituto: cadastrar o instrumento e o projeto, desdobrar requisitos e metas, dar responsável e prazo a cada meta, ser avisado dos vencimentos, registrar aditivos, receber inscrições por link, QR Code ou presencialmente, atender pedidos dos titulares dos dados e gerar a prestação de contas com justificativas. Na validação, o Instituto definiu parcerias e metas como a entrega prioritária, apontou as inscrições como o que "facilitaria para todas as equipes" e confirmou tentar o relatório e a planilha já no MVP. O recorte foi confirmado em 08/10/2026; o que essa sessão e a de 29/10/2026 resolveram e o que segue pendente estão na [seção 10.2.8](#1028-validacao-com-o-instituto). Em 30/11/2026, a rodada de ajustes da validação com o Instituto em 12/11/2026 entrou no MVP: vocabulário do Instituto na tela, projeto com nome, código do Instituto e número do instrumento, meta sem requisito obrigatório e com meios de aferição, situação do projeto (RF48), inscrição pública que só confirma o recebimento, telefone dos inscritos abrindo o WhatsApp e ajuda na aba de relatórios. Entraram também a vaga confirmada pela equipe, com a data do contato registrada, a comprovação anexada à meta e os arquivos do projeto em pastas (HU-04c, RF49), a lista de metas vista por equipe e a folha de presença com os confirmados. Ficam para depois as etapas dentro da meta, o aviso por e-mail a quem recebe a meta, o coordenador opcional, a equipe editando as próprias metas, o índice de comprovações no relatório e no PDF e o e-mail à pessoa inscrita ([seção 8.6](8-requisitos.md#86-pontos-em-aberto-e-auditoria-de-lacunas), item 23).
 
 <details class="note" markdown="1">
 <summary>Ver as histórias e os requisitos de cada incremento</summary>
 
 | Incremento | Épicos e histórias | Requisitos funcionais |
 | :--- | :--- | :--- |
-| **MVP** | Requisito e meta: HU-01a, HU-01b, HU-02a, HU-02b, HU-14 · Atividade: HU-03a · Pessoas: HU-07a, HU-07b, HU-07c, HU-07d 🔧, HU-08, HU-15a, HU-15b, HU-16 · Relatório: HU-05a, HU-05b, HU-13 | RF01 a RF09, RF11 a RF15, RF22 a RF27, RF31, RF35 a RF44, RF46 🔧 |
+| **MVP** | Requisito e meta: HU-01a, HU-01b, HU-02a, HU-02b, HU-14 · Atividade: HU-03a · Evidência: HU-04c 🔧 · Pessoas: HU-07a, HU-07b, HU-07c, HU-07d, HU-08, HU-15a, HU-15b, HU-16 · Relatório: HU-05a, HU-05b, HU-13 | RF01 a RF09, RF11 a RF15, RF22 a RF27, RF31, RF35 a RF44, RF46, RF48, RF49 🔧 |
 | Incremento 2 | Atividade: HU-03b · Evidência: HU-04a, HU-04b | RF10, RF32 a RF34, RF45 |
 | Incremento 3 | Presença em campo: HU-09a, HU-10 | RF16, RF19 |
 | Posterior | Presença em campo: HU-09b, HU-12 · Pessoas: HU-06 · Requisito e meta: HU-11 | RF17, RF18, RF20, RF21, RF28 a RF30 |
@@ -809,9 +840,9 @@ Os gargalos do processo atual (seção 8.4.3) ficam assim no primeiro recorte:
 | :---: | :--- | :--- |
 | **G01** | Todos os requisitos (RF01 a RF04) | — |
 | **G02** | RF05 a RF08; o controle interno de chamados não tem RF | — |
-| **G03** | Cadastro de atividades e inscrições (RF09, RF11 a RF15, RF41, RF46 🔧) | Comprovações e evidências (RF10, RF32 a RF34, RF45) no incremento 2; presença on-line e lançamento fora do prazo (RF16, RF19) no incremento 3; operação sem conexão e carga horária (RF17, RF18, RF20) depois |
+| **G03** | Cadastro de atividades e inscrições (RF09, RF11 a RF15, RF41, RF46) e arquivos do projeto com a comprovação na meta (RF49) | Comprovações e evidências (RF10, RF32 a RF34, RF45) no incremento 2; presença on-line e lançamento fora do prazo (RF16, RF19) no incremento 3; operação sem conexão e carga horária (RF17, RF18, RF20) depois |
 | **G04** | Inscrição e direitos do titular (RF11, RF22 a RF27, RF42) | Ficha da pessoa (RF21) depois |
-| **G05** | Versionamento do plano e comparativo das metas repactuadas (RF31, RF44) | Progresso calculado, apuração e alerta de risco (RF28 a RF30) depois; o painel da Presidência não tem RF |
+| **G05** | Versionamento do plano, comparativo das metas repactuadas e situação do instrumento (RF31, RF44, RF48) | Progresso calculado, apuração e alerta de risco (RF28 a RF30) depois; o painel da Presidência não tem RF |
 | **G06** | Relatório com resultado alcançado e justificativas, PDF e planilha (RF35 a RF39, RF43) | Índice de evidências no relatório (RF36) e miniaturas no PDF (RF37) no incremento 2 |
 
 </details>
@@ -827,6 +858,7 @@ Os gargalos do processo atual (seção 8.4.3) ficam assim no primeiro recorte:
     - **RF37 (relatório em PDF), valor 4 e esforço 3.** Entra por proposta da equipe confirmada pelo Instituto, em forma reduzida: no MVP o PDF reproduz o relatório do RF36 sem as miniaturas de evidências, que chegam com o incremento 2.
     - **RF36 e RF43 (relatório de execução e resultado alcançado).** No MVP o relatório traz metas, indicadores pactuados, o resultado alcançado registrado pelo usuário autorizado (RF43), com o percentual calculado na meta quantitativa, e as justificativas; o índice de comprovações chega com a evidência (incremento 2) e o cálculo automático do alcançado, com o RF28 (HU-11). No MVP, o valor alcançado vem dos controles que o Instituto já mantém (listas de presença, planilhas e registros da execução) e é registrado, com a data de referência, por quem responde pela meta ou pela Presidência e Gestão; a trilha de auditoria guarda autor, data e valor, e a conferência de cada valor com a fonte antes da finalização é procedimento do Instituto 🔧.
     - **Relatório e planilha com os dados existentes (HU-05a, HU-05b e HU-13).** No MVP, o relatório, o PDF e a planilha saem com metas, resultado alcançado e justificativas; as evidências e as presenças passam a compor esses documentos quando a HU-04a e a HU-09a são entregues, cada uma com o critério que o verifica.
+    - **Comprovação na meta no MVP (HU-04c) 🔧.** Recorte da HU-04 pedido na validação de 12/11/2026: a comprovação é anexada na meta, com data de referência, e os arquivos do projeto ficam nas pastas que o Instituto usa (RF49, esforço 2). O que é de campo (coordenadas, rascunho, encerramento da atividade) continua na HU-04a, e as comprovações só passam ao relatório com o índice do RF36.
     - **Evidências no incremento 2.** O Instituto ordenou as evidências logo depois do MVP; o esforço delas (RF32 e RF34 com esforço 3) não cabe na primeira entrega. A orientação de enquadramento (RF45) vai junto, porque só existe na tela de registro da foto (RF32).
     - **HU-10 (lançamento fora do prazo).** Foi apresentada e validada junto com evidências, mas corrige presenças já registradas; por isso acompanha o registro de presença no incremento 3.
     - **RF16 (registro on-line de presença), valor 2.** Sobe para o incremento 3 por dependência: a HU-10, de valor 4, corrige presenças registradas por ele. O registro sem conexão (RF17) e a sincronização (RF18) ficam para depois.

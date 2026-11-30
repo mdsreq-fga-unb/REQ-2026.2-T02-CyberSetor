@@ -41,6 +41,7 @@
 | 26/11/2026 | 2.27 | Remoção de repetição na 8.4.3 e de termos tecnológicos na 8.6; alinhamento do item 22 à publicação da ata de 22/11/2026 | Rodrigo Henrique |
 | 26/11/2026 | 2.28 | Registro do percurso contínuo de decisões de Engenharia de Requisitos (08/09 a 12/11/2026) na 8.6 | Rodrigo Henrique |
 | 30/11/2026 | 2.29 | Situação da verificação de cada RNF (8.3.1): critério, condições, resultado, versão e ambiente e tratamento, com a situação também no cartão do requisito | Daniel Batista |
+| 30/11/2026 | 2.30 | Ajustes da validação com o Instituto em 12/11/2026 e da proposta apresentada a ele em 30/11/2026: vocabulário da especificação e da interface (8.1); instrumento com nome, código do Instituto, número do instrumento e os tipos termo de fomento, termo de colaboração e convênio (RF01); meta sem requisito obrigatório e meios de aferição (RF04, RN-02); situação do projeto (RF48); inscrição pública que só confirma o recebimento (RF11); WhatsApp na lista de inscritos (8.5.4); ajuda na aba de relatórios (8.5.3); vaga confirmada pela equipe, com a data do contato registrada, e folha de presença (RF14, 8.5.4); comprovação na meta com vínculo à atividade opcional (RF33, RN-10); arquivos do projeto em pastas (RF49, 8.5.1); lista de metas por equipe (8.5.1); documentos fiscais como arquivo na pasta restrita (8.6, item 2); selo 🔧 retirado dos pontos fechados por fato, documento, norma ou decisão da equipe (RF22, RF42, RF46 e seção 8.6); pontos fechados e itens que continuam fora desta versão na 8.6 | Vinicius Vieira |
 
 ---
 
@@ -56,6 +57,21 @@ A governança do catálogo adota:
 - **Relação entre RFs e histórias de usuário:** na seção 8, cada requisito funcional declara uma capacidade atômica verificável agrupada por característica de produto (CP1 a CP8); na [seção 10.1](10-backlog.md#101-backlog-geral), requisitos que compõem uma mesma entrega observável para um mesmo ator na mesma sprint são reunidos em uma história de usuário, preservando propriedade unívoca (cada RF pertence a uma única história dona, conferida a cada compilação do site).
 - **Leitura da situação de implementação:** quando uma história reúne mais de um RF e encontra-se em andamento, o selo exibido na seção 8.2 reflete o estado agregado da história dona no quadro do projeto; um RF individual só é considerado atendido após o cumprimento integral dos critérios de aceitação que o verificam na matriz 8.4.1 e dos requisitos não funcionais aplicáveis em homologação, e não apenas pelo início da história ou pela existência de uma tela.
 
+### Vocabulário da especificação e da interface
+
+A especificação mantém os termos da Lei 13.019/2014; a interface usa as palavras do Instituto (RNF15). A tabela diz como cada termo aparece na tela. O selo 🔧 marca nome proposto pela equipe, a confirmar com o Instituto.
+
+| Na especificação | Na interface | Origem |
+| :--- | :--- | :--- |
+| Instrumento ([RF01](#rf01)) | Projeto | Validação com o Instituto em 12/11/2026; proposta apresentada ao Instituto em 30/11/2026 |
+| Projeto operacional ([RF03](#rf03)) | Parte do projeto 🔧 | Proposta apresentada ao Instituto em 30/11/2026 |
+| Número do processo | Processo SEI | Validação com o Instituto em 12/11/2026 |
+| Número do instrumento (campo novo) | Número do instrumento | Validação com o Instituto em 12/11/2026 |
+| Requisito do instrumento ([RN-01](#rn-01)) | Exigência do instrumento 🔧 | Proposta apresentada ao Instituto em 30/11/2026 |
+| Meios de aferição (antes, forma de comprovação) | Meios de aferição | Validação com o Instituto em 12/11/2026; Lei 13.019/2014, art. 22, IV |
+| Tipo de aferição (antes, modalidade de aferição) | Tipo de aferição | Proposta da equipe, para não confundir com a modalidade de objeto ([RF41](#rf41)) |
+| Setor executor | Equipe | Validação com o Instituto em 12/11/2026; proposta apresentada ao Instituto em 30/11/2026 |
+
 ---
 
 ## 8.2 Lista de Requisitos Funcionais (RFs)
@@ -63,14 +79,15 @@ A governança do catálogo adota:
 ### CP1 — Gestão de Projetos e Metas
 | Identificador | Requisito | Descrição | Rastreabilidade |
 | :---: | :--- | :--- | :--- |
-| <a id="rf01"></a>**RF01** | Cadastrar instrumento convocatório e parceria | Permitir ao usuário autorizado cadastrar os instrumentos de parceria com o poder público, com tipo, órgão concedente, número do processo, valor global e vigência. | MROSC art. 16 e 42 |
+| <a id="rf01"></a>**RF01** | Cadastrar instrumento convocatório e parceria | Permitir ao usuário autorizado cadastrar os instrumentos de parceria com o poder público, com o nome e o código que o Instituto dá ao projeto, tipo, órgão concedente, número do instrumento, número do processo, valor global e vigência. | MROSC art. 16 e 42; validação com o Instituto em 12/11/2026; proposta apresentada ao Instituto em 30/11/2026 |
 | <a id="rf02"></a>**RF02** | Anexar documento formal homologado de parceria | Permitir ao usuário autorizado anexar ao instrumento, em PDF ou DOCX, o documento formal que o celebra. | MROSC art. 16 e 42 |
 | <a id="rf03"></a>**RF03** | Cadastrar projeto operacional | Permitir ao usuário autorizado cadastrar os projetos de um instrumento ativo, com código, título, coordenador e cronograma. | OE01 |
-| <a id="rf04"></a>**RF04** | Desdobrar requisitos contratuais e metas | Permitir ao usuário autorizado desdobrar o plano de trabalho em metas vinculadas aos requisitos do instrumento, registrando origem, indicador, parâmetro planejado (número com unidade, na meta quantitativa), periodicidade e comprovação. | MROSC art. 22 e 42; [RN-01](#rn-01), [RN-02](#rn-02) |
+| <a id="rf04"></a>**RF04** | Desdobrar requisitos contratuais e metas | Permitir ao usuário autorizado desdobrar o plano de trabalho em metas, vinculadas aos requisitos do instrumento quando houver, registrando origem, indicador, parâmetro planejado (número com unidade, na meta quantitativa), periodicidade e meios de aferição. | MROSC art. 22 e 42; [RN-01](#rn-01), [RN-02](#rn-02); validação com o Instituto em 12/11/2026 |
 | <a id="rf05"></a>**RF05** | Atribuir responsável e setor executor a meta | Permitir ao usuário autorizado atribuir a cada meta um responsável e o setor executor. | Decisão 3 da ata de 08/09 |
 | <a id="rf06"></a>**RF06** | Fixar prazo fatal e status de meta | Permitir ao usuário autorizado definir o prazo da meta e registrar sua situação: pendente, em andamento ou concluída. | OE04; [RN-13](#rn-13) |
 | <a id="rf07"></a>**RF07** | Exibir linha do tempo e painel de prazos de metas | Permitir ao usuário autorizado consultar a linha do tempo do projeto, com a vigência do instrumento, os prazos das metas e os requisitos atendidos. | OE01, OE04; [RN-01](#rn-01) |
 | <a id="rf08"></a>**RF08** | Emitir alertas de proximidade e pendências de metas | Alertar os usuários autorizados, no painel do projeto e por e-mail, sobre metas com prazo próximo, vencidas sem comprovação ou sem responsável. | [RN-03](#rn-03) |
+| <a id="rf48"></a>**RF48** 🔧 | Registrar a situação do instrumento | Permitir ao usuário autorizado indicar se o instrumento (na tela, o projeto) aguarda recurso, está em execução ou está travado à espera do financiador, com observação e previsão opcionais, visível a todos os perfis com acesso ao instrumento e sem bloquear registros. | OE04; validação com o Instituto em 12/11/2026 |
 | <a id="rf40"></a>**RF40** | Administrar contas e perfis de acesso | Permitir à administração do sistema criar contas da equipe com um perfil de acesso, mudar o perfil, desativar a conta e redefinir a senha, sem deixar o sistema sem administrador. | Seção 8.5.1; [RNF04](#rnf04) |
 
 ### CP2 — Gestão de Atividades
@@ -83,13 +100,13 @@ A governança do catálogo adota:
 ### CP3 — Inscrição de Participantes
 | Identificador | Requisito | Descrição | Rastreabilidade |
 | :---: | :--- | :--- | :--- |
-| <a id="rf11"></a>**RF11** | Disponibilizar formulário público de inscrição | Permitir ao interessado se inscrever em uma atividade por formulário público no celular, sem criar conta nem senha. O formulário exibe a data, o horário e o local da atividade e, quando houver, a apresentação, o prazo e o contato do Instituto ([RF46](#rf46)). | [RN-05](#rn-05), [RN-06](#rn-06) |
+| <a id="rf11"></a>**RF11** | Disponibilizar formulário público de inscrição | Permitir ao interessado se inscrever em uma atividade por formulário público no celular, sem criar conta nem senha. O formulário exibe a data, o horário e o local da atividade e, quando houver, a apresentação, o prazo e o contato do Instituto ([RF46](#rf46)). Ao enviar, a pessoa vê que a inscrição foi recebida e que o Instituto entra em contato para confirmar a vaga. | [RN-05](#rn-05), [RN-06](#rn-06); validação com o Instituto em 12/11/2026 |
 | <a id="rf12"></a>**RF12** | Gerar link e QR Code de inscrição | Permitir ao usuário autorizado gerar, para cada atividade, o link e o QR Code do formulário público de inscrição. | OE02 |
 | <a id="rf13"></a>**RF13** | Registrar inscrição presencial assistida | Permitir ao usuário autorizado inscrever presencialmente quem não dispõe de celular ou conectividade. | Seção 3.3.10; [RN-05](#rn-05), [RN-06](#rn-06) |
-| <a id="rf14"></a>**RF14** | Limitar vagas da atividade | Encerrar as inscrições confirmadas de uma atividade quando o número de vagas estipulado for atingido. | OE01, OE02 |
+| <a id="rf14"></a>**RF14** | Limitar vagas da atividade | Limitar as inscrições confirmadas de uma atividade ao número de vagas estipulado; quando a vaga depende de confirmação da equipe, a inscrição enviada aguarda essa confirmação. | OE01, OE02; validação com o Instituto em 12/11/2026 |
 | <a id="rf15"></a>**RF15** | Registrar lista de espera | Registrar as inscrições excedentes em lista de espera ordenada por ordem cronológica de chegada, quando a lista de espera estiver ativada na inscrição 🔧. | OE01, OE02 |
-| <a id="rf42"></a>**RF42** | Configurar o formulário de inscrição | Permitir ao usuário autorizado definir, ao abrir a inscrição de uma atividade, os campos do formulário além dos mínimos e o campo que identifica cadastro repetido 🔧. | OE02; validação com o Instituto em 08/10/2026 |
-| <a id="rf46"></a>**RF46** 🔧 | Apresentar a inscrição | Permitir ao usuário autorizado informar, na inscrição de uma atividade, o texto de apresentação, o prazo de inscrição e o contato do Instituto para dúvidas, exibidos no formulário público, e encerrar as inscrições ao fim do prazo. | OE02; checkpoint com o Instituto em 29/10/2026 |
+| <a id="rf42"></a>**RF42** | Configurar o formulário de inscrição | Permitir ao usuário autorizado definir, ao abrir a inscrição de uma atividade, os campos do formulário além dos mínimos e o campo que identifica cadastro repetido. | OE02; validação com o Instituto em 08/10/2026 |
+| <a id="rf46"></a>**RF46** | Apresentar a inscrição | Permitir ao usuário autorizado informar, na inscrição de uma atividade, o texto de apresentação, o prazo de inscrição e o contato do Instituto para dúvidas, exibidos no formulário público, e encerrar as inscrições ao fim do prazo. | OE02; checkpoint com o Instituto em 29/10/2026; validação com o Instituto em 12/11/2026 |
 
 ### CP4 — Registro de Participação em Campo
 | Identificador | Requisito | Descrição | Rastreabilidade |
@@ -104,7 +121,7 @@ A governança do catálogo adota:
 | Identificador | Requisito | Descrição | Rastreabilidade |
 | :---: | :--- | :--- | :--- |
 | <a id="rf21"></a>**RF21** | Consultar histórico de participação | Permitir ao usuário autorizado consultar a ficha consolidada de uma pessoa, contendo atividades e projetos dos quais participou. | OE01 |
-| <a id="rf22"></a>**RF22** | Avisar cadastro repetido | Avisar o usuário autorizado quando o e-mail ou o CPF informado, conforme o campo escolhido no formulário de inscrição 🔧, coincidir com cadastro prévio, na inscrição presencial e, pela lista de inscritos, na inscrição pelo formulário público, facultando o reaproveitamento do registro existente. | OE01; validações com o Instituto em 08/10/2026 e 29/10/2026 |
+| <a id="rf22"></a>**RF22** | Avisar cadastro repetido | Avisar o usuário autorizado quando o e-mail ou o CPF informado, conforme o campo escolhido no formulário de inscrição, coincidir com cadastro prévio, na inscrição presencial e, pela lista de inscritos, na inscrição pelo formulário público, facultando o reaproveitamento do registro existente. | OE01; validações com o Instituto em 08/10/2026 e 29/10/2026 |
 | <a id="rf23"></a>**RF23** | Registrar aviso de tratamento de dados na inscrição | Registrar em cada inscrição a versão do aviso de tratamento de dados exibida ao titular, com carimbo de data e hora. | LGPD art. 7º, 8º, 9º e 14; [RN-05](#rn-05), [RN-06](#rn-06) |
 | <a id="rf24"></a>**RF24** | Registrar autorização de contato | Registrar autorização opcional para recebimento de informativos e permitir sua revogação com data e canal. | Seção 3.3.5; LGPD art. 8º, §5º; [RN-05](#rn-05) |
 | <a id="rf25"></a>**RF25** | Registrar autorização de uso de imagem | Registrar separadamente a anuência ou recusa ao uso institucional de imagem e sua eventual revogação, sem condicionar a participação. | Seção 3.3.4; LGPD art. 7º e 8º; [RN-05](#rn-05), [RN-12](#rn-12) |
@@ -125,9 +142,10 @@ A governança do catálogo adota:
 | Identificador | Requisito | Descrição | Rastreabilidade |
 | :---: | :--- | :--- | :--- |
 | <a id="rf32"></a>**RF32** | Anexar evidências documentais e fotográficas | Permitir ao usuário autorizado registrar arquivos comprobatórios registrando data, hora, autor e, quando autorizado pelo aparelho, coordenadas geográficas. | [RN-10](#rn-10) |
-| <a id="rf33"></a>**RF33** | Vincular evidência a meta contratual | Permitir ao usuário autorizado vincular a comprovação a uma atividade e metas contratuais, possibilitando descartar rascunhos para concluir a atividade. | [RN-04](#rn-04), [RN-10](#rn-10), [RN-11](#rn-11), [RN-13](#rn-13) |
+| <a id="rf33"></a>**RF33** | Vincular evidência a meta contratual | Permitir ao usuário autorizado vincular a comprovação a uma ou mais metas e, quando houver, à atividade, possibilitando descartar rascunhos para concluir a atividade. | [RN-04](#rn-04), [RN-10](#rn-10), [RN-11](#rn-11), [RN-13](#rn-13); validação com o Instituto em 12/11/2026 |
 | <a id="rf34"></a>**RF34** | Restringir o acesso a fotos de prova de execução | Restringir a visualização das imagens registradas como prova de execução aos perfis de coordenação e prestação de contas. | Seção 3.3.4; LGPD art. 7º, I, e 14; [RN-12](#rn-12) |
 | <a id="rf45"></a>**RF45** | Orientar o enquadramento de fotos | Exibir ao usuário autorizado, ao registrar foto comprobatória, a orientação de enquadramento que evita identificar participantes. | Seção 3.3.4; LGPD art. 14 |
+| <a id="rf49"></a>**RF49** 🔧 | Guardar os arquivos do projeto em pastas | Permitir ao usuário autorizado reunir no projeto os arquivos de trabalho, organizados nas pastas que o Instituto usa. | OE05; [RN-10](#rn-10), [RN-13](#rn-13); validação com o Instituto em 12/11/2026 |
 
 ### CP8 — Relatórios e Exportação de Dados
 | Identificador | Requisito | Descrição | Rastreabilidade |
@@ -238,6 +256,7 @@ A história dona de cada requisito funcional fica na ficha da história, na [se�
 | **RF07** | G02 | RN-01 | HU-02b (CA-02b.1) | Total |
 | **RF08** | G02 | RN-03 | HU-02b (CA-02b.2 a CA-02b.4) | Total |
 | **RF40** | — | Seção 8.5.1 | HU-16 (CA-16.1 a CA-16.5) | Total |
+| **RF48** | G05 | — | HU-01a (CA-01a.5) | Total |
 
 #### CP2 — Gestão de Atividades (OE01; OE04, OE06)
 | Requisito | Gargalo BPMN | Norma / Mitigação | História derivada | Cobertura |
@@ -252,7 +271,7 @@ A história dona de cada requisito funcional fica na ficha da história, na [se�
 | **RF11** | G03, G04 | RN-05, RN-06 | HU-07a (CA-07a.1, CA-07a.2, CA-07a.4); HU-07d (CA-07d.2) | Total |
 | **RF12** | G03 | — | HU-07b (CA-07b.3) | Total |
 | **RF13** | G03 | Seção 3.3.10; RN-05, RN-06 | HU-08 (CA-08.1) | Total |
-| **RF14** | G03 | — | HU-07c (CA-07c.1); HU-07b (CA-07b.1) | Total |
+| **RF14** | G03 | — | HU-07c (CA-07c.1, CA-07c.3, CA-07c.9); HU-07b (CA-07b.1) | Total |
 | **RF15** | G03 | — | HU-07c (CA-07c.1, CA-07c.2) | Total |
 | **RF42** | G04 | Seção 8.5.4; RNF05 | HU-07b (CA-07b.1, CA-07b.2) | Total |
 | **RF46** | G03 | — | HU-07d (CA-07d.1 a CA-07d.7) | Total |
@@ -291,9 +310,10 @@ A história dona de cada requisito funcional fica na ficha da história, na [se�
 | Requisito | Gargalo BPMN | Norma / Mitigação | História derivada | Cobertura |
 | :--- | :---: | :--- | :--- | :---: |
 | **RF32** | G03 | RN-10 | HU-04a (CA-04a.1, CA-04a.2) | Total |
-| **RF33** | G03 | RN-04, RN-10, RN-11, RN-13 | HU-04a (CA-04a.1, CA-04a.3 a CA-04a.5) | Total |
+| **RF33** | G03 | RN-04, RN-10, RN-11, RN-13 | HU-04a (CA-04a.1, CA-04a.3 a CA-04a.5); HU-04c (CA-04c.2, CA-04c.4) | Total |
 | **RF34** | G03 | Seção 3.3.4; LGPD art. 7º, I, e 14; RN-12 | HU-04b (CA-04b.1) | Total |
 | **RF45** | G03 | Seção 3.3.4; LGPD art. 14 | HU-04b (CA-04b.2) | Total |
+| **RF49** | G03 | RN-10, RN-13 | HU-04c (CA-04c.1 a CA-04c.6) | Total |
 
 #### CP8 — Relatórios e Exportação de Dados (OE06; OE04, OE05)
 | Requisito | Gargalo BPMN | Norma / Mitigação | História derivada | Cobertura |
@@ -314,10 +334,10 @@ A história dona de cada requisito funcional fica na ficha da história, na [se�
 | RNF | Origem (Decisão, Risco Ético ou Norma) | Requisitos Funcionais Relacionados |
 | :--- | :--- | :--- |
 | **RNF01** | HU-01b (CA-01b.3) | RF04, RF18 |
-| **RNF02** | Seção 3.3.9 | RF01 a RF06, RF09 a RF11, RF13, RF19, RF26, RF27, RF31 a RF33, RF38 a RF43, RF46 |
+| **RNF02** | Seção 3.3.9 | RF01 a RF06, RF09 a RF11, RF13, RF19, RF26, RF27, RF31 a RF33, RF38 a RF43, RF46, RF48, RF49 |
 | **RNF03** | Seções 3.3.1 e 3.3.2; NIST SP 800-52 Rev. 2 | *Transversal (Todos os RFs)* |
 | **RNF04** | Seção 3.5 (visibilidade por perfil); matriz da seção 8.5.1 | *Transversal (Todos os RFs, exceto as operações públicas do formulário de inscrição do RF11)* |
-| **RNF05** | LGPD art. 5º, II; Restrição HU-06 | RF11, RF13, RF19, RF21, RF26, RF32 a RF35, RF38, RF42, RF43 |
+| **RNF05** | LGPD art. 5º, II; Restrição HU-06 | RF11, RF13, RF19, RF21, RF26, RF32 a RF35, RF38, RF42, RF43, RF49 |
 | **RNF06** | LGPD art. 18 | RF27 |
 | **RNF07** | MROSC art. 68 | RF32, RF36 |
 | **RNF08** | MROSC art. 63 a 66 | RF31, RF35 a RF37, RF43 |
@@ -349,25 +369,25 @@ A coluna **Situação** indica apenas se o catálogo completo especifica requisi
 | :---: | :--- | :--- | :---: |
 | **G01** | Destrinchamento manual de editais e instrumentos | RF01, RF02, RF03, RF04 | **Total** |
 | **G02** | Demandas e prazos descentralizados sem responsável | RF05, RF06, RF07, RF08 | **Parcial** |
-| **G03** | Listas em papel, chamadas manuais e fotos dispersas | RF09 a RF20, RF32 a RF34, RF41, RF45, RF46 | **Total** |
+| **G03** | Listas em papel, chamadas manuais e fotos dispersas | RF09 a RF20, RF32 a RF34, RF41, RF45, RF46, RF49 | **Total** |
 | **G04** | Dados pessoais desprotegidos em celulares (LGPD) | RF11, RF21 a RF27, RF42 | **Total** |
-| **G05** | Ausência de visão unificada para a Presidência | RF28 a RF31, RF44 | **Parcial** |
+| **G05** | Ausência de visão unificada para a Presidência | RF28 a RF31, RF44, RF48 | **Parcial** |
 | **G06** | Risco de glosa e insegurança na prestação de contas | RF35 a RF39, RF43 | **Total** |
 
-G02: o controle interno de chamados não tem RF. G05: o painel da Presidência não tem RF.
+G02: o controle interno de chamados não tem RF. G05: o painel da Presidência não tem RF; a situação do instrumento (RF48) dá a todos a visão de projeto travado.
 
 A cobertura no MVP e nos incrementos está na [seção 10.2.6](10-backlog.md#1026-mvp-e-incrementos).
 
 #### Cobertura das Características de Produto (CPs) e Objetivos Específicos (OEs)
 | CP | Nome da Característica | Requisitos | Objetivos Específicos |
 | :---: | :--- | :---: | :--- |
-| **CP1** | Gestão de projetos e metas | RF01 a RF08, RF40 | OE01; OE04 |
+| **CP1** | Gestão de projetos e metas | RF01 a RF08, RF40, RF48 | OE01; OE04 |
 | **CP2** | Gestão de atividades | RF09, RF10, RF41 | OE01; OE04, OE06 |
 | **CP3** | Inscrição de participantes | RF11 a RF15, RF42, RF46 | OE02; OE01 |
 | **CP4** | Registro de participação em campo | RF16 a RF20 | OE03; OE04 |
 | **CP5** | Cadastro e histórico de pessoas | RF21 a RF27 | OE01; OE03, OE06 |
 | **CP6** | Acompanhamento automático de metas | RF28 a RF31, RF43, RF44 | OE04; OE01 |
-| **CP7** | Repositório de evidências e documentação | RF32 a RF34, RF45 | OE05; OE06 |
+| **CP7** | Repositório de evidências e documentação | RF32 a RF34, RF45, RF49 | OE05; OE06 |
 | **CP8** | Relatórios e exportação de dados | RF35 a RF39 | OE06; OE04, OE05 |
 
 </details>
@@ -386,7 +406,7 @@ A cobertura no MVP e nos incrementos está na [seção 10.2.6](10-backlog.md#102
     | Perfil de Usuário | Instrumentos, Projetos e Metas | Dados Nominais de Participantes | Presença e Evidências | Relatórios Oficiais |
     | :--- | :--- | :--- | :--- | :--- |
     | **Presidência e Gestão de Projetos** | Cria, edita e reprograma | Sem acesso à base cadastral completa | Consulta consolidados | Gera e emite |
-    | **Núcleo Pedagógico e Educadores** | Consulta itens de suas atividades | Acessa fichas para mediação pedagógica | Registra e retifica | Consulta |
+    | **Núcleo Pedagógico e Educadores** | Consulta todos, com o filtro da própria equipe ligado por padrão | Acessa fichas para mediação pedagógica | Registra e retifica | Consulta |
     | **Administrativo-Financeiro** | Consulta | Bloqueado (apenas totais numéricos) | Consulta consolidados | Consulta |
     | **Órgão Concedente e Auditoria** | Sem acesso direto | Sem acesso à base de pessoas | Evidências vinculadas à prestação | Acesso restrito ao período de análise |
     | **Administração do sistema** 🔧 | Sem acesso; administra contas e perfis (RF40) | Sem acesso | Sem acesso | Sem acesso |
@@ -394,8 +414,11 @@ A cobertura no MVP e nos incrementos está na [seção 10.2.6](10-backlog.md#102
     - **Acesso administrativo:** a coordenação da equipe de execução e a direção de projetos têm o perfil de Presidência e Gestão de Projetos, e a Presidência e a gestão de projetos formam um setor conjunto (validação com o Instituto em 29/10/2026).
     - **Encerramento do projeto:** só a coordenação da equipe de execução encerra o projeto, depois de ver as comprovações pendentes (RN-11).
     - **Trava do relatório:** a liberação do relatório retido por meta sem justificativa é pedida à direção ou à coordenação responsável, que é notificada (RF35).
-    - **Campos obrigatórios do instrumento:** tipo de instrumento, órgão concedente, número do processo administrativo, valor global (R$), datas de celebração e de vigência, com anexo obrigatório do documento formal homologado em PDF ou DOCX (RF02).
-    - **Metas descritivas:** na meta qualitativa ou de marco, o parâmetro numérico é opcional e a forma de comprovação passa a ser o critério de verificação obrigatório (RF04).
+    - **Campos obrigatórios do instrumento:** tipo de instrumento, órgão concedente, número do processo administrativo, valor global (R$), datas de celebração e de vigência, com anexo obrigatório do documento formal homologado em PDF ou DOCX (RF02). Nome, código do Instituto e número do instrumento são opcionais; o código, quando informado, é único no Instituto (RF01).
+    - **Situação do instrumento:** a gestão marca se o instrumento aguarda recurso, está em execução ou está travado; todos os perfis com acesso ao instrumento a veem, e a mudança fica na trilha (RF48).
+    - **Metas descritivas:** na meta qualitativa ou de marco, o parâmetro numérico é opcional e os meios de aferição passam a ser o critério de verificação obrigatório (RF04).
+    - **Arquivos do projeto:** ficam em seis pastas: Comunicação, Documentos de gestão, Execução técnica, Fluxo de caixa, Monitoramento e Documentação (RF49). A pasta Fluxo de caixa só é vista, recebe arquivos e tem arquivos removidos pelo Administrativo-Financeiro, pela Presidência e Gestão de Projetos e pela administração do sistema. As demais pastas são vistas pela Presidência e Gestão de Projetos, pelo Núcleo Pedagógico e pelo Administrativo-Financeiro e recebem e têm arquivos removidos pela Presidência e Gestão de Projetos e pelo Núcleo Pedagógico.
+    - **Metas por equipe:** a lista de metas do projeto pode ser vista por equipe, com as metas sem equipe à parte (CA-02a.1).
 
 <a id="852-campo-presenca-e-evidencias-cp2-cp4-e-cp7"></a>
 
@@ -417,7 +440,7 @@ A cobertura no MVP e nos incrementos está na [seção 10.2.6](10-backlog.md#102
       * *Meta quantitativa cumulativa:* percentual do realizado (soma de presenças ou de horas) sobre o pactuado.
       * *Meta de marco único:* cumprida ou não cumprida, sem percentual contínuo (CA-11.3); a evidência formal comprova a entrega.
     - **Massa de referência:** massa sintética gerada por script, com o volume de um ano no limite superior das estimativas da seção 1.4: 6 projetos ativos, com os seus instrumentos e metas; 20 atividades por mês (240 no ano); 800 inscrições por mês (9.600 no ano), com as presenças correspondentes; e 3.000 evidências (1.500 por semestre). É a base das medições de desempenho (RNF11, RNF13) e da conferência dos números do relatório (RNF08), e é recalibrada com os dados do projeto piloto. Cada medição registra a versão medida, a configuração do servidor e as condições do ensaio.
-    - **Origem do valor alcançado:** no primeiro recorte, o valor alcançado é registrado com data de referência (RF43); quando a apuração automática entra (RF28), ela passa a preencher o valor das metas cuja fonte são presenças e evidências registradas no sistema (RN-08, RN-14).
+    - **Origem do valor alcançado:** no primeiro recorte, o valor alcançado é registrado com data de referência (RF43); quando a apuração automática entra (RF28), ela passa a preencher o valor das metas cuja fonte são presenças e evidências registradas no sistema (RN-08, RN-14). No alto da aba de relatórios, o sistema explica que os números vêm do resultado registrado em cada meta até o fim do período e como registrá-lo (CA-05a.8).
     - **Termos aditivos:** o sistema não sobrescreve o que foi pactuado. Cada termo aditivo aprovado cria uma nova versão do plano de trabalho, e cada meta repactuada pode ser consultada com o previsto original, o reprogramado e o realizado (RF44).
 
 <a id="854-inscricao-pessoas-e-lgpd-cp3-e-cp5"></a>
@@ -425,7 +448,10 @@ A cobertura no MVP e nos incrementos está na [seção 10.2.6](10-backlog.md#102
 ### 8.5.4 Inscrição, Pessoas e LGPD
 
 ??? note "Ver as notas de inscrição, pessoas e LGPD"
-    - **Dados mínimos coletados:** nome, telefone, data de nascimento (ou faixa etária) e consentimentos. E-mail e CPF entram quando o formulário de inscrição os pede (RF42), por exigência do instrumento ou para identificar cadastro repetido (RF22) 🔧. Nenhum dado sensível estruturado (RNF05).
+    - **Dados mínimos coletados:** nome, telefone, data de nascimento (ou faixa etária) e consentimentos. E-mail e CPF entram quando o formulário de inscrição os pede (RF42), por exigência do instrumento ou para identificar cadastro repetido (RF22), com o e-mail como padrão. Nenhum dado sensível estruturado (RNF05).
+    - **Contato com os inscritos:** na lista de inscritos, o telefone abre a conversa no WhatsApp com uma mensagem pronta, que a equipe pode editar antes de enviar, e a data do contato fica registrada ao abrir a conversa ou à mão (CA-07c.7). É um link para o aplicativo, sem integração com o serviço de mensagens.
+    - **Vaga confirmada pela equipe:** na configuração da inscrição, a opção de a equipe confirmar a vaga vem ligada nas inscrições novas (CA-07b.1). Com ela, toda inscrição aguarda a confirmação, sem limite e mesmo com vaga livre; a equipe confirma até o número de vagas, pode desfazer a confirmação, e a confirmação automática da lista de espera não age (RF14, CA-07c.1, CA-07c.3).
+    - **Folha de presença:** a lista de inscritos confirmados da atividade pode ser impressa como folha de presença, para assinatura (CA-07c.9).
     - **Consentimento de menores de idade:** para participantes com menos de 18 anos, o formulário identifica o responsável legal (RN-06), que concede em nome do menor os consentimentos de contato e de uso de imagem (RN-05; LGPD, art. 14).
     - **Autorização de imagem à parte:** a autorização de uso institucional e de divulgação da imagem é pedida separadamente e é opcional (RF25). Recusar não impede a inscrição nem a participação na atividade.
 
@@ -433,19 +459,19 @@ A cobertura no MVP e nos incrementos está na [seção 10.2.6](10-backlog.md#102
 
 ## 8.6 Pontos em Aberto e Auditoria de Lacunas
 
-**Em resumo.** Vinte e dois pontos que ainda dependem de definição ou consolidação: lacunas sem requisito funcional (itens 1, 2, 15 e 19), regras de domínio a definir (3 a 9), valores e parâmetros a confirmar (10 a 14, 16 a 18 e 20), limitações da primeira versão (21) e retorno consolidado da validação de 12/11/2026 (22). Os marcados com 🔧 têm valor inicial em uso até a confirmação com o Instituto. Cada grupo abaixo mantém o número do item.
+**Em resumo.** Vinte e três pontos: lacunas sem requisito funcional (itens 1, 2, 15 e 19), regras de domínio a definir (3 a 9), valores e parâmetros a confirmar (10 a 14, 16 a 18 e 20), limitações da primeira versão (21), retorno consolidado da validação de 12/11/2026 (22) e pedidos dessa validação que ficam fora desta versão (23). Os itens 10, 14 e 17 foram fechados pelas respostas da validação de 12/11/2026 e ficam registrados com a origem. Os marcados com 🔧 têm valor inicial em uso até a confirmação com o Instituto. Cada grupo abaixo mantém o número do item.
 
 ??? note "Governança dos comportamentos provisórios relevantes (🔧): responsável, confirmação e impacto"
     | Ponto provisório (🔧) | Comportamento inicial em uso | Responsável pela confirmação | Momento previsto | Impacto em implementação e testes |
     | :--- | :--- | :--- | :--- | :--- |
-    | **CA-01a.1 e CA-01a.3** (processo repetível; código único no instrumento) | Aceita mesmo número de processo em mais de um instrumento e exige código de projeto único dentro do instrumento | Diretoria de Projetos e Captação | Validação de Sprint 6 e piloto | Regra de unicidade no cadastro e testes de recusa de duplicidade |
-    | **CA-01b.3 e RN-02** (rascunho da meta) | Meta quantitativa sem parâmetro planejado numérico e forma de comprovação permanece como rascunho | Núcleo Pedagógico e Diretoria de Projetos | Validação de Sprint 6 | Regra de transição de rascunho para ativa e filtros no relatório e no painel |
-    | **RF14, RF15 e HU-07c** (lista de espera e confirmação de vaga) | Lista de espera ativada por padrão na inscrição e confirmação pela equipe | Núcleo Pedagógico | Validação de Sprint 6 (com revisão da solicitação S10) | Fluxo de status da inscrição, contagem de confirmados e testes do formulário público |
-    | **RF42 e RF22** (identificação de duplicidade) | Campo que sinaliza cadastro repetido escolhido na configuração da inscrição (e-mail ou CPF) | Núcleo Pedagógico e Direção | Validação de Sprint 6 | Regra de comparação no cadastro e exibição do indicador na lista de inscritos |
-    | **RF46 e HU-07d** (apresentação e prazo da inscrição) | Limite de 2.000 caracteres, encerramento na data da atividade e contato pelo WhatsApp institucional | Núcleo Pedagógico | Validação de Sprint 6 | Regras de validação do formulário público e de reabertura após vencimento |
-    | **CA-14.5** (metas fora da nova vigência) | Sinalização sem alteração automática dos prazos das metas | Diretoria de Projetos | Piloto com aditivo | Destaque visual nas metas fora da vigência e regra de validação na edição |
+    | **RF48 e CA-01a.5** (situação do instrumento) | Três situações (aguardando recurso, em execução, travado), marcadas pela gestão, com observação e previsão opcionais | Direção e gestão de projetos | Projeto piloto | Situação exibida na lista e no projeto, sem bloquear registros |
+    | **Vocabulário da interface** (parte do projeto; exigência do instrumento) | Nomes propostos pela equipe na tela | Gestão de projetos | Projeto piloto | Só rótulos de tela; sem efeito nas regras |
+    | **CA-01b.3 e RN-02** (rascunho da meta) | Meta quantitativa sem parâmetro planejado numérico e meios de aferição permanece como rascunho | Núcleo Pedagógico e Diretoria de Projetos | Validação de Sprint 6 | Regra de transição de rascunho para ativa e filtros no relatório e no painel |
+    | **RF15 e CA-07b.1** (opções da lista de espera) | Lista de espera e confirmação automática ativadas por padrão na inscrição; nas inscrições novas, a vaga confirmada pela equipe vem ligada e a confirmação automática não age | Núcleo Pedagógico | Projeto piloto | Fluxo de status da inscrição, contagem de confirmados e testes do formulário público |
+    | **RF49 e HU-04c** (arquivos do projeto e comprovação na meta) | Seis pastas, com Fluxo de caixa restrita; PDF, DOCX, JPG e PNG até 20 MB | Direção, Núcleo Pedagógico e Administrativo-Financeiro | Projeto piloto | Permissão por pasta, validação do tipo e do tamanho do arquivo e contagem das comprovações na meta |
+    | **CA-07d.1** (tamanho da apresentação da inscrição) | Limite de 2.000 caracteres | Núcleo Pedagógico | Validação de Sprint 6 | Regras de validação do formulário público e de reabertura após vencimento |
     | **RF40 e HU-16** (administração e contas individuais) | Conta por pessoa e perfil técnico de administração do sistema | Direção e responsável técnico na transferência | Definição de transferência (seção 6.4) | Políticas de criação de contas e revisão de matriz de permissões (seção 8.5.1) |
-    | **Valores herdados 🔧** (`HU-03b`, `HU-05b`, `HU-07c`, `HU-07d`, `HU-09a`, `HU-15a`, `HU-15b`, `HU-16`) | Valor de negócio proposto pela equipe com base na história de origem | Instituto (por área competente) | Validação da Sprint 6 e fechamento do piloto | Reordenação eventual de incrementos posteriores; sem bloqueio de testes automatizados |
+    | **Valores herdados 🔧** (`HU-03b`, `HU-04c`, `HU-05b`, `HU-07c`, `HU-09a`, `HU-15a`, `HU-15b`, `HU-16`) | Valor de negócio proposto pela equipe com base na história de origem | Instituto (por área competente) | Validação da Sprint 6 e fechamento do piloto | Reordenação eventual de incrementos posteriores; sem bloqueio de testes automatizados |
 
 ??? note "Percurso das decisões de Engenharia de Requisitos: da observação à implementação e validação"
     | Marco / interação | Decisão ou achado de Engenharia de Requisitos | Transformação em requisito / especificação | Efeito em implementação e validação |
@@ -459,41 +485,54 @@ A cobertura no MVP e nos incrementos está na [seção 10.2.6](10-backlog.md#102
 ??? note "Consolidação das solicitações da validação de 12/11/2026 (item 22)"
     A validação em uso de 12/11/2026 registrou vinte solicitações e observações (`S1` a `S20`), remetidas pela própria ata à avaliação de valor, esforço e Definition of Ready pela equipe. Enquanto a ata da Planning de 22/11/2026 segue em publicação no [índice de reuniões](../gestao/atas/index.md), o encaminhamento registrado é:
 
-    - **Em tratamento na Sprint 6:** proposta de reorganização do fluxo com referência central pelo **projeto**, número do instrumento, processo SEI e **meios de aferição** (`S1`, `S6`), divisão de metas por equipe/etapa e comprovações ligadas à meta (`S3`, `S4`, `S5`, `S7`, dependentes de validação com o Instituto) e correção do acesso pelo celular (`S20`).
+    - **Na versão de 30/11/2026:** o projeto como referência na tela, com nome, código do Instituto, número do instrumento e processo SEI, e os meios de aferição na meta (`S1`, `S6`; RF01, RF04 e o vocabulário da 8.1); modalidades e equipes reunidas em "Cadastros" (`S9`); o telefone na lista de inscritos abrindo o WhatsApp (`S12`, CA-07c.7); a situação do projeto, com o travado visível a todos (`S17`, RF48); e a inscrição pública que só confirma o recebimento e diz que o Instituto confirma a vaga (CA-07a.2); a vaga confirmada pela equipe, com a data do contato registrada (`S10`, `S12`; RF14, CA-07c.3, CA-07c.7); a comprovação anexada à meta e os arquivos do projeto em pastas (`S5`, `S7`, `S15`; HU-04c, RF49); a lista de metas vista por equipe (`S3`, `S4`; CA-02a.1); e a folha de presença com os confirmados (CA-07c.9).
+    - **Em tratamento na Sprint 6:** correção do acesso pelo celular (`S20`).
+    - **Fora desta versão (item 23):** etapas dentro da meta, aviso a quem recebe a meta, coordenador opcional e equipe editando as próprias metas (`S3`, `S4`).
     - **Comportamento existente confirmado em 12/11:** opção de autorização de uso de imagem e voz visível por inscrito na lista (`S14`).
     - **Aguardando consolidação na ata de 22/11 ou fora desta versão:**
-      * *Fora do escopo por pertencerem à rotina administrativo-financeira (seção 2.6 e item 2 desta seção):* guarda de notas fiscais (`S15`) e cadastro único de fornecedores e prestadores (`S16`).
+      * *Fora do escopo por pertencerem à rotina administrativo-financeira (seção 2.6 e item 2 desta seção):* cadastro único de fornecedores e prestadores (`S16`); as notas fiscais (`S15`) entram só como arquivo na pasta Fluxo de caixa (RF49).
       * *Condicionadas à especificação e política de dados (item 15 desta seção e RNF05):* perguntas personalizadas no formulário (`S13`, observando vedação a dados sensíveis sem finalidade específica), avisos em lista de espera (`S11`) e ficha de transparência institucional (`S2`).
-      * *Demais itens da triagem (`S8`, `S9`, `S10`, `S12`, `S17`, `S18`, `S19`):* envio externo por terceiros (`S8`), reorganização de modalidades (`S9`), confirmação explícita de vaga (`S10`), atalho de contato na lista (`S12`), sinalizador de projeto travado (`S17`), visão enxuta de captação (`S18`) e consulta à trilha de alterações (`S19`, cujos registros já integram o RNF02) têm o destino final conferido na publicação da ata de 22/11/2026.
+      * *Demais itens da triagem (`S8`, `S18`, `S19`):* envio externo por terceiros (`S8`), visão enxuta de captação (`S18`) e consulta à trilha de alterações (`S19`, cujos registros já integram o RNF02) ficam fora desta versão (item 23).
 
 ??? note "Lacunas sem requisito funcional (itens 1, 2, 15 e 19)"
     - **1. Gargalos G02 e G05:** o controle interno de ordens de serviço (G02), levantado como demanda candidata no alinhamento de 15/09/2026, e o painel consolidado da Presidência (G05), que depende dos cadastros e registros operacionais segundo o levantamento presencial de 21/09/2026, não têm requisito funcional nesta versão.
-    - **2. Matriz de Aquisição:** confirmada no levantamento presencial de 21/09/2026 como elemento a modelar no lugar da digitação manual, não tem requisito funcional; o controle financeiro e orçamentário está fora desta versão (seção 2), e a fronteira entre os dois está a definir com a área administrativo-financeira.
+    - **2. Matriz de Aquisição:** confirmada no levantamento presencial de 21/09/2026 como elemento a modelar no lugar da digitação manual, não tem requisito funcional; o controle financeiro e orçamentário está fora desta versão (seção 2). Desde 30/11/2026, os documentos fiscais entram como arquivo do projeto, na pasta restrita Fluxo de caixa (RF49), sem valores nem conciliação; o controle financeiro continua fora.
     - **15. Pedidos da validação de 29/10/2026, a especificar 🔧:** avisos automáticos por e-mail sobre a inscrição e o início das atividades, com antecedência configurável, e recuperação de senha por e-mail; campos personalizados no formulário de inscrição (múltipla escolha, texto e anexo), a partir do modelo de formulário que o Instituto vai enviar. Os dados de acessibilidade, de mobilidade e de neurodivergência que o Instituto quer conhecer antes das oficinas são dados pessoais sensíveis (LGPD, art. 11): só entram no formulário com finalidade definida e consentimento específico, o que hoje a recusa de campo sensível impede (CA-07b.2, RNF05). Os avisos por WhatsApp são avaliados depois do e-mail.
     - **19. Encerramento do projeto:** a RN-11 e a seção 8.5.1 tratam do encerramento pela coordenação da equipe de execução, que não tem requisito funcional nem critério de aceitação no MVP.
 
 ??? note "Regras de domínio a definir (itens 3, 4, 5, 6, 7, 8 e 9)"
     - **3. Meta e etapa:** não está definido se a meta é cobrada pelo objetivo inteiro ou por etapa do plano de trabalho, o que afeta o RF04 e o cadastro das metas.
     - **4. Encontros e recorrência da atividade 🔧:** não está definido se a oficina contínua é uma atividade com vários encontros ou uma atividade por encontro, nem se os encontros se repetem por semana; a resposta afeta o cadastro da atividade (RF09), a chamada (RF16) e a duração considerada na carga horária (RF20, RN-15).
-    - **5. Alteração do período de execução:** os prazos das metas fora da nova vigência são sinalizados para revisão, sem mudança automática (CA-14.5) 🔧; a data da prestação de contas final depois da prorrogação está a definir.
+    - **5. Alteração do período de execução:** os prazos das metas fora da nova vigência são sinalizados para revisão, sem mudança automática (CA-14.5), porque o extrato de prorrogação de ofício publicado no Diário Oficial da União muda só a vigência e não toca o plano de trabalho (documento analisado em 06/10/2026); a data da prestação de contas final depois da prorrogação está a definir.
     - **6. Repetição do aviso de vencimento (RN-03):** a repetição do aviso depois do alerta de 30 dias, enquanto a meta não é concluída, está a definir.
     - **7. Trava do relatório por pendência administrativo-financeira (RF35):** aplicação da exigência de justificativa a pendências da área administrativo-financeira, a confirmar com essa área; a solução não inclui controle financeiro.
-    - **8. Cadastro repetido e confirmação da inscrição:** o registro da validação de 08/10/2026 trazia o cadastro repetido como aviso em um trecho e como bloqueio em outro. Na validação de 29/10/2026 ficou o aviso, sem bloqueio: os cadastros de participantes são mantidos, e a inscrição pelo formulário público com e-mail ou CPF de cadastro existente aparece com indicador na lista de inscritos, sem mostrar o cadastro existente a quem se inscreve (RF22, CA-07a.8). Seguem a definir o campo que identifica a repetição, escolhido no formulário (RF42) 🔧, e o uso do CPF só para identificar repetição 🔧. O e-mail de confirmação na inscrição presencial, do registro de 08/10, passa aos avisos por e-mail pedidos em 29/10 (item 15). O registro de 08/10 também fala em inscrição vinculada aos formulários que o Instituto já utiliza; este documento adota formulário próprio configurável (RF42), que reproduz os campos desses formulários 🔧, e o modelo de formulário do Instituto é aguardado para os campos personalizados (item 15).
+    - **8. Cadastro repetido e confirmação da inscrição:** o registro da validação de 08/10/2026 trazia o cadastro repetido como aviso em um trecho e como bloqueio em outro. Na validação de 29/10/2026 ficou o aviso, sem bloqueio: os cadastros de participantes são mantidos, e a inscrição pelo formulário público com e-mail ou CPF de cadastro existente aparece com indicador na lista de inscritos, sem mostrar o cadastro existente a quem se inscreve (RF22, CA-07a.8). O campo que identifica a repetição é escolhido no formulário (RF42), com o e-mail como padrão: o formulário de inscrição do Instituto exige e-mail e não pede CPF, e o plano de trabalho analisado em 06/10/2026 exige CPF. O e-mail de confirmação na inscrição presencial, do registro de 08/10, passa aos avisos por e-mail pedidos em 29/10 (item 15). O registro de 08/10 também fala em inscrição vinculada aos formulários que o Instituto já utiliza; este documento adota formulário próprio configurável (RF42), que reproduz os campos desses formulários, e o modelo de formulário do Instituto é aguardado para os campos personalizados (item 15).
     - **9. Inscrição de menores:** os campos do responsável legal e as faixas etárias usadas pelo Instituto estão a definir (RN-06, seção 8.5.4).
 
 ??? note "Valores e parâmetros a confirmar (itens 10, 11, 12, 13, 14, 16, 17, 18 e 20)"
-    - **10. Cadastro do instrumento 🔧:** número de processo repetível e código do projeto único no instrumento (CA-01a.1, CA-01a.3); registro do código do instrumento na plataforma do financiador; obrigatoriedade do anexo do documento formal (seção 8.5.1).
-    - **11. Perfis e contas 🔧:** desde a validação de 29/10/2026, a coordenação da equipe de execução, que encerra o projeto (RN-11), usa o perfil de Presidência e Gestão de Projetos (seção 8.5.1); seguem a definir o perfil do coordenador contratado pelo projeto; perfil de administração do sistema (seção 8.5.1); regras de conta (CA-16.1 a CA-16.3), inclusive o e-mail institucional compartilhado por várias pessoas frente a uma conta por pessoa (RF40); visibilidade das fotos de prova de execução por perfil (CA-04b.1); valor de negócio da HU-15 e da HU-16.
+    - **10. Cadastro do instrumento (fechado):** na validação com o Instituto em 12/11/2026, o código do projeto passou a ser a numeração do próprio Instituto, única no Instituto e guardada no instrumento, como na matriz de aquisições do Instituto (CA-01a.1); o código da parte do projeto continua único dentro do instrumento (CA-01a.3); o número de processo repetível é aceito (CA-01a.1); e o número na plataforma do financiador é o número do instrumento, campo próprio ao lado do processo SEI (RF01). Resta a obrigatoriedade do anexo do documento formal (item 18).
+    - **11. Perfis e contas 🔧:** desde a validação de 29/10/2026, a coordenação da equipe de execução, que encerra o projeto (RN-11), usa o perfil de Presidência e Gestão de Projetos (seção 8.5.1); seguem a definir o perfil do coordenador contratado pelo projeto; perfil de administração do sistema (seção 8.5.1); o e-mail institucional compartilhado por várias pessoas frente a uma conta por pessoa (RF40); visibilidade das fotos de prova de execução por perfil (CA-04b.1); valor de negócio da HU-15 e da HU-16. As regras de conta (CA-16.1 a CA-16.3), troca de senha no primeiro acesso e mudança de perfil imediata, são prática de segurança e ficam como decisão da equipe.
     - **12. Valores a confirmar com o Instituto 🔧:** limiar de risco de meta e se ele é fixo ou definido por meta (RF30, CA-11.4); comprovações iniciais de cada modalidade, inclusive a dispensa de CPF na ação de acolhimento (RN-04, seção 8.5.2); prazo de atendimento aos pedidos do titular (RNF06); classes de alcance da meta e uso do valor alcançado no relatório (RN-14); prazo de entrega da cópia integral dos dados (RNF19).
     - **13. Parâmetros técnicos a verificar 🔧:** duração e inatividade da sessão e bloqueio por tentativas (RNF03), observando no piloto se o encerramento por inatividade atrapalha oficinas longas; latências, carga e gerações simultâneas (RNF11, RNF13, RNF14); contraste nas telas de campo (RNF15); versões de navegador (RNF16); RTO e frequência do ensaio de restauração (RNF18), sendo o RPO de 6 h o informado no alinhamento de 15/09/2026; tamanho da turma e tempo da chamada (RNF20).
-    - **14. Apresentação da inscrição (RF46) 🔧:** o contato para dúvidas é o WhatsApp do Instituto; reabrir a inscrição com o prazo vencido pede um prazo novo; o prazo vai até a data da atividade; o limite de 2.000 caracteres da apresentação; o valor de negócio, herdado da HU-07. Levado à reunião de validação de 12/11/2026; os retornos entram na avaliação da Sprint Review 5, em 19/11/2026.
-    - **16. Condição de rascunho da meta 🔧:** o registro da validação de 08/10/2026 cita o indicador e as datas de início e de fim como condição para a meta sair do rascunho; este documento exige também a forma de verificação e, na meta quantitativa, o parâmetro planejado com unidade (RN-02, CA-01b.3), a confirmar com o Instituto.
-    - **17. Visão do Núcleo Pedagógico 🔧:** a matriz da seção 8.5.1 restringe o Núcleo aos itens de suas atividades; a primeira versão mostra a esse perfil todos os instrumentos e projetos. A confirmar com o Instituto se a visão ampla fica ou se a matriz prevalece.
+    - **14. Apresentação da inscrição (RF46) (fechado):** na validação com o Instituto em 12/11/2026, o descritivo na página da inscrição substitui o envio à parte, como no formulário do Instituto, e o contato para dúvidas é o WhatsApp do Instituto, por onde passa todo o contato com os inscritos; o valor de negócio, herdado da HU-07, fica confirmado. Reabrir a inscrição com o prazo vencido pede prazo novo (CA-07d.7) e o prazo vai até a data da atividade, como teto (CA-07d.4), por decisão da equipe. Segue como valor inicial só o limite de 2.000 caracteres da apresentação (CA-07d.1) 🔧.
+    - **16. Condição de rascunho da meta 🔧:** o registro da validação de 08/10/2026 cita o indicador e as datas de início e de fim como condição para a meta sair do rascunho; este documento exige também os meios de aferição e, na meta quantitativa, o parâmetro planejado com unidade (RN-02, CA-01b.3), a confirmar com o Instituto.
+    - **17. Visão do Núcleo Pedagógico (fechado):** na validação com o Instituto em 12/11/2026, o Núcleo vê todos os instrumentos e projetos, com o filtro da própria equipe ligado por padrão, como a primeira versão já faz; a matriz da seção 8.5.1 foi ajustada.
     - **18. Anexo do documento formal 🔧:** a seção 8.5.1 exige o anexo do documento formal no instrumento; a primeira versão permite cadastrar o projeto antes do anexo. A confirmar com o Instituto (item 10).
     - **20. Justificativa do aditivo e da apostila 🔧:** a RN-13 pede justificativa para alterar o plano de trabalho; no MVP, o documento de origem (termo aditivo, apostila ou ofício) é tratado como a justificativa (CA-14.4, CA-14.6). A confirmar com o Instituto.
 
 ??? note "Limitações da primeira versão (item 21)"
     - **21. Guarda decenal e geração do relatório:** a guarda de dez anos (RNF07) depende do ambiente de produção, ainda não definido; e a primeira versão gera o PDF do relatório na própria requisição, uma única vez por versão fechada, e reaproveita o arquivo nas consultas seguintes; a geração fora da requisição volta a ser avaliada quando o relatório trouxer as miniaturas do incremento 2 (RNF13).
+
+??? note "Fora desta versão (item 23)"
+    - **23. Pedidos da validação com o Instituto em 12/11/2026 que ficam fora desta versão.** Registrados em 12/11/2026. A versão de 30/11/2026 trouxe a vaga confirmada pela equipe, a comprovação na meta e os arquivos do projeto, a lista de metas por equipe e a folha de presença; ficam fora:
+      * *Etapas dentro da meta*, pedidas pelo Núcleo Pedagógico e pela área administrativo-financeira: mudam a estrutura da meta e a regra de rascunho (itens 3 e 16).
+      * *Aviso por e-mail a quem recebe a meta, coordenador do projeto opcional e equipe criando e editando as próprias metas*, pedidos pelo Núcleo Pedagógico e pela área administrativo-financeira: mudam os avisos (RN-03), o cadastro do projeto (RF03) e a matriz de perfis (seção 8.5.1, item 11); mais de uma equipe por meta também fica fora.
+      * *Comprovações de cada meta listadas na prévia e no PDF do relatório*, o índice cronológico do CA-05a.1: depende da comprovação na meta (HU-04c), já entregue, e entra no relatório depois.
+      * *E-mail à pessoa inscrita quando a inscrição é recebida, confirmada ou cancelada*, pedido pelo Núcleo Pedagógico: nesta versão, a equipe fala com a pessoa pelo WhatsApp (CA-07c.7) e registra a data do contato.
+      * *Acesso de parceiro externo para enviar comprovação, com aprovação da execução*, pedido pelo Núcleo Pedagógico e pela área administrativo-financeira: exige perfil externo e vínculo com o projeto que não existem.
+      * *Banco de prestadores e fornecedores e acompanhamento da captação*, pedidos pela área administrativo-financeira e pelo Núcleo Pedagógico: fora do ciclo coberto pelo produto (seção 2.6).
+      * *Perguntas próprias e imagem de capa no formulário de inscrição*, pedidas pelo Núcleo Pedagógico: dependem da especificação dos campos personalizados (item 15).
+      * *Agenda em calendário, metas geradas a partir do PDF do plano de trabalho, consulta à trilha pela direção e o encontro da atividade como registro próprio*: sem requisito nesta versão; a trilha continua gravada (RNF02) e os encontros seguem no item 4.
 
 ---
 
@@ -504,7 +543,7 @@ Regras que condicionam o comportamento descrito nos requisitos funcionais. Cada 
 | ID | Regra | Origem | Requisitos relacionados |
 | :---: | :--- | :--- | :---: |
 | <a id="rn-01"></a>**RN-01** | Requisito do instrumento e meta do plano de trabalho são registros distintos, relacionados entre si: uma meta pode atender a mais de um requisito e um requisito pode exigir mais de uma meta. | Seção 2.3 (CP1); Lei 13.019/2014, art. 22 | RF04, RF07 |
-| <a id="rn-02"></a>**RN-02** | Meta sem indicador, forma de verificação, prazo ou, na meta quantitativa, parâmetro planejado numérico com unidade permanece como rascunho e não entra na apuração nem no relatório. | Lei 13.019/2014, art. 22, II e III | RF04, RF28 |
+| <a id="rn-02"></a>**RN-02** | Meta sem indicador, meios de aferição, prazo ou, na meta quantitativa, parâmetro planejado numérico com unidade permanece como rascunho e não entra na apuração nem no relatório. | Lei 13.019/2014, art. 22, II e III | RF04, RF28 |
 | <a id="rn-03"></a>**RN-03** | O alerta de vencimento de meta é emitido automaticamente 30 dias antes do prazo, e o usuário autorizado pode registrar na própria meta avisos adicionais; os alertas são enviados por e-mail. | Validação com o Instituto em 28/09/2026 | RF08 |
 | <a id="rn-04"></a>**RN-04** | As comprovações exigidas de uma atividade são configuradas por instrumento e modalidade, e a atividade guarda a versão vigente no momento do cadastro. Configuração inicial 🔧: chamada nominal com assiduidade para oficinas formativas contínuas; contagem agregada e anônima, sem CPF, para ações de acolhimento e eventos de rua. | Seção 3.3.6; Seção 2.6 | RF09, RF10, RF33 |
 | <a id="rn-05"></a>**RN-05** | A inscrição não é condicionada a consentimento para os dados exigidos pela execução da parceria e pela prestação de contas; o consentimento é registrado apenas para contato e uso de imagem. | LGPD, art. 7º, I e II; Seção 2.6 | RF11, RF13, RF23 a RF25 |
@@ -512,7 +551,7 @@ Regras que condicionam o comportamento descrito nos requisitos funcionais. Cada 
 | <a id="rn-07"></a>**RN-07** | Ao término da finalidade ou a pedido do titular, registro sob guarda legal é preservado com acesso restrito até o fim do prazo de guarda; dado que compõe total já reportado a financiador permanece só como agregado; os demais dados pessoais são eliminados. | LGPD, art. 16, I; Lei 13.019/2014, art. 68 | RF27, RNF07 |
 | <a id="rn-08"></a>**RN-08** | O progresso de uma meta é apurado exclusivamente pela regra de apuração e pelas fontes definidas na própria meta, e o sistema exibe os registros que compõem o valor apurado. | Seção 2.3 (CP6) | RF28, RF29 |
 | <a id="rn-09"></a>**RN-09** | Repactuação por termo aditivo ou apostila, ou mudança do período de execução por ofício, gera nova versão do plano de trabalho, preservando a pactuação original e seus resultados. | Lei 13.019/2014, art. 55 e 57; validação com o Instituto em 28/09 e 08/10/2026 | RF31, RF44 |
-| <a id="rn-10"></a>**RN-10** | Arquivo anexado é rascunho até ser vinculado a uma atividade e a pelo menos uma meta; rascunho não compõe o índice de comprovações. | Seção 2.3 (relatório com índice de evidências por meta) | RF32, RF33 |
+| <a id="rn-10"></a>**RN-10** | Arquivo anexado é rascunho até ser vinculado a pelo menos uma meta; o vínculo com a atividade é opcional; rascunho não compõe o índice de comprovações. | Seção 2.3 (relatório com índice de evidências por meta) | RF32, RF33 |
 | <a id="rn-11"></a>**RN-11** | O encerramento de uma atividade e a geração do relatório final exigem que não haja rascunho pendente de vinculação ou descarte. Comprovação que não pode mais ser produzida não impede o encerramento do projeto: a meta sem comprovação continua visível como pendente, e só a coordenação da equipe de execução encerra o projeto. | Seção 2.3; Lei 13.019/2014, arts. 63 a 66; validação com o Instituto em 28/09/2026 | RF33, RF35, RF36 |
 | <a id="rn-12"></a>**RN-12** | Imagem de prova de execução e material de divulgação são registros distintos: a prova fica restrita aos perfis de coordenação e prestação de contas, não é publicada automaticamente e só é reutilizada para divulgação com autorização registrada. | Seção 3.3.4; LGPD, art. 7º, I, e art. 14 | RF25, RF34 |
 | <a id="rn-13"></a>**RN-13** | Alteração de registro já concluído (meta ou plano de trabalho, presença de atividade realizada, evidência vinculada ou relatório finalizado) exige justificativa registrada, visível às demais áreas, e não depende de aprovação. | Validação com o Instituto em 28/09/2026 | RF06, RF19, RF31, RF33, RF39 |
