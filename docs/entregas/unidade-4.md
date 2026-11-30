@@ -3,6 +3,7 @@
 | Data | Versão | Descrição | Autor(es) |
 | :--- | :--- | :--- | :--- |
 | 25/11/2026 | 1.0 | Registro da entrega final da Unidade 4: os dezenove itens pedidos pelo docente com o lugar de cada um no site, o roteiro da apresentação pelas histórias do MVP e os espaços do vídeo e do feedback final do Instituto | Maria Eduarda Marques |
+| 29/11/2026 | 1.1 | Roteiro estruturado da apresentação pelas dezessete histórias do MVP e ligação às lições aprendidas da Unidade 4 | Rodrigo Henrique |
 
 ---
 
@@ -18,6 +19,43 @@ Esta página registra a entrega final da disciplina, em 01/12/2026, no fechament
     Vídeo de apresentação das entregas, incorporado nesta seção, com o link direto e a duração.
 
 A apresentação segue as histórias do MVP, uma a uma: a história e o seu ator, os critérios de aceitação, a tela que os atende no sistema e a conferência da [Definition of Done](../requisitos/9-dor-dod.md#92-definition-of-done-dod). O recorte do MVP está na [seção 10.2.6](../requisitos/10-backlog.md#1026-mvp-e-incrementos), e a ficha de cada história, com os critérios, na [seção 10.1](../requisitos/10-backlog.md#101-backlog-geral).
+
+??? note "Roteiro estruturado da apresentação pelas histórias do MVP"
+    **1. Abertura e condução do processo (ESW e ER):** contextualização rápida do ciclo completo de gestão de projetos financiados do Instituto, evidências do processo ScrumXP e da trilha de decisões de Engenharia de Requisitos de `08/09` a `12/11/2026` ([seção 4](../visao/4-estrategia-esw.md), [seção 5](../visao/5-engenharia-requisitos.md) e [seção 8.6](../requisitos/8-requisitos.md#86-pontos-em-aberto-e-auditoria-de-lacunas)).
+
+    **2. Ciclo 1 — Instrumento, metas, prazos e versão do plano:**
+
+    | História e ator | Critérios demonstrados | Fluxo correspondente em homologação | Situação na DoD |
+    | :--- | :--- | :--- | :--- |
+    | [**HU-01a**](../requisitos/10-backlog.md#hu-01a) · Diretora de Projetos | `CA-01a.1` a `CA-01a.4` | Cadastro de instrumento, anexo formal em PDF ou DOCX e cadastro de projeto | Código/CI e homologação concluídos; pontos `🔧` e modelo `S1` aguardam confirmação |
+    | [**HU-01b**](../requisitos/10-backlog.md#hu-01b) · Diretora de Projetos | `CA-01b.1` a `CA-01b.5` | Cadastro de requisitos do instrumento, metas com parâmetros, rascunho e recusas | Código/CI e homologação concluídos; `CA-01b.3` (`🔧`) e ajuste por equipe (`S3`–`S5`) em validação |
+    | [**HU-02a**](../requisitos/10-backlog.md#hu-02a) · Responsável de área | `CA-02a.1` a `CA-02a.4` | Atribuição de responsável, setor e prazo; lista/quadro e reabertura justificada | Código/CI e homologação concluídos; adequação por setor executor (`S3`–`S4`) em andamento |
+    | [**HU-02b**](../requisitos/10-backlog.md#hu-02b) · Responsável de área | `CA-02b.1` a `CA-02b.5` | Painel de vencimentos, linha do tempo do projeto e avisos por e-mail | Código/CI e homologação concluídos; pendentes carga `RNF11`, item `🔧` e revalidação |
+    | [**HU-14**](../requisitos/10-backlog.md#hu-14) · Diretora de Projetos | `CA-14.1` a `CA-14.6` | Versionamento por termo aditivo/ofício e comparativo original vs. reprogramado | Código/CI e homologação concluídos; pontos `🔧` e piloto com aditivo em validação |
+
+    **3. Ciclo 2 — Modalidades, atividades, inscrição, direitos do titular e contas:**
+
+    | História e ator | Critérios demonstrados | Fluxo correspondente em homologação | Situação na DoD |
+    | :--- | :--- | :--- | :--- |
+    | [**HU-03a**](../requisitos/10-backlog.md#hu-03a) · Coordenador pedagógico | `CA-03a.1` a `CA-03a.4` | Cadastro de modalidades próprias e atividades vinculadas às metas do projeto | Código/CI e homologação concluídos; regressão pós-reabertura e organização `S9` em acompanhamento |
+    | [**HU-07b**](../requisitos/10-backlog.md#hu-07b) · Coordenador pedagógico | `CA-07b.1` a `CA-07b.4` | Configuração do formulário sem dado sensível, campo de duplicidade, link e QR Code | Conferida em homologação (`09/11`); pendente confirmar política de espera (`S10`/`S11`) |
+    | [**HU-07d**](../requisitos/10-backlog.md#hu-07d) · Coordenador pedagógico | `CA-07d.1` a `CA-07d.7` | Apresentação da atividade, prazo com fuso de Brasília, WhatsApp e reabertura | Código/CI e homologação concluídos; parâmetros `🔧` e acesso móvel em validação |
+    | [**HU-07a**](../requisitos/10-backlog.md#hu-07a) · Pessoa interessada | `CA-07a.1` a `CA-07a.8` | Inscrição pública via celular sem senha, responsável de menor, consentimentos e revogação | Conferida em homologação (`09/11`); imagem confirmada (`S14`), aguardando validação móvel (`S20`) |
+    | [**HU-07c**](../requisitos/10-backlog.md#hu-07c) · Pessoa interessada | `CA-07c.1` a `CA-07c.6` | Vaga confirmada, posição em lista de espera, cancelamento e reinscrição | Conferida em homologação (`09/11`); aguardando confirmação de `🔧` e fila explícita (`S10`) |
+    | [**HU-08**](../requisitos/10-backlog.md#hu-08) · Coordenador ou educador | `CA-08.1` a `CA-08.5` | Inscrição presencial assistida, alerta mascarado e reaproveitamento cadastral | Conferida em homologação (`09/11`); pendente confirmar campo `🔧` e aviso presencial |
+    | [**HU-15a**](../requisitos/10-backlog.md#hu-15a) · Núcleo pedagógico | `CA-15a.1`, `CA-15a.2` | Busca de participante e correção de dados com motivo obrigatório em auditoria | Código/CI e homologação concluídos; validação do fluxo LGPD com o Instituto em aberto |
+    | [**HU-15b**](../requisitos/10-backlog.md#hu-15b) · Núcleo pedagógico | `CA-15b.1` a `CA-15b.4` | Prévia de impacto, exclusão/anonimização seletiva e guarda de totais legais | Código/CI e homologação concluídos exceto prazo `RNF06` (`🔧`); em validação |
+    | [**HU-16**](../requisitos/10-backlog.md#hu-16) · Administrador do sistema | `CA-16.1` a `CA-16.6` | Criação de contas, perfis, troca obrigatória de senha inicial e bloqueio da última conta ativa | Código/CI e homologação concluídos; transferência técnica e papéis (`S18`/`S19`) em definição |
+
+    **4. Ciclo 3 — Relatório, PDF, planilha aberta, RNFs e encerramento:**
+
+    | História e ator | Critérios demonstrados | Fluxo correspondente em homologação | Situação na DoD |
+    | :--- | :--- | :--- | :--- |
+    | [**HU-05a**](../requisitos/10-backlog.md#hu-05a) · Diretora de Projetos | `CA-05a.1`–`.3`, `.5`–`.7` | Registro de resultado (`RF43`), trava sem resultado/justificativa e retificação com trilha | Núcleo do MVP concluído e verificado (`RNF08`); índice/trava de evidências no Inc. 2; **aguarda Administrativo-Financeiro** |
+    | [**HU-05b**](../requisitos/10-backlog.md#hu-05b) · Diretora de Projetos | `CA-05b.1` (1ª versão), `CA-05b.2` | Emissão do PDF diagramado após finalização com metas e justificativas | 1ª versão medida (`RNF13`, `2,13 s`); miniaturas ficam no Inc. 2; **aguarda Administrativo-Financeiro** |
+    | [**HU-13**](../requisitos/10-backlog.md#hu-13) · Diretora de Projetos | `CA-13.1` (ativ./metas), `.2`–`.6` | Exportação XLSX e CSV (analítica/consolidada) com legenda, corte e sigilo por perfil | Fatia do MVP concluída em homologação; presenças entram no Inc. 3; **aguarda Administrativo-Financeiro** |
+
+    Ao final, síntese dos requisitos não funcionais transversais, ferramentas utilizadas e lições aprendidas da Unidade 4.
 
 ---
 
@@ -56,5 +94,4 @@ A apresentação segue as histórias do MVP, uma a uma: a história e o seu ator
 
 ## 5. Lições aprendidas
 
-!!! warning "A incluir antes da entrega"
-    Lições aprendidas da Unidade 4 (seção 11): contribuições, dificuldades, pontos fortes, pontos de melhoria, tensões e o fechamento dos débitos da Unidade 3, a partir da Retrospectiva da Sprint 6.
+Registradas em [11. Lições aprendidas — Unidade 4](../licoes-aprendidas/unidade-4.md): contribuições para o aprendizado, dificuldades relatadas, pontos fortes da unidade, pontos de melhoria, tensões e contradições e o fechamento dos débitos da Unidade 3 (sujeito a eventual complemento após a Retrospectiva final da Sprint 6).
