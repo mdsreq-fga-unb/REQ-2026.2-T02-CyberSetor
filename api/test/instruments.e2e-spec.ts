@@ -26,6 +26,13 @@ interface InstrumentBody {
   valorGlobal: string;
   vigenciaFim: string;
   orgaoConcedente: string;
+  nome: string | null;
+  codigo: string | null;
+  numeroInstrumento: string | null;
+  situacao: string;
+  situacaoObservacao: string | null;
+  situacaoPrevisao: string | null;
+  situacaoDesde: string;
 }
 
 interface SavedBody {
@@ -115,12 +122,16 @@ describe('Instrumentos de parceria (e2e)', () => {
 
   it.each([
     ['campo obrigatorio ausente', { ...VALID, orgaoConcedente: '   ' }],
-    ['tipo fora da lista', { ...VALID, tipo: 'CONVENIO' }],
+    ['tipo fora da lista', { ...VALID, tipo: 'CONTRATO' }],
     ['valor com tres casas', { ...VALID, valorGlobal: '10.123' }],
     ['valor zero', { ...VALID, valorGlobal: '0' }],
     ['data inexistente', { ...VALID, vigenciaFim: '2027-02-30' }],
     ['vigencia invertida', { ...VALID, vigenciaFim: '2026-03-31' }],
     ['campo desconhecido', { ...VALID, ativo: false }],
+    ['situacao na criacao', { ...VALID, situacao: 'TRAVADO' }],
+    ['nome longo', { ...VALID, nome: 'x'.repeat(201) }],
+    ['codigo longo', { ...VALID, codigo: 'x'.repeat(41) }],
+    ['numero do instrumento longo', { ...VALID, numeroInstrumento: 'x'.repeat(61) }],
   ])('recusa %s com 400', async (_caso, body) => {
     await as(Perfil.PRESIDENCIA_GESTAO).post('/v1/instruments', body).expect(400);
     expect(await prisma.instrumento.count()).toBe(0);
@@ -263,5 +274,300 @@ describe('Instrumentos de parceria (e2e)', () => {
     await as(Perfil.PRESIDENCIA_GESTAO)
       .get('/v1/instruments/00000000-0000-4000-8000-000000000000')
       .expect(404);
+  });
+
+  it('cadastra com nome, codigo e numero do instrumento, e comeca em execucao', async () => {
+    const { instrumento } = await created({
+      ...VALID,
+      tipo: 'TERMO_FOMENTO',
+      nome: '  Escola Carnavalesca  ',
+      codigo: 'INS 061',
+      numeroInstrumento: '123/2026',
+    });
+
+    expect(instrumento).toMatchObject({
+      tipo: 'TERMO_FOMENTO',
+      nome: 'Escola Carnavalesca',
+      codigo: 'INS 061',
+      numeroInstrumento: '123/2026',
+      situacao: 'EM_EXECUCAO',
+      situacaoObservacao: null,
+      situacaoPrevisao: null,
+    });
+    expect(Number.isNaN(Date.parse(instrumento.situacaoDesde))).toBe(false);
+    const trilha = await prisma.trilhaAuditoria.findFirstOrThrow({
+      where: { entidadeId: instrumento.id, acao: 'INSTRUMENT_CREATED' },
+    });
+    expect(trilha.depois).toMatchObject({
+      nome: 'Escola Carnavalesca',
+      codigo: 'INS 061',
+      numeroInstrumento: '123/2026',
+    });
+
+    const lido = await as(Perfil.NUCLEO_PEDAGOGICO)
+      .get(`/v1/instruments/${instrumento.id}`)
+      .expect(200);
+    expect(lido.body).toEqual(instrumento);
+  });
+
+  it('aceita os tipos termo de fomento, termo de colaboracao e convenio', async () => {
+    for (const tipo of ['TERMO_FOMENTO', 'TERMO_COLABORACAO', 'CONVENIO']) {
+      const { instrumento } = await created({ ...VALID, tipo });
+      expect(instrumento).toMatchObject({ tipo });
+    }
+  });
+
+  it('sem nome, codigo e numero do instrumento, devolve nulos', async () => {
+    const { instrumento } = await created();
+
+    expect(instrumento).toMatchObject({ nome: null, codigo: null, numeroInstrumento: null });
+  });
+
+  it('recusa codigo repetido sem diferenciar maiusculas com 409, na criacao e na edicao', async () => {
+    await created({ ...VALID, codigo: 'INS 061' });
+
+    const repetido = await as(Perfil.PRESIDENCIA_GESTAO)
+      .post('/v1/instruments', { ...VALID, codigo: 'ins 061' })
+      .expect(409);
+    expect((repetido.body as { code: string }).code).toBe('INSTRUMENT_CODE_TAKEN');
+    expect(await prisma.instrumento.count()).toBe(1);
+
+    const { instrumento } = await created({ ...VALID, codigo: 'INS 062' });
+    const edicao = await as(Perfil.PRESIDENCIA_GESTAO)
+      .patch(`/v1/instruments/${instrumento.id}`, { versao: 1, codigo: 'Ins 061' })
+      .expect(409);
+    expect((edicao.body as { code: string }).code).toBe('INSTRUMENT_CODE_TAKEN');
+    const row = await prisma.instrumento.findUniqueOrThrow({ where: { id: instrumento.id } });
+    expect(row).toMatchObject({ versao: 1, codigo: 'INS 062' });
+  });
+
+  it('instrumentos sem codigo nao conflitam entre si', async () => {
+    await created();
+    await created({ ...VALID, codigo: null });
+
+    expect(await prisma.instrumento.count()).toBe(2);
+  });
+
+  it('edita nome, codigo e numero do instrumento, limpa com nulo e registra so o que mudou', async () => {
+    const { instrumento } = await created({ ...VALID, nome: 'Escola Carnavalesca' });
+    const path = `/v1/instruments/${instrumento.id}`;
+
+    const res = await as(Perfil.PRESIDENCIA_GESTAO)
+      .patch(path, { versao: 1, codigo: 'INS 061', numeroInstrumento: '45/2026' })
+      .expect(200);
+    expect((res.body as SavedBody).instrumento).toMatchObject({
+      versao: 2,
+      nome: 'Escola Carnavalesca',
+      codigo: 'INS 061',
+      numeroInstrumento: '45/2026',
+    });
+    const primeira = await prisma.trilhaAuditoria.findFirstOrThrow({
+      where: { entidadeId: instrumento.id, acao: 'INSTRUMENT_UPDATED' },
+    });
+    expect(primeira.antes).toEqual({ codigo: null, numeroInstrumento: null });
+    expect(primeira.depois).toEqual({ codigo: 'INS 061', numeroInstrumento: '45/2026' });
+
+    const limpa = await as(Perfil.PRESIDENCIA_GESTAO)
+      .patch(path, { versao: 2, nome: null, codigo: 'INS 061' })
+      .expect(200);
+    expect((limpa.body as SavedBody).instrumento).toMatchObject({
+      versao: 3,
+      nome: null,
+      codigo: 'INS 061',
+    });
+    const trilha = await prisma.trilhaAuditoria.findMany({
+      where: { entidadeId: instrumento.id, acao: 'INSTRUMENT_UPDATED' },
+    });
+    expect(trilha.map((linha) => [linha.antes, linha.depois])).toEqual(
+      expect.arrayContaining([[{ nome: 'Escola Carnavalesca' }, { nome: null }]]) as unknown,
+    );
+    expect(trilha).toHaveLength(2);
+  });
+
+  describe('situacao do instrumento', () => {
+    const situation = (id: string) => `/v1/instruments/${id}/situation`;
+
+    it('muda a situacao com observacao e previsao, sobe a versao e grava antes e depois', async () => {
+      const { instrumento } = await created();
+
+      const res = await as(Perfil.PRESIDENCIA_GESTAO)
+        .patch(situation(instrumento.id), {
+          versao: 1,
+          situacao: 'AGUARDANDO_RECURSO',
+          observacao: '  Aguardando o repasse da primeira parcela  ',
+          previsao: '2026-12-15',
+        })
+        .expect(200);
+
+      const body = res.body as InstrumentBody;
+      expect(body).toMatchObject({
+        id: instrumento.id,
+        versao: 2,
+        situacao: 'AGUARDANDO_RECURSO',
+        situacaoObservacao: 'Aguardando o repasse da primeira parcela',
+        situacaoPrevisao: '2026-12-15',
+      });
+      expect(Date.parse(body.situacaoDesde)).toBeGreaterThanOrEqual(
+        Date.parse(instrumento.situacaoDesde),
+      );
+      const trilha = await prisma.trilhaAuditoria.findFirstOrThrow({
+        where: { entidadeId: instrumento.id, acao: 'INSTRUMENT_SITUATION_CHANGED' },
+      });
+      expect(trilha).toMatchObject({
+        entidade: 'instrumento',
+        usuarioId: ids[Perfil.PRESIDENCIA_GESTAO],
+      });
+      expect(trilha.antes).toEqual({
+        situacao: 'EM_EXECUCAO',
+        situacaoObservacao: null,
+        situacaoPrevisao: null,
+        situacaoDesde: instrumento.situacaoDesde,
+      });
+      expect(trilha.depois).toEqual({
+        situacao: 'AGUARDANDO_RECURSO',
+        situacaoObservacao: 'Aguardando o repasse da primeira parcela',
+        situacaoPrevisao: '2026-12-15',
+        situacaoDesde: body.situacaoDesde,
+      });
+    });
+
+    it('so a observacao mudou: mantem a data da situacao e registra so a observacao', async () => {
+      const { instrumento } = await created();
+      const path = situation(instrumento.id);
+      const travado = (
+        await as(Perfil.PRESIDENCIA_GESTAO)
+          .patch(path, { versao: 1, situacao: 'TRAVADO', observacao: 'Prestação pendente' })
+          .expect(200)
+      ).body as InstrumentBody;
+
+      const res = await as(Perfil.PRESIDENCIA_GESTAO)
+        .patch(path, { versao: 2, situacao: 'TRAVADO', observacao: 'Aguardando parecer' })
+        .expect(200);
+
+      expect(res.body).toMatchObject({
+        versao: 3,
+        situacao: 'TRAVADO',
+        situacaoObservacao: 'Aguardando parecer',
+        situacaoDesde: travado.situacaoDesde,
+      });
+      const trilha = await prisma.trilhaAuditoria.findMany({
+        where: { entidadeId: instrumento.id, acao: 'INSTRUMENT_SITUATION_CHANGED' },
+      });
+      expect(trilha).toHaveLength(2);
+      expect(trilha.map((linha) => [linha.antes, linha.depois])).toEqual(
+        expect.arrayContaining([
+          [
+            { situacaoObservacao: 'Prestação pendente' },
+            { situacaoObservacao: 'Aguardando parecer' },
+          ],
+        ]) as unknown,
+      );
+    });
+
+    it('nulo limpa a observacao e a previsao', async () => {
+      const { instrumento } = await created();
+      const path = situation(instrumento.id);
+      await as(Perfil.PRESIDENCIA_GESTAO)
+        .patch(path, {
+          versao: 1,
+          situacao: 'TRAVADO',
+          observacao: 'Prestação pendente',
+          previsao: '2026-12-15',
+        })
+        .expect(200);
+
+      const res = await as(Perfil.PRESIDENCIA_GESTAO)
+        .patch(path, { versao: 2, situacao: 'EM_EXECUCAO', observacao: null, previsao: null })
+        .expect(200);
+
+      expect(res.body).toMatchObject({
+        versao: 3,
+        situacao: 'EM_EXECUCAO',
+        situacaoObservacao: null,
+        situacaoPrevisao: null,
+      });
+    });
+
+    it('a mesma situacao sem mudanca nao sobe a versao nem grava trilha', async () => {
+      const { instrumento } = await created();
+
+      const res = await as(Perfil.PRESIDENCIA_GESTAO)
+        .patch(situation(instrumento.id), { versao: 1, situacao: 'EM_EXECUCAO' })
+        .expect(200);
+
+      expect((res.body as InstrumentBody).versao).toBe(1);
+      expect(
+        await prisma.trilhaAuditoria.count({ where: { acao: 'INSTRUMENT_SITUATION_CHANGED' } }),
+      ).toBe(0);
+    });
+
+    it('recusa versao antiga com 409, sem gravar', async () => {
+      const { instrumento } = await created();
+      await as(Perfil.PRESIDENCIA_GESTAO)
+        .patch(`/v1/instruments/${instrumento.id}`, { versao: 1, vigenciaFim: '2027-06-30' })
+        .expect(200);
+
+      const conflito = await as(Perfil.PRESIDENCIA_GESTAO)
+        .patch(situation(instrumento.id), { versao: 1, situacao: 'TRAVADO' })
+        .expect(409);
+
+      expect((conflito.body as { code: string }).code).toBe('VERSION_CONFLICT');
+      const row = await prisma.instrumento.findUniqueOrThrow({ where: { id: instrumento.id } });
+      expect(row).toMatchObject({ versao: 2, situacao: 'EM_EXECUCAO' });
+      expect(
+        await prisma.trilhaAuditoria.count({ where: { acao: 'INSTRUMENT_SITUATION_CHANGED' } }),
+      ).toBe(0);
+    });
+
+    it.each([
+      ['situacao fora da lista', { versao: 1, situacao: 'PARADO' }],
+      ['situacao ausente', { versao: 1 }],
+      ['versao ausente', { situacao: 'TRAVADO' }],
+      ['previsao em outro formato', { versao: 1, situacao: 'TRAVADO', previsao: '15/12/2026' }],
+      ['previsao inexistente', { versao: 1, situacao: 'TRAVADO', previsao: '2026-02-30' }],
+      ['observacao longa', { versao: 1, situacao: 'TRAVADO', observacao: 'x'.repeat(501) }],
+      ['campo desconhecido', { versao: 1, situacao: 'TRAVADO', nome: 'Outro' }],
+    ])('recusa %s com 400', async (_caso, body) => {
+      const { instrumento } = await created();
+
+      await as(Perfil.PRESIDENCIA_GESTAO).patch(situation(instrumento.id), body).expect(400);
+
+      const row = await prisma.instrumento.findUniqueOrThrow({ where: { id: instrumento.id } });
+      expect(row).toMatchObject({ versao: 1, situacao: 'EM_EXECUCAO' });
+    });
+
+    it('a administracao do sistema muda a situacao; os demais perfis recebem 403', async () => {
+      const { instrumento } = await created();
+
+      const res = await as(Perfil.ADMINISTRACAO_SISTEMA)
+        .patch(situation(instrumento.id), { versao: 1, situacao: 'TRAVADO' })
+        .expect(200);
+      expect(res.body).toMatchObject({ versao: 2, situacao: 'TRAVADO' });
+      const trilha = await prisma.trilhaAuditoria.findFirstOrThrow({
+        where: { entidadeId: instrumento.id, acao: 'INSTRUMENT_SITUATION_CHANGED' },
+      });
+      expect(trilha.usuarioId).toBe(ids[Perfil.ADMINISTRACAO_SISTEMA]);
+
+      for (const perfil of [
+        Perfil.NUCLEO_PEDAGOGICO,
+        Perfil.ADMINISTRATIVO_FINANCEIRO,
+        Perfil.CONCEDENTE_AUDITORIA,
+      ]) {
+        await as(perfil)
+          .patch(situation(instrumento.id), { versao: 2, situacao: 'EM_EXECUCAO' })
+          .expect(403);
+      }
+      const row = await prisma.instrumento.findUniqueOrThrow({ where: { id: instrumento.id } });
+      expect(row).toMatchObject({ versao: 2, situacao: 'TRAVADO' });
+    });
+
+    it('instrumento inexistente devolve 404', async () => {
+      await as(Perfil.PRESIDENCIA_GESTAO)
+        .patch(situation('00000000-0000-4000-8000-000000000000'), {
+          versao: 1,
+          situacao: 'TRAVADO',
+        })
+        .expect(404);
+    });
   });
 });

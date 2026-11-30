@@ -38,6 +38,7 @@ import {
   InstrumentDocumentsService,
 } from './instrument-documents.service.js';
 import {
+  ChangeInstrumentSituationDto,
   CreateInstrumentDto,
   InstrumentDocumentResponse,
   InstrumentResponse,
@@ -84,6 +85,7 @@ export class InstrumentsController {
   @Post()
   @Profiles(Perfil.PRESIDENCIA_GESTAO)
   @ApiCreatedResponse({ type: SavedInstrumentResponse })
+  @ApiConflictResponse({ description: 'INSTRUMENT_CODE_TAKEN' })
   create(
     @Body() body: CreateInstrumentDto,
     @CurrentUser() user: ValidSession,
@@ -95,7 +97,9 @@ export class InstrumentsController {
   @Patch(':id')
   @Profiles(Perfil.PRESIDENCIA_GESTAO)
   @ApiOkResponse({ type: SavedInstrumentResponse })
-  @ApiConflictResponse({ description: 'Versão desatualizada: outra pessoa alterou o instrumento' })
+  @ApiConflictResponse({
+    description: 'VERSION_CONFLICT (versão desatualizada) ou INSTRUMENT_CODE_TAKEN',
+  })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateInstrumentDto,
@@ -103,6 +107,19 @@ export class InstrumentsController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<SavedInstrumentResponse> {
     return this.instruments.update(id, body, actorOf(user, res));
+  }
+
+  @Patch(':id/situation')
+  @Profiles(Perfil.PRESIDENCIA_GESTAO, Perfil.ADMINISTRACAO_SISTEMA)
+  @ApiOkResponse({ type: InstrumentResponse })
+  @ApiConflictResponse({ description: 'Versão desatualizada: outra pessoa alterou o instrumento' })
+  changeSituation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ChangeInstrumentSituationDto,
+    @CurrentUser() user: ValidSession,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<InstrumentResponse> {
+    return this.instruments.changeSituation(id, body, actorOf(user, res));
   }
 
   @Put(':id/document')
