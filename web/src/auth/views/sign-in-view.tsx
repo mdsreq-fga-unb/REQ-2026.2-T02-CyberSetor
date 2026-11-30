@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { EyeIcon, EyeOffIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -20,7 +21,11 @@ const schema = z.object({
     .min(1, 'Informe o e-mail.')
     .max(254, 'O e-mail tem no máximo 254 caracteres.')
     .pipe(z.email('Informe um e-mail válido.')),
-  senha: z.string().min(1, 'Informe a senha.').max(64, 'A senha tem no máximo 64 caracteres.'),
+  senha: z
+    .string()
+    .trim()
+    .min(1, 'Informe a senha.')
+    .max(64, 'A senha tem no máximo 64 caracteres.'),
 });
 
 type SignInValues = z.infer<typeof schema>;
@@ -36,6 +41,7 @@ export function SignInView() {
   const router = useRouter();
   const [failure, setFailure] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const form = useForm<SignInValues>({
     resolver: zodResolver(schema),
     defaultValues: { email: '', senha: '' },
@@ -97,14 +103,34 @@ export function SignInView() {
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="senha">Senha</FieldLabel>
-                  <Input
-                    {...field}
-                    id="senha"
-                    type="password"
-                    autoComplete="current-password"
-                    aria-invalid={fieldState.invalid}
-                    aria-describedby={fieldState.invalid ? 'senha-error' : undefined}
-                  />
+                  <div className="flex gap-2">
+                    <Input
+                      {...field}
+                      id="senha"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={fieldState.invalid ? 'senha-error' : undefined}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="shrink-0"
+                      aria-label="Mostrar senha"
+                      aria-pressed={showPassword}
+                      aria-controls="senha"
+                      onClick={() => setShowPassword((shown) => !shown)}
+                    >
+                      {showPassword ? (
+                        <EyeOffIcon aria-hidden="true" />
+                      ) : (
+                        <EyeIcon aria-hidden="true" />
+                      )}
+                    </Button>
+                  </div>
                   {fieldState.invalid && (
                     <FieldError id="senha-error" errors={[fieldState.error]} />
                   )}
