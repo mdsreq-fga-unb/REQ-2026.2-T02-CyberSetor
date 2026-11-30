@@ -21,6 +21,13 @@ const INSTRUMENT: Instrument = {
   vigenciaFim: '2026-12-31',
   ativo: true,
   documentoFormalEm: null,
+  nome: null,
+  codigo: null,
+  numeroInstrumento: null,
+  situacao: 'EM_EXECUCAO',
+  situacaoObservacao: null,
+  situacaoPrevisao: null,
+  situacaoDesde: '2026-11-10T15:00:00.000Z',
 };
 
 const PROJECT: Project = {
@@ -103,6 +110,7 @@ function person(
     responsavelTelefone: null,
     cancelamento: null,
     cadastroExistente: null,
+    contatoEm: null,
   };
 }
 
@@ -467,6 +475,139 @@ describe('ProjectActivitiesSection', () => {
     );
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Ver inscritos' }));
   }
+
+  it('o telefone do inscrito abre o WhatsApp com a mensagem de confirmacao pronta', async () => {
+    const ana = person('Ana Souza', 'CONFIRMADA', null);
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET /projects/${PROJECT.id}/activities`]: () => ({
+        status: 200,
+        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 0 } }],
+      }),
+      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => lista([ana], []),
+    });
+    renderSection();
+
+    await openRegistrations();
+    const links = await screen.findAllByRole('link', {
+      name: /\(61\) 99999-8888: confirmar a participação de Ana Souza pelo WhatsApp/,
+    });
+    const mensagem =
+      'Olá, Ana Souza! Aqui é do Instituto No Setor. Você se inscreveu em Oficina de Teatro — Turma A, dia 10/05/2026. Você confirma a participação?';
+    for (const link of links) {
+      expect(link).toHaveAttribute(
+        'href',
+        `https://wa.me/5561999998888?text=${encodeURIComponent(mensagem)}`,
+      );
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    }
+  });
+
+  const listaEquipe = (confirmadas: RegisteredPerson[], aguardando: RegisteredPerson[]) => ({
+    status: 200,
+    body: { ...lista(confirmadas, aguardando).body, confirmacaoPelaEquipe: true },
+  });
+
+  it('com a vaga confirmada pela equipe, mostra quem aguarda e confirma a vaga', async () => {
+    const ana = person('Ana Souza', 'CONFIRMADA', null);
+    const bruno = person('Bruno Lima', 'LISTA_ESPERA', 1);
+    const brunoConfirmado = { ...bruno, situacao: 'CONFIRMADA' as const, posicaoEspera: null };
+    const calls = await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET /projects/${PROJECT.id}/activities`]: () => ({
+        status: 200,
+        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 1 } }],
+      }),
+      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => listaEquipe([ana], [bruno]),
+      [`GET /activities/${ACTIVITY_1.id}/registration`]: () => ({
+        status: 200,
+        body: { promocaoAutomatica: false, listaEspera: true, confirmacaoPelaEquipe: true },
+      }),
+      [`POST /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(bruno.id)}/confirmation`]:
+        () => listaEquipe([ana, brunoConfirmado], []),
+    });
+    renderSection();
+
+    await openRegistrations();
+    expect(await screen.findByText('Confirmadas 1 de 2 · Aguardando 1')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Imprimir folha de presença/ })).toHaveAttribute(
+      'href',
+      `/folha-de-presenca/${ACTIVITY_1.projetoId}/${ACTIVITY_1.id}`,
+    );
+    const aguardando = screen.getByRole('region', { name: 'Aguardando confirmação (1)' });
+    expect(within(aguardando).queryByText(/1º ·/)).not.toBeInTheDocument();
+    fireEvent.click(within(aguardando).getByRole('button', { name: 'Ações de Bruno Lima' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Confirmar vaga' }));
+
+    expect(
+      await screen.findByRole('region', { name: 'Vagas confirmadas (2)' }),
+    ).toBeInTheDocument();
+    expect(calls.some((c) => c.key.startsWith('POST') && c.key.endsWith('/confirmation'))).toBe(
+      true,
+    );
+  });
+
+  it('desfaz a confirmacao depois de confirmar no dialogo', async () => {
+    const ana = person('Ana Souza', 'CONFIRMADA', null);
+    const anaAguardando = { ...ana, situacao: 'LISTA_ESPERA' as const, posicaoEspera: 1 };
+    const calls = await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET /projects/${PROJECT.id}/activities`]: () => ({
+        status: 200,
+        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 0 } }],
+      }),
+      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => listaEquipe([ana], []),
+      [`DELETE /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(ana.id)}/confirmation`]:
+        () => listaEquipe([], [anaAguardando]),
+    });
+    renderSection();
+
+    await openRegistrations();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Souza' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Desfazer confirmação' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(calls.some((c) => c.key.startsWith('DELETE'))).toBe(false);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Desfazer confirmação' }));
+
+    expect(
+      await screen.findByRole('region', { name: 'Aguardando confirmação (1)' }),
+    ).toBeInTheDocument();
+  });
+
+  it('clicar no telefone marca o contato feito, e o menu limpa o contato', async () => {
+    const ana = person('Ana Souza', 'LISTA_ESPERA', 1);
+    const anaContatada = { ...ana, contatoEm: '2026-11-28T14:00:00.000Z' };
+    let contatada = false;
+    const calls = await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET /projects/${PROJECT.id}/activities`]: () => ({
+        status: 200,
+        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 0, emEspera: 1 } }],
+      }),
+      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () =>
+        listaEquipe([], [contatada ? anaContatada : ana]),
+      [`PUT /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(ana.id)}/contact`]:
+        () => {
+          contatada = true;
+          return listaEquipe([], [anaContatada]);
+        },
+      [`DELETE /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(ana.id)}/contact`]:
+        () => {
+          contatada = false;
+          return listaEquipe([], [ana]);
+        },
+    });
+    renderSection();
+
+    await openRegistrations();
+    const [link] = await screen.findAllByRole('link', { name: /Ana Souza pelo WhatsApp/ });
+    fireEvent.click(link);
+    expect(await screen.findByText('Contato em 28/11')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ações de Ana Souza' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Limpar contato' }));
+    await waitFor(() => expect(screen.queryByText('Contato em 28/11')).not.toBeInTheDocument());
+    expect(
+      calls.map((c) => c.key.split(' ')[0]).filter((_, i) => calls[i].key.endsWith('/contact')),
+    ).toEqual(['PUT', 'DELETE']);
+  });
 
   it('cancela a inscricao com o canal e a data do pedido e mostra a cancelada a parte', async () => {
     const ana = person('Ana Souza', 'CONFIRMADA', null);

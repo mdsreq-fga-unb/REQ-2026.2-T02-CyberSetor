@@ -29,10 +29,12 @@ function person(index: number, nome: string, espera: number | null): RegisteredP
     responsavelTelefone: espera === 2 ? '61988887777' : null,
     cancelamento: null,
     cadastroExistente: null,
+    contatoEm: null,
   };
 }
 
 const LIST: RegistrationList = {
+  confirmacaoPelaEquipe: false,
   vagas: 3,
   confirmadas: 2,
   emEspera: 2,

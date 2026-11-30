@@ -20,6 +20,8 @@ export interface Registration {
   camposMinimos: CampoMinimo[];
   camposAdicionais: CampoInscricao[];
   campoDuplicidade: CampoDuplicidade;
+  /** Toda inscrição aguarda a confirmação da vaga pelo Núcleo. */
+  confirmacaoPelaEquipe: boolean;
   /** Com as vagas preenchidas, novas inscrições entram na lista de espera. */
   listaEspera: boolean;
   /** Com mais vagas, a espera é confirmada pela ordem de chegada. */
@@ -41,6 +43,7 @@ export interface OpenRegistrationInput {
   vagas: number;
   camposAdicionais: CampoInscricao[];
   campoDuplicidade: CampoDuplicidade;
+  confirmacaoPelaEquipe?: boolean;
   listaEspera?: boolean;
   promocaoAutomatica?: boolean;
   termoCompromisso?: string;
@@ -56,6 +59,7 @@ export interface UpdateRegistrationInput {
   vagas?: number;
   camposAdicionais?: CampoInscricao[];
   campoDuplicidade?: CampoDuplicidade;
+  confirmacaoPelaEquipe?: boolean;
   listaEspera?: boolean;
   promocaoAutomatica?: boolean;
   termoCompromisso?: string | null;
@@ -90,6 +94,8 @@ export interface RegisteredPerson {
    * antigo com o mesmo CPF ou e-mail. Só o indicador; os dados do outro cadastro não vêm (RNF05).
    */
   cadastroExistente: CadastroExistente | null;
+  /** Último contato feito pelo Núcleo (data e hora). */
+  contatoEm: string | null;
 }
 
 export type CadastroExistente = 'REAPROVEITADO' | 'EMAIL' | 'CPF';
@@ -100,6 +106,7 @@ export interface CancelRegistrationInput {
 }
 
 export interface RegistrationList {
+  confirmacaoPelaEquipe: boolean;
   vagas: number;
   confirmadas: number;
   emEspera: number;
