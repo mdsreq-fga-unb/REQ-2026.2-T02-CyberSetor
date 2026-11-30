@@ -12,6 +12,15 @@ enum TipoInstrumento {
   EDITAL
   EMENDA
   PARCERIA
+  TERMO_FOMENTO
+  TERMO_COLABORACAO
+  CONVENIO
+}
+
+enum SituacaoInstrumento {
+  AGUARDANDO_RECURSO
+  EM_EXECUCAO
+  TRAVADO
 }
 
 enum OrigemMeta {
@@ -62,18 +71,25 @@ enum AutorTipo {
 }
 
 model Instrumento {
-  id              String          @id @default(uuid()) @db.Uuid
-  versao          Int             @default(1)
-  tipo            TipoInstrumento
-  orgaoConcedente String          @map("orgao_concedente")
-  numeroProcesso  String          @map("numero_processo")
-  valorGlobal     Decimal         @map("valor_global") @db.Decimal(14, 2)
-  dataCelebracao  DateTime        @map("data_celebracao") @db.Date
-  vigenciaInicio  DateTime        @map("vigencia_inicio") @db.Date
-  vigenciaFim     DateTime        @map("vigencia_fim") @db.Date
-  ativo           Boolean         @default(true)
-  criadoEm        DateTime        @default(now()) @map("criado_em") @db.Timestamptz(3)
-  atualizadoEm    DateTime        @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  id                 String              @id @default(uuid()) @db.Uuid
+  versao             Int                 @default(1)
+  tipo               TipoInstrumento
+  nome               String?
+  codigo             String?             @unique
+  numeroInstrumento  String?             @map("numero_instrumento")
+  orgaoConcedente    String              @map("orgao_concedente")
+  numeroProcesso     String              @map("numero_processo")
+  valorGlobal        Decimal             @map("valor_global") @db.Decimal(14, 2)
+  dataCelebracao     DateTime            @map("data_celebracao") @db.Date
+  vigenciaInicio     DateTime            @map("vigencia_inicio") @db.Date
+  vigenciaFim        DateTime            @map("vigencia_fim") @db.Date
+  situacao           SituacaoInstrumento @default(EM_EXECUCAO)
+  situacaoObservacao String?             @map("situacao_observacao")
+  situacaoPrevisao   DateTime?           @map("situacao_previsao") @db.Date
+  situacaoDesde      DateTime            @default(now()) @map("situacao_desde") @db.Timestamptz(3)
+  ativo              Boolean             @default(true)
+  criadoEm           DateTime            @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm       DateTime            @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
   projetos   Projeto[]
   requisitos RequisitoInstrumento[]
@@ -135,13 +151,14 @@ model Projeto {
   criadoEm      DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm  DateTime @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
-  instrumento  Instrumento   @relation(fields: [instrumentoId], references: [id], onDelete: Restrict)
-  coordenador  Usuario       @relation(fields: [coordenadorId], references: [id], onDelete: Restrict)
+  instrumento  Instrumento      @relation(fields: [instrumentoId], references: [id], onDelete: Restrict)
+  coordenador  Usuario          @relation(fields: [coordenadorId], references: [id], onDelete: Restrict)
   avisosEmail  AvisoEmail[]
   metas        Meta[]
   atividades   Atividade[]
   relatorios   Relatorio[]
   planoVersoes PlanoVersao[]
+  arquivos     ArquivoProjeto[]
 
   @@unique([instrumentoId, codigo])
   @@index([coordenadorId])
@@ -187,9 +204,9 @@ model Meta {
   criadoEm           DateTime            @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm       DateTime            @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
-  projeto        Projeto           @relation(fields: [projetoId], references: [id], onDelete: Restrict)
-  responsavel    Usuario?          @relation(fields: [responsavelId], references: [id], onDelete: Restrict)
-  setor          Setor?            @relation(fields: [setorId], references: [id], onDelete: Restrict)
+  projeto        Projeto              @relation(fields: [projetoId], references: [id], onDelete: Restrict)
+  responsavel    Usuario?             @relation(fields: [responsavelId], references: [id], onDelete: Restrict)
+  setor          Setor?               @relation(fields: [setorId], references: [id], onDelete: Restrict)
   requisitos     MetaRequisito[]
   atividades     AtividadeMeta[]
   resultados     ResultadoMeta[]
@@ -197,6 +214,7 @@ model Meta {
   planoVersoes   PlanoVersaoMeta[]
   avisos         AvisoMeta[]
   avisosEmail    AvisoEmail[]
+  arquivos       ArquivoProjetoMeta[]
 
   @@index([projetoId])
   @@index([responsavelId])
@@ -270,6 +288,7 @@ model Atividade {
   metas       AtividadeMeta[]
   inscricao   ConfiguracaoInscricao?
   inscricoes  Inscricao[]
+  arquivos    ArquivoProjeto[]
 
   @@index([projetoId])
   @@index([modalidadeId])
@@ -293,29 +312,31 @@ enum CampoDuplicidade {
 }
 
 model ConfiguracaoInscricao {
-  atividadeId        String           @id @map("atividade_id") @db.Uuid
-  versao             Int              @default(1)
-  aberta             Boolean          @default(true)
-  vagas              Int
-  camposAdicionais   CampoInscricao[] @map("campos_adicionais")
-  campoDuplicidade   CampoDuplicidade @map("campo_duplicidade")
+  atividadeId           String           @id @map("atividade_id") @db.Uuid
+  versao                Int              @default(1)
+  aberta                Boolean          @default(true)
+  vagas                 Int
+  camposAdicionais      CampoInscricao[] @map("campos_adicionais")
+  campoDuplicidade      CampoDuplicidade @map("campo_duplicidade")
   /// Com as vagas preenchidas, novas inscrições vão para a lista de espera; desligada, o formulário recusa (RF15).
-  listaEspera        Boolean          @default(true) @map("lista_espera")
+  listaEspera           Boolean          @default(true) @map("lista_espera")
   /// Com mais vagas, a espera passa a confirmada pela ordem de chegada; desligada, o Núcleo confirma quem escolher.
-  promocaoAutomatica Boolean          @default(true) @map("promocao_automatica")
+  promocaoAutomatica    Boolean          @default(true) @map("promocao_automatica")
+  /// Toda inscrição entra aguardando, mesmo com vaga livre; a equipe confirma até o número de vagas, e a promoção automática não age.
+  confirmacaoPelaEquipe Boolean          @default(true) @map("confirmacao_pela_equipe")
   /// Compromissos da turma que a pessoa aceita para se inscrever; sem termo, não há aceite.
-  termoCompromisso   String?          @map("termo_compromisso")
+  termoCompromisso      String?          @map("termo_compromisso")
   /// Apresentação da atividade na página de inscrição (descritivo da oficina); opcional.
-  apresentacao       String?
+  apresentacao          String?
   /// Último dia para se inscrever; o formulário encerra ao fim desse dia, no horário de Brasília.
-  prazoInscricao     DateTime?        @map("prazo_inscricao") @db.Date
+  prazoInscricao        DateTime?        @map("prazo_inscricao") @db.Date
   /// Hora opcional do prazo, para encerramento decisivo; sem ela, vale o fim do dia.
-  prazoHora          DateTime?        @map("prazo_hora") @db.Time(0)
+  prazoHora             DateTime?        @map("prazo_hora") @db.Time(0)
   /// WhatsApp do Instituto para dúvidas, só dígitos com DDD; nunca o número pessoal de quem coordena.
-  contatoWhatsapp    String?          @map("contato_whatsapp") @db.VarChar(11)
-  codigoPublico      String           @unique @map("codigo_publico")
-  criadoEm           DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
-  atualizadoEm       DateTime         @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  contatoWhatsapp       String?          @map("contato_whatsapp") @db.VarChar(11)
+  codigoPublico         String           @unique @map("codigo_publico")
+  criadoEm              DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm          DateTime         @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
   atividade Atividade @relation(fields: [atividadeId], references: [id], onDelete: Restrict)
 
@@ -390,6 +411,8 @@ model Inscricao {
   cancelamentoCanal         CanalPedido?      @map("cancelamento_canal")
   /// Ordem de chegada, atribuída depois da trava da configuração: decide a vaga e a posição na espera (RF15).
   ordemChegada              Int               @default(autoincrement()) @map("ordem_chegada")
+  /// Último contato feito pela equipe para confirmar a vaga.
+  contatoEm                 DateTime?         @map("contato_em") @db.Timestamptz(3)
   criadoPorId               String?           @map("criado_por_id") @db.Uuid
   criadoEm                  DateTime          @default(now()) @map("criado_em") @db.Timestamptz(3)
 
@@ -477,6 +500,8 @@ model Usuario {
   inscricoesAssistidas Inscricao[]            @relation("inscricaoCriadaPor")
   avisosMeta           AvisoMeta[]
   avisosEmail          AvisoEmail[]
+  arquivosEnviados     ArquivoProjeto[]       @relation("arquivoEnviadoPor")
+  arquivosRemovidos    ArquivoProjeto[]       @relation("arquivoRemovidoPor")
 
   @@map("usuario")
 }
@@ -684,4 +709,58 @@ model AvisoEmail {
   @@index([metaId])
   @@index([projetoId])
   @@map("aviso_email")
+}
+
+/// Pastas em que o Instituto organiza os arquivos do projeto; fluxo de caixa é restrita à gestão e ao financeiro.
+enum PastaArquivo {
+  COMUNICACAO
+  DOCUMENTOS_GESTAO
+  EXECUCAO_TECNICA
+  FLUXO_CAIXA
+  MONITORAMENTO
+  DOCUMENTACAO
+}
+
+/// Arquivo do projeto; ligado a metas, é comprovação delas. A remoção é lógica, com justificativa na trilha.
+model ArquivoProjeto {
+  id                   String       @id @default(uuid()) @db.Uuid
+  projetoId            String       @map("projeto_id") @db.Uuid
+  pasta                PastaArquivo
+  atividadeId          String?      @map("atividade_id") @db.Uuid
+  dataReferencia       DateTime     @map("data_referencia") @db.Date
+  descricao            String
+  chave                String       @unique
+  nomeArquivo          String       @map("nome_arquivo")
+  tipoConteudo         String       @map("tipo_conteudo")
+  tamanho              Int
+  sha256               String
+  enviadoPorId         String       @map("enviado_por_id") @db.Uuid
+  enviadoEm            DateTime     @default(now()) @map("enviado_em") @db.Timestamptz(3)
+  removidoEm           DateTime?    @map("removido_em") @db.Timestamptz(3)
+  removidoPorId        String?      @map("removido_por_id") @db.Uuid
+  remocaoJustificativa String?      @map("remocao_justificativa")
+
+  projeto     Projeto              @relation(fields: [projetoId], references: [id], onDelete: Restrict)
+  atividade   Atividade?           @relation(fields: [atividadeId], references: [id], onDelete: Restrict)
+  enviadoPor  Usuario              @relation("arquivoEnviadoPor", fields: [enviadoPorId], references: [id], onDelete: Restrict)
+  removidoPor Usuario?             @relation("arquivoRemovidoPor", fields: [removidoPorId], references: [id], onDelete: Restrict)
+  metas       ArquivoProjetoMeta[]
+
+  @@index([projetoId, dataReferencia])
+  @@index([atividadeId])
+  @@index([enviadoPorId])
+  @@index([removidoPorId])
+  @@map("arquivo_projeto")
+}
+
+model ArquivoProjetoMeta {
+  arquivoId String @map("arquivo_id") @db.Uuid
+  metaId    String @map("meta_id") @db.Uuid
+
+  arquivo ArquivoProjeto @relation(fields: [arquivoId], references: [id], onDelete: Restrict)
+  meta    Meta           @relation(fields: [metaId], references: [id], onDelete: Restrict)
+
+  @@id([arquivoId, metaId])
+  @@index([metaId])
+  @@map("arquivo_projeto_meta")
 }
