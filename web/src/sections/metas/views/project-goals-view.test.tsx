@@ -26,6 +26,13 @@ const INSTRUMENT: Instrument = {
   vigenciaFim: '2026-07-26',
   ativo: true,
   documentoFormalEm: null,
+  nome: null,
+  codigo: null,
+  numeroInstrumento: null,
+  situacao: 'EM_EXECUCAO',
+  situacaoObservacao: null,
+  situacaoPrevisao: null,
+  situacaoDesde: '2026-11-10T15:00:00.000Z',
 };
 
 const PROJECT: Project = {
@@ -87,6 +94,7 @@ const COMPLETA: Goal = {
   situacao: 'PENDENTE',
   alertaPrazo: null,
   resultado: null,
+  comprovacoes: 0,
 };
 
 const ME = { usuarioId: '00000000-0000-4000-8000-000000000201', perfil: 'NUCLEO_PEDAGOGICO' };
@@ -125,7 +133,7 @@ async function signedInAs(perfil: string, routes: Record<string, Route>) {
     'fetch',
     vi.fn(async (url: string, init: RequestInit = {}) => {
       const key = `${init.method ?? 'GET'} ${new URL(url).pathname.replace(/^\/v1/, '')}`;
-      const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
+      const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
       calls.push({ key, body });
       if (key === 'POST /auth/login') {
         return json(200, { accessToken: 't', perfil, deveTrocarSenha: false });
@@ -243,27 +251,32 @@ describe('metas do projeto', () => {
     await screen.findByText('Apresentação pública ao fim das oficinas');
     const [, grupo, completa, rascunho] = screen.getAllByRole('row');
     expect(grupo).toHaveTextContent('Pendente (2)');
-    expect(completa).toHaveTextContent('Responsável: Ana PedagógicaSetor: Coordenação Pedagógica');
+    expect(completa).toHaveTextContent('Responsável: Ana PedagógicaEquipe: Coordenação Pedagógica');
     expect(within(completa).queryByText('Rascunho')).not.toBeInTheDocument();
     expect(completa).toHaveTextContent(
-      'Requisitos: TR, item 24.1 · Certificado para quem concluir',
+      'Exigências atendidas: TR, item 24.1 · Certificado para quem concluir',
     );
     expect(within(completa).getAllByRole('cell')[0]).toHaveTextContent('120 participantes');
     expect(completa).toHaveTextContent('05/01/2026 a 30/06/2026');
     expect(within(rascunho).getByText('Rascunho')).toBeInTheDocument();
     expect(rascunho).toHaveTextContent(
-      'Falta: indicador, forma de comprovação, início do período, fim do período.',
+      'Falta: indicador, meios de aferição, início do período, fim do período.',
     );
     expect(rascunho).toHaveTextContent('Período a definir');
     expect(screen.getByText('Coordenação Ana Pedagógica')).toBeInTheDocument();
     const trail = screen.getByRole('navigation', { name: 'Trilha de navegação' });
-    expect(within(trail).getByRole('link', { name: INSTRUMENT.numeroProcesso })).toHaveAttribute(
+    expect(within(trail).getByRole('link', { name: /Parceria · Ministério/ })).toHaveAttribute(
       'href',
       `/instrumentos/${INSTRUMENT.id}`,
     );
     expect(within(trail).getByText(PROJECT.codigo)).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('button', { name: 'Nova meta' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Ações da meta/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /Ações da meta/ })[0]);
+    await screen.findByRole('menuitem', { name: 'Ver comprovações' });
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Anexar comprovação',
+      'Ver comprovações',
+    ]);
   });
 
   it('relatorios emitidos aparecem so para quem le relatorios, sem aviso de erro para os demais', async () => {
@@ -271,6 +284,12 @@ describe('metas do projeto', () => {
     renderView();
     fireEvent.click(await screen.findByRole('tab', { name: 'Relatórios' }));
     expect(await screen.findByRole('heading', { name: 'Relatórios emitidos' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/vêm do resultado registrado em cada meta até o fim do período/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/abra a aba Metas e escolha .Registrar resultado./),
+    ).toBeInTheDocument();
     cleanup();
     clearLocalSession();
 
@@ -321,7 +340,7 @@ describe('metas do projeto', () => {
     fill('Descrição', 'Oficinas de dança com 120 participantes');
     fireEvent.click(screen.getByRole('checkbox', { name: /TR, item 24.1/ }));
     fill('Indicador', 'Participantes com frequência mínima de 70%');
-    fill('Modalidade', 'QUANTITATIVA');
+    fill('Tipo de aferição', 'QUANTITATIVA');
     fill('Parâmetro planejado', '120');
     fill('Início', '2026-01-05');
     fill('Fim (prazo)', '2026-06-30');
@@ -408,7 +427,7 @@ describe('metas do projeto', () => {
     fill('Descrição', 'Apresentação aberta');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar meta' }));
 
-    const group = await screen.findByRole('group', { name: 'Requisitos do instrumento atendidos' });
+    const group = await screen.findByRole('group', { name: 'Exigências do instrumento atendidas' });
     expect(group).toHaveTextContent(message);
     expect(screen.getByRole('checkbox', { name: /TR, item 24.1/ })).toHaveFocus();
   });
@@ -453,7 +472,7 @@ describe('metas do projeto', () => {
     renderView();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Não foi possível carregar o instrumento e os requisitos dele',
+      'Não foi possível carregar o projeto e as exigências dele',
     );
     await screen.findByText('Oficinas de dança com 120 participantes');
     expect(screen.queryByRole('button', { name: 'Nova meta' })).not.toBeInTheDocument();
@@ -462,18 +481,31 @@ describe('metas do projeto', () => {
     expect(screen.queryByRole('menuitem', { name: 'Editar meta' })).not.toBeInTheDocument();
   });
 
-  it('sem requisitos no instrumento, nao oferece o cadastro e aponta o instrumento', async () => {
-    await signedInAs('PRESIDENCIA_GESTAO', page([], {}, { requirements: [] }));
+  it('sem exigencias no instrumento, cadastra a meta sem a lista de exigencias', async () => {
+    const calls = await signedInAs(
+      'PRESIDENCIA_GESTAO',
+      page(
+        [],
+        { [`POST ${GOALS}`]: () => ({ status: 201, body: { ...COMPLETA, requisitos: [] } }) },
+        { requirements: [] },
+      ),
+    );
     renderView();
 
+    await openNew();
     expect(
-      await screen.findByText(/Cadastre os requisitos do instrumento antes das metas/),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Nova meta' })).toBeDisabled();
-    expect(screen.getByRole('link', { name: 'página do instrumento' })).toHaveAttribute(
-      'href',
-      `/instrumentos/${INSTRUMENT.id}`,
-    );
+      screen.queryByRole('group', { name: 'Exigências do instrumento atendidas' }),
+    ).not.toBeInTheDocument();
+    fill('Origem', 'PROJETO');
+    fill('Objetivo', 'Promover a formação artística de jovens');
+    fill('Descrição', 'Oficinas de dança com 120 participantes');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar meta' }));
+
+    expect(await screen.findByText(/salva$/)).toBeInTheDocument();
+    expect(calls.find((call) => call.key === `POST ${GOALS}`)?.body).toMatchObject({
+      requisitoIds: [],
+    });
+    expect(screen.queryByText(/Exigências atendidas:/)).not.toBeInTheDocument();
   });
 
   it('instrumento inativo nao oferece cadastro nem edicao', async () => {
@@ -484,11 +516,13 @@ describe('metas do projeto', () => {
     renderView();
 
     expect(
-      await screen.findByText('Instrumento inativo: não recebe nem altera metas.'),
+      await screen.findByText('Projeto inativo: não recebe nem altera metas.'),
     ).toBeInTheDocument();
     await screen.findByText('Oficinas de dança com 120 participantes');
     expect(screen.queryByRole('button', { name: 'Nova meta' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Ações da meta/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Ações da meta/ }));
+    expect(await screen.findByRole('menuitem', { name: 'Ver comprovações' })).toBeInTheDocument();
+    expect(screen.getAllByRole('menuitem')).toHaveLength(1);
   });
 
   it('edita a meta, apaga indicador, modalidade e prazo, e envia a versao lida', async () => {
@@ -506,7 +540,7 @@ describe('metas do projeto', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     fill('Indicador', '');
     expect(screen.getByRole('status')).toHaveTextContent('Ao salvar, a meta volta a ser rascunho');
-    fill('Modalidade', '');
+    fill('Tipo de aferição', '');
     fill('Fim (prazo)', '');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar meta' }));
 
@@ -712,7 +746,7 @@ describe('metas do projeto', () => {
     renderView();
 
     await openNew();
-    fill('Modalidade', 'QUANTITATIVA');
+    fill('Tipo de aferição', 'QUANTITATIVA');
     const campo = screen.getByLabelText('Parâmetro planejado');
     for (const parcial of ['12', '12,', '12,5']) fill('Parâmetro planejado', parcial);
     expect(screen.getByLabelText('Parâmetro planejado')).toBe(campo);
@@ -725,9 +759,9 @@ describe('metas do projeto', () => {
     renderView();
 
     await openNew();
-    fill('Modalidade', 'QUALITATIVA');
+    fill('Tipo de aferição', 'QUALITATIVA');
     fill('Parâmetro planejado', 'Apresentação pública');
-    fill('Modalidade', 'QUANTITATIVA');
+    fill('Tipo de aferição', 'QUANTITATIVA');
     const campo = screen.getByLabelText('Parâmetro planejado');
     expect(campo).not.toHaveAttribute('inputmode', 'decimal');
     expect(campo).toHaveValue('Apresentação pública');
@@ -741,7 +775,7 @@ describe('metas do projeto', () => {
     fill('Origem', 'EDITAL');
     fill('Objetivo', 'Ampliar o público');
     fill('Descrição', 'Apresentação aberta');
-    fill('Modalidade', 'QUANTITATIVA');
+    fill('Tipo de aferição', 'QUANTITATIVA');
     expect(screen.getByLabelText('Parâmetro planejado')).toHaveAttribute('inputmode', 'decimal');
     fill('Parâmetro planejado', '0');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar meta' }));
@@ -869,7 +903,7 @@ describe('metas do projeto', () => {
     await openNew();
     await screen.findByRole('option', { name: 'Ana Pedagógica' });
     fill('Responsável', ME.usuarioId);
-    expect(screen.getByLabelText('Setor executor')).toHaveValue('');
+    expect(screen.getByLabelText('Equipe executora')).toHaveValue('');
   });
 
   it('sem responsaveis ou setores, avisa no formulario', async () => {
@@ -915,7 +949,7 @@ describe('metas do projeto', () => {
     await screen.findByRole('option', { name: 'Ana Pedagógica' });
     await screen.findByRole('option', { name: setor.nome });
     fill('Responsável', ME.usuarioId);
-    expect(screen.getByLabelText('Setor executor')).toHaveValue(setor.id);
+    expect(screen.getByLabelText('Equipe executora')).toHaveValue(setor.id);
     fireEvent.click(screen.getByRole('button', { name: 'Salvar meta' }));
 
     expect(await screen.findByText('Meta 1 salva')).toBeInTheDocument();
@@ -1006,11 +1040,168 @@ describe('metas do projeto', () => {
       expect(screen.getByRole('region', { name: 'Concluída (0)' })).toHaveTextContent(
         'Nenhuma meta.',
       );
-      expect(pendente).toHaveTextContent('Responsável: BrunoSetor: Comunicação');
+      expect(pendente).toHaveTextContent('Responsável: BrunoEquipe: Comunicação');
       expect(within(emAndamento).getByText(/1 · Promover/)).toBeInTheDocument();
       fireEvent.click(within(emAndamento).getByRole('button', { name: 'Ações da meta 1' }));
       expect(await screen.findByRole('menuitem', { name: 'Mudar situação' })).toBeInTheDocument();
       expect(window.localStorage.getItem('cybersetor-metas-visao')).toBe('QUADRO');
+    });
+  });
+
+  describe('equipes e arquivos', () => {
+    const SEM_EQUIPE: Goal = {
+      ...COMPLETA,
+      id: '00000000-0000-4000-8000-000000000809',
+      ordem: 2,
+      objetivo: 'Divulgar as apresentações',
+      setor: null,
+      comprovacoes: 3,
+    };
+    const FILES = `/projects/${PROJECT.id}/files`;
+    const ARQUIVO = {
+      id: '00000000-0000-4000-8000-000000000a01',
+      projetoId: PROJECT.id,
+      pasta: 'EXECUCAO_TECNICA',
+      metas: [{ id: COMPLETA.id, ordem: 1, objetivo: COMPLETA.objetivo }],
+      atividade: null,
+      dataReferencia: '2026-03-10',
+      descricao: 'Lista de presença de março',
+      nomeArquivo: 'presenca-marco.pdf',
+      tipoConteudo: 'application/pdf',
+      tamanho: 204800,
+      enviadoPor: { id: 'gestao', nome: 'Gestão' },
+      enviadoEm: '2026-03-11T12:00:00.000Z',
+    };
+
+    it('a gestao ve as metas por equipe por padrao, com o grupo sem equipe', async () => {
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        page([COMPLETA, SEM_EQUIPE], {
+          'GET /auth/session': () => ({
+            status: 200,
+            body: { usuarioId: 'gestao', perfil: 'PRESIDENCIA_GESTAO', setor: null },
+          }),
+        }),
+      );
+      renderView();
+
+      const equipe = await screen.findByRole('region', { name: 'Coordenação Pedagógica (1)' });
+      expect(within(equipe).getByText(/1 · Promover/)).toBeInTheDocument();
+      const sem = screen.getByRole('region', { name: 'Sem equipe (1)' });
+      expect(within(sem).getByText('Comprovações (3)')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Por equipe' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Lista' }));
+      expect(screen.queryByRole('region', { name: 'Sem equipe (1)' })).not.toBeInTheDocument();
+      expect(window.localStorage.getItem('cybersetor-metas-visao')).toBe('LISTA');
+    });
+
+    it('quem nao e da gestao comeca na lista', async () => {
+      await signedInAs(
+        'NUCLEO_PEDAGOGICO',
+        page([COMPLETA, SEM_EQUIPE], {
+          'GET /auth/session': () => ({ status: 200, body: { ...ME, setor: null } }),
+        }),
+      );
+      renderView();
+
+      expect(await screen.findByRole('button', { name: 'Lista' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(screen.queryByRole('region', { name: 'Sem equipe (1)' })).not.toBeInTheDocument();
+    });
+
+    it('a aba Arquivos lista por pasta e esconde o fluxo de caixa do Nucleo', async () => {
+      await signedInAs(
+        'NUCLEO_PEDAGOGICO',
+        page([COMPLETA], { [`GET ${FILES}`]: () => ({ status: 200, body: [ARQUIVO] }) }),
+      );
+      renderView();
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'Arquivos' }));
+      const tecnica = await screen.findByRole('region', { name: 'Execução técnica (1)' });
+      expect(within(tecnica).getByText('presenca-marco.pdf')).toBeInTheDocument();
+      expect(within(tecnica).getByText('Metas: 1')).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Comunicação (0)' })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: /Fluxo de caixa/ })).not.toBeInTheDocument();
+    });
+
+    it('o financeiro ve o fluxo de caixa', async () => {
+      await signedInAs(
+        'ADMINISTRATIVO_FINANCEIRO',
+        page([COMPLETA], { [`GET ${FILES}`]: () => ({ status: 200, body: [ARQUIVO] }) }),
+      );
+      renderView();
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'Arquivos' }));
+      expect(await screen.findByRole('region', { name: 'Fluxo de caixa (0)' })).toBeInTheDocument();
+    });
+
+    it('anexa a comprovacao pela meta, com a execucao tecnica e a meta ja marcadas', async () => {
+      const calls = await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        page([COMPLETA], {
+          [`POST ${FILES}`]: () => ({ status: 201, body: ARQUIVO }),
+        }),
+      );
+      renderView();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Ações da meta 1' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Anexar comprovação' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Enviar arquivo' });
+      expect(within(dialog).getByLabelText('Pasta')).toHaveValue('EXECUCAO_TECNICA');
+      expect(within(dialog).getByRole('checkbox', { name: /1 · Promover/ })).toBeChecked();
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar arquivo' }));
+      expect(await within(dialog).findByText('Escolha o arquivo.')).toBeInTheDocument();
+
+      const file = new File(['%PDF-1.4'], 'presenca.pdf', { type: 'application/pdf' });
+      fireEvent.change(within(dialog).getByLabelText('Arquivo'), { target: { files: [file] } });
+      fireEvent.change(within(dialog).getByLabelText('Descrição'), {
+        target: { value: 'Lista de presença de março' },
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar arquivo' }));
+
+      expect(await screen.findByText('presenca-marco.pdf enviado')).toBeInTheDocument();
+      const sent = calls.find((call) => call.key === `POST ${FILES}`)?.body as FormData;
+      expect(sent.get('pasta')).toBe('EXECUCAO_TECNICA');
+      expect(sent.getAll('metaIds')).toEqual([COMPLETA.id]);
+      expect(sent.get('descricao')).toBe('Lista de presença de março');
+      expect((sent.get('arquivo') as File).name).toBe('presenca.pdf');
+    });
+
+    it('remove o arquivo so com justificativa', async () => {
+      const calls = await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        page([COMPLETA], {
+          [`GET ${FILES}`]: () => ({ status: 200, body: [ARQUIVO] }),
+          [`POST /project-files/${ARQUIVO.id}/removal`]: () => ({ status: 200, body: ARQUIVO }),
+        }),
+      );
+      renderView();
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'Arquivos' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Ações de presenca-marco.pdf' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Remover' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Remover arquivo' });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Remover arquivo' }));
+      expect(
+        await within(dialog).findByText('Explique a remoção em 5 a 500 caracteres.'),
+      ).toBeInTheDocument();
+
+      fireEvent.change(within(dialog).getByLabelText('Justificativa'), {
+        target: { value: 'Enviado em duplicidade' },
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Remover arquivo' }));
+
+      expect(await screen.findByText('presenca-marco.pdf removido')).toBeInTheDocument();
+      expect(
+        calls.find((call) => call.key === `POST /project-files/${ARQUIVO.id}/removal`)?.body,
+      ).toEqual({ justificativa: 'Enviado em duplicidade' });
     });
   });
 
@@ -1021,7 +1212,7 @@ describe('metas do projeto', () => {
     renderView();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Projeto não encontrado.');
-    expect(screen.getByRole('link', { name: /Parceria · Ministério/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Parceria · Ministério/ })[0]).toBeInTheDocument();
   });
 
   it('projeto de outro instrumento aparece como nao encontrado', async () => {

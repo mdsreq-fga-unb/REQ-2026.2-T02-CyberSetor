@@ -52,10 +52,16 @@ import { ProjectPlanSection } from '@/sections/plano/views/project-plan-section'
 import { ProjectDeadlinesSection } from '@/sections/prazos/views/project-deadlines-section';
 import { ProjectReportsSection } from '@/sections/relatorios/views/project-reports-section';
 import { ProjectReportPreviewSection } from './project-report-preview-section';
+import { FileRemovalDialog } from '@/sections/arquivos/file-removal-dialog';
+import { FileUploadDialog, type UploadDefaults } from '@/sections/arquivos/file-upload-dialog';
+import { sendableFolders, visibleFolders } from '@/sections/arquivos/format';
+import { GoalEvidenceDialog } from '@/sections/arquivos/goal-evidence-dialog';
+import { ProjectFilesSection } from '@/sections/arquivos/views/project-files-section';
+import type { Pasta, ProjectFile } from '@/types/arquivos';
 import type { Goal } from '@/types/metas';
 import type { Project } from '@/types/projetos';
 import { formatDate } from '@/lib/br';
-import { INSTRUMENT_TYPES } from '../../instrumentos/format';
+import { instrumentName } from '../../instrumentos/format';
 import {
   DEADLINE_ALERTS,
   SITUATIONS,
@@ -142,12 +148,73 @@ function Owner({ goal }: { goal: Goal }) {
       {goal.responsavel && !goal.responsavel.ativo && (
         <Badge variant="outline">Conta desativada</Badge>
       )}
-      {goal.setor && <span>Setor: {goal.setor.nome}</span>}
+      {goal.setor && <span>Equipe: {goal.setor.nome}</span>}
     </span>
   );
 }
 
-const VIEWS = ['LISTA', 'QUADRO'] as const;
+const VIEWS = ['LISTA', 'EQUIPE', 'QUADRO'] as const;
+type GoalView = (typeof VIEWS)[number];
+
+const VIEW_LABEL: Record<GoalView, string> = {
+  LISTA: 'Lista',
+  EQUIPE: 'Por equipe',
+  QUADRO: 'Quadro',
+};
+
+function byTeam(goals: Goal[]): { id: string; nome: string; goals: Goal[] }[] {
+  const groups = new Map<string, { id: string; nome: string; goals: Goal[] }>();
+  for (const goal of goals) {
+    const id = goal.setor?.id ?? '';
+    const group = groups.get(id) ?? { id, nome: goal.setor?.nome ?? 'Sem equipe', goals: [] };
+    group.goals.push(goal);
+    groups.set(id, group);
+  }
+  return [...groups.values()].sort(
+    (a, b) => Number(a.id === '') - Number(b.id === '') || a.nome.localeCompare(b.nome, 'pt-BR'),
+  );
+}
+
+function GoalsByTeam({
+  goals,
+  fim,
+  actionsFor,
+}: {
+  goals: Goal[];
+  fim?: string;
+  actionsFor: (goal: Goal) => RowAction[];
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      {byTeam(goals).map((group) => (
+        <section
+          key={group.id || 'sem-equipe'}
+          aria-labelledby={`equipe-${group.id || 'sem-equipe'}`}
+          className="flex flex-col gap-2"
+        >
+          <h3 id={`equipe-${group.id || 'sem-equipe'}`} className="font-semibold">
+            {group.nome} ({group.goals.length})
+          </h3>
+          <ListCard>
+            <ul className="divide-y">
+              {group.goals.map((goal) => (
+                <li key={goal.id} className="flex items-start justify-between gap-2 px-4 py-3">
+                  <GoalSummary goal={goal} fim={fim} />
+                  {actionsFor(goal).length > 0 && (
+                    <RowActionsMenu
+                      label={`Ações da meta ${goal.ordem}`}
+                      actions={actionsFor(goal)}
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </ListCard>
+        </section>
+      ))}
+    </div>
+  );
+}
 
 function GoalsBoard({
   goals,
@@ -233,11 +300,14 @@ function GoalSummary({ goal, fim }: { goal: Goal; fim?: string }) {
         {goal.ordem} · {goal.objetivo}
       </span>
       <span>{goal.descricao}</span>
-      <span className="text-muted-foreground">
-        Requisitos: {goal.requisitos.map(requirementLabel).join(' · ')}
-      </span>
+      {goal.requisitos.length > 0 && (
+        <span className="text-muted-foreground">
+          Exigências atendidas: {goal.requisitos.map(requirementLabel).join(' · ')}
+        </span>
+      )}
       <Owner goal={goal} />
       <Result goal={goal} />
+      <span className="text-muted-foreground">Comprovações ({goal.comprovacoes ?? 0})</span>
       {fim && goal.periodoFim && goal.periodoFim > fim && (
         <span>
           <Badge variant="warning">Fora do período do projeto</Badge>
@@ -268,7 +338,7 @@ function GoalSummary({ goal, fim }: { goal: Goal; fim?: string }) {
   );
 }
 
-const PROJECT_TABS = ['metas', 'prazos', 'plano', 'atividades', 'relatorios'] as const;
+const PROJECT_TABS = ['metas', 'prazos', 'plano', 'atividades', 'relatorios', 'arquivos'] as const;
 type ProjectTab = (typeof PROJECT_TABS)[number];
 
 export function ProjectGoalsView({
@@ -294,7 +364,10 @@ export function ProjectGoalsView({
   const mobile = useIsMobile();
   const standard = viewer ? defaultFilter(viewer) : 'TODAS';
   const filter = storedFilter ?? standard;
-  const board = !mobile && storedView === 'QUADRO';
+  const manager = session?.perfil === 'PRESIDENCIA_GESTAO';
+  const view: GoalView = storedView ?? (manager ? 'EQUIPE' : 'LISTA');
+  const board = !mobile && view === 'QUADRO';
+  const teams = view === 'EQUIPE';
   const loading = goals.isPending || me.isPending;
   const sorted = useMemo(
     () =>
@@ -307,8 +380,17 @@ export function ProjectGoalsView({
   const form = useDialogState<{ goal: Goal | null }>();
   const situation = useDialogState<{ goal: Goal }>();
   const result = useDialogState<{ goal: Goal }>();
-  const manager = session?.perfil === 'PRESIDENCIA_GESTAO';
   const active = instrument.data?.ativo === true;
+  const perfil = session?.perfil as Perfil | undefined;
+  const folders = visibleFolders(perfil);
+  const sendable = active ? sendableFolders(perfil) : [];
+  const canRemoveFile = (pasta: Pasta) => sendable.includes(pasta);
+  const upload = useDialogState<UploadDefaults>();
+  const removing = useDialogState<ProjectFile>();
+  const evidence = useDialogState<{ goal: Goal }>();
+  const evidenceFolder: Pasta | undefined = sendable.includes('EXECUCAO_TECNICA')
+    ? 'EXECUCAO_TECNICA'
+    : sendable[0];
   const canEdit = manager && active && requirements.data !== undefined;
   const canChange = (goal: Goal) =>
     active && (manager || (!!me.data && me.data.usuarioId === goal.responsavel?.id));
@@ -320,8 +402,19 @@ export function ProjectGoalsView({
     ...(canChange(goal) && !goal.rascunho
       ? [{ label: 'Registrar resultado', onSelect: () => result.show({ goal }) }]
       : []),
+    ...(evidenceFolder
+      ? [
+          {
+            label: 'Anexar comprovação',
+            onSelect: () => upload.show({ pasta: evidenceFolder, metaId: goal.id }),
+          },
+        ]
+      : []),
+    ...(folders.length > 0
+      ? [{ label: 'Ver comprovações', onSelect: () => evidence.show({ goal }) }]
+      : []),
   ];
-  const withActions = canEdit || !!sorted?.some(canChange);
+  const withActions = canEdit || folders.length > 0 || !!sorted?.some(canChange);
   // Pendência escolhida na aba Prazos: a gestão abre a meta para editar; os demais voltam às metas.
   const openGoal = (metaId: string) => {
     const goal = goals.data?.find((item) => item.id === metaId);
@@ -331,19 +424,18 @@ export function ProjectGoalsView({
   const columns = withActions ? 4 : 3;
   const countOf = (situacao: Goal['situacao']) =>
     sorted?.filter((goal) => goal.situacao === situacao).length ?? 0;
-  const withoutRequirements = requirements.data?.length === 0;
   const readsReports = !!session && REPORT_READERS.includes(session.perfil as Perfil);
   const activities = useActivities(projectId);
   const reports = useReports(projectId, readsReports);
 
   useBreadcrumbs([
     { label: 'Início', href: paths.dashboard.root },
-    { label: 'Instrumentos', href: paths.dashboard.instruments },
+    { label: 'Projetos', href: paths.dashboard.instruments },
     {
-      label: instrument.data?.numeroProcesso ?? 'Instrumento',
+      label: instrument.data ? instrumentName(instrument.data) : 'Projeto',
       href: paths.dashboard.instrument(instrumentId),
     },
-    { label: project.data?.codigo ?? 'Projeto' },
+    { label: project.data?.codigo ?? 'Parte do projeto' },
   ]);
 
   const back = (
@@ -352,9 +444,7 @@ export function ProjectGoalsView({
       className="flex min-h-12 items-center gap-2 self-start rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted"
     >
       <ArrowLeftIcon className="size-4 shrink-0" />
-      {instrument.data
-        ? `${INSTRUMENT_TYPES[instrument.data.tipo]} · ${instrument.data.orgaoConcedente}`
-        : 'Instrumento'}
+      {instrument.data ? instrumentName(instrument.data) : 'Projeto'}
     </Link>
   );
 
@@ -369,7 +459,7 @@ export function ProjectGoalsView({
   }
 
   const createButton = canEdit && (
-    <Button onClick={() => form.show({ goal: null })} disabled={!requirements.data?.length}>
+    <Button onClick={() => form.show({ goal: null })}>
       <PlusIcon data-icon="inline-start" />
       Nova meta
     </Button>
@@ -393,24 +483,12 @@ export function ProjectGoalsView({
       )}
 
       {instrument.data && !instrument.data.ativo && (
-        <p className="text-muted-foreground">Instrumento inativo: não recebe nem altera metas.</p>
+        <p className="text-muted-foreground">Projeto inativo: não recebe nem altera metas.</p>
       )}
       {manager && (instrument.error || requirements.error) && (
         <p role="alert" className="text-destructive">
-          Não foi possível carregar o instrumento e os requisitos dele; o cadastro e a edição de
-          metas ficam indisponíveis. Recarregue a página.
-        </p>
-      )}
-      {canEdit && withoutRequirements && (
-        <p className="text-muted-foreground">
-          Cadastre os requisitos do instrumento antes das metas, na{' '}
-          <Link
-            href={paths.dashboard.instrument(instrumentId)}
-            className="text-foreground underline underline-offset-4"
-          >
-            página do instrumento
-          </Link>
-          .
+          Não foi possível carregar o projeto e as exigências dele; o cadastro e a edição de metas
+          ficam indisponíveis. Recarregue a página.
         </p>
       )}
 
@@ -433,6 +511,7 @@ export function ProjectGoalsView({
               label="relatórios emitidos"
             />
           </TabsTab>
+          {folders.length > 0 && <TabsTab value="arquivos">Arquivos</TabsTab>}
         </TabsList>
 
         <TabsPanel value="metas">
@@ -451,20 +530,23 @@ export function ProjectGoalsView({
                   </Button>
                 ))}
               </div>
-              {!mobile && (
-                <div role="group" aria-label="Visão das metas" className="flex gap-2">
-                  {VIEWS.map((option) => (
+              <div role="group" aria-label="Visão das metas" className="flex gap-2">
+                {VIEWS.filter((option) => !mobile || option !== 'QUADRO').map((option) => {
+                  const current = board ? 'QUADRO' : teams ? 'EQUIPE' : 'LISTA';
+                  return (
                     <Button
                       key={option}
-                      variant={(option === 'QUADRO') === board ? 'secondary' : 'ghost'}
-                      aria-pressed={(option === 'QUADRO') === board}
-                      onClick={() => chooseView(option === 'LISTA' ? null : option)}
+                      variant={option === current ? 'secondary' : 'ghost'}
+                      aria-pressed={option === current}
+                      onClick={() =>
+                        chooseView(option === (manager ? 'EQUIPE' : 'LISTA') ? null : option)
+                      }
                     >
-                      {option === 'LISTA' ? 'Lista' : 'Quadro'}
+                      {VIEW_LABEL[option]}
                     </Button>
-                  ))}
-                </div>
-              )}
+                  );
+                })}
+              </div>
             </div>
           )}
           {viewer && sorted && !!goals.data?.length && (
@@ -479,8 +561,8 @@ export function ProjectGoalsView({
             <ListEmpty
               icon={TargetIcon}
               title="Nenhuma meta neste projeto"
-              description="Cadastre cada meta do plano de trabalho com o indicador, o período e a forma de comprovação."
-              action={(!withoutRequirements && createButton) || undefined}
+              description="Cadastre cada meta do plano de trabalho com o indicador, o período e os meios de aferição."
+              action={createButton || undefined}
             />
           ) : sorted?.length === 0 ? (
             <ListEmpty
@@ -498,6 +580,8 @@ export function ProjectGoalsView({
             />
           ) : board && sorted ? (
             <GoalsBoard goals={sorted} actionsFor={actionsFor} />
+          ) : teams && sorted ? (
+            <GoalsByTeam goals={sorted} fim={project.data?.fim} actionsFor={actionsFor} />
           ) : (
             <ListCard>
               <Table aria-busy={loading}>
@@ -600,6 +684,16 @@ export function ProjectGoalsView({
         </TabsPanel>
 
         <TabsPanel value="relatorios">
+          <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <p>
+              Os números do relatório vêm do resultado registrado em cada meta até o fim do período
+              escolhido.
+            </p>
+            <p>
+              Para registrar, abra a aba Metas e escolha &ldquo;Registrar resultado&rdquo; nas ações
+              da meta.
+            </p>
+          </div>
           {project.data && (
             <ProjectReportPreviewSection
               projectId={projectId}
@@ -616,7 +710,50 @@ export function ProjectGoalsView({
             />
           )}
         </TabsPanel>
+
+        {folders.length > 0 && (
+          <TabsPanel value="arquivos">
+            <ProjectFilesSection
+              projectId={projectId}
+              folders={folders}
+              canSend={sendable.length > 0}
+              canRemove={canRemoveFile}
+              onSend={() =>
+                upload.show({
+                  pasta: sendable.includes('EXECUCAO_TECNICA') ? 'EXECUCAO_TECNICA' : sendable[0],
+                })
+              }
+              onRemove={removing.show}
+            />
+          </TabsPanel>
+        )}
       </Tabs>
+
+      <FileUploadDialog
+        open={upload.open}
+        projectId={projectId}
+        folders={sendable}
+        goals={goals.data ?? []}
+        activities={activities.data ?? []}
+        defaults={upload.value}
+        onClose={upload.close}
+        onSent={(file) => toast.add({ type: 'success', title: `${file.nomeArquivo} enviado` })}
+      />
+      <FileRemovalDialog
+        open={removing.open}
+        projectId={projectId}
+        file={removing.value}
+        onClose={removing.close}
+        onRemoved={(file) => toast.add({ type: 'success', title: `${file.nomeArquivo} removido` })}
+      />
+      <GoalEvidenceDialog
+        open={evidence.open}
+        projectId={projectId}
+        goal={evidence.value?.goal ?? null}
+        canRemove={canRemoveFile}
+        onRemove={removing.show}
+        onClose={evidence.close}
+      />
 
       {requirements.data && project.data && (
         <GoalFormDialog

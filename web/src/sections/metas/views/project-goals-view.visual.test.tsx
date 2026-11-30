@@ -20,6 +20,13 @@ const INSTRUMENT: Instrument = {
   vigenciaFim: '2026-07-26',
   ativo: true,
   documentoFormalEm: null,
+  nome: null,
+  codigo: null,
+  numeroInstrumento: null,
+  situacao: 'EM_EXECUCAO',
+  situacaoObservacao: null,
+  situacaoPrevisao: null,
+  situacaoDesde: '2026-11-10T15:00:00.000Z',
 };
 
 const PROJECT: Project = {
@@ -79,6 +86,7 @@ const BASE: Goal = {
   situacao: 'EM_ANDAMENTO',
   alertaPrazo: 'VENCENDO',
   resultado: null,
+  comprovacoes: 0,
 };
 
 const GOALS: Goal[] = [
