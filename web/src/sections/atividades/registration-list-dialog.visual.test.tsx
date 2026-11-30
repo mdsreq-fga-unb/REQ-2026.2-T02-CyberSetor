@@ -9,6 +9,7 @@ import { RegistrationListDialog } from './registration-list-dialog';
 const ACTIVITY = {
   id: '00000000-0000-4000-8000-000000000061',
   titulo: 'Oficina de serigrafia',
+  data: '2026-11-08',
 } as Activity;
 
 function person(index: number, nome: string, espera: number | null): RegisteredPerson {

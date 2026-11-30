@@ -32,6 +32,14 @@ describe('projeto', () => {
       'desde 10/11 · previsão 15/12/2026',
     );
   });
+
+  it('situacao sem data de inicio nao quebra', () => {
+    const semData = { ...BASE, situacaoDesde: undefined } as unknown as typeof BASE;
+    expect(situationDetail(semData)).toBe('');
+    expect(situationDetail({ ...semData, situacaoPrevisao: '2026-12-15' })).toBe(
+      'previsão 15/12/2026',
+    );
+  });
 });
 
 describe('documento formal', () => {

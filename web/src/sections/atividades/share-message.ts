@@ -19,7 +19,7 @@ export function whatsappShareUrl(message: string): string {
 }
 
 export function confirmationMessage(nome: string, activity: { titulo: string; data: string }) {
-  return `Olá, ${nome}! Aqui é do Instituto No Setor. Você se inscreveu em ${activity.titulo}, dia ${formatDate(activity.data)}. Você confirma a participação?`;
+  return `Olá, ${nome}! Aqui é do Instituto No Setor. Você se inscreveu em ${activity.titulo}${activity.data ? `, dia ${formatDate(activity.data)}` : ''}. Você confirma a participação?`;
 }
 
 /** Conversa no WhatsApp com o número da pessoa; o telefone guardado vem só com DDD. */

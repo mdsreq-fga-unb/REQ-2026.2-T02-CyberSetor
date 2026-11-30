@@ -168,12 +168,14 @@ describe.each([
       }),
     );
     await signIn('gestao@instituto.org.br', 'senha-de-teste-longa');
+    window.location.hash = 'metas';
   });
 
   afterEach(() => {
     clearLocalSession();
     vi.unstubAllGlobals();
     window.localStorage.clear();
+    window.location.hash = '';
   });
 
   it('projeto, metas com rascunho identificado e acoes', async () => {

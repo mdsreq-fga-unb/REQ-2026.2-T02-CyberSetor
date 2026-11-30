@@ -21,10 +21,11 @@ export function situationVariant(situacao: InstrumentSituation): 'secondary' | '
 }
 
 export function situationDetail(instrument: Instrument): string {
-  const since = `desde ${formatDayMonth(instrument.situacaoDesde)}`;
-  return instrument.situacaoPrevisao
-    ? `${since} · previsão ${formatDate(instrument.situacaoPrevisao)}`
-    : since;
+  const parts = [
+    instrument.situacaoDesde && `desde ${formatDayMonth(instrument.situacaoDesde)}`,
+    instrument.situacaoPrevisao && `previsão ${formatDate(instrument.situacaoPrevisao)}`,
+  ];
+  return parts.filter(Boolean).join(' · ');
 }
 
 export function instrumentName(instrument: Instrument, firstPartTitle?: string): string {
