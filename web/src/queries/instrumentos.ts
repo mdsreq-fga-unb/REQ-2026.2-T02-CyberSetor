@@ -5,6 +5,7 @@ import type {
   InstrumentDocument,
   InstrumentInput,
   Instrument,
+  InstrumentSituationInput,
   SavedInstrument,
 } from '@/types/instrumentos';
 
@@ -52,6 +53,28 @@ export function useSaveInstrument() {
           })
         : authorizedRequest<SavedInstrument>('/instruments', { method: 'POST', body: data }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: instrumentsKey }),
+  });
+}
+
+export function useChangeInstrumentSituation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      instrument,
+      data,
+    }: {
+      instrument: Instrument;
+      data: InstrumentSituationInput;
+    }) =>
+      authorizedRequest<Instrument>(`/instruments/${encodeURIComponent(instrument.id)}/situation`, {
+        method: 'PATCH',
+        body: { ...data, versao: instrument.versao },
+      }),
+    onSettled: (_data, _error, { instrument }) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: instrumentsKey, exact: true }),
+        queryClient.invalidateQueries({ queryKey: instrumentKey(instrument.id), exact: true }),
+      ]),
   });
 }
 

@@ -110,6 +110,17 @@ export function formatDateTime(value: string): string {
   return DATE_TIME.format(new Date(value));
 }
 
+const DAY_MONTH = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  timeZone: TIME_ZONE,
+});
+
+/** Data e hora ISO para DD/MM no horário de Brasília. */
+export function formatDayMonth(value: string): string {
+  return DAY_MONTH.format(new Date(value));
+}
+
 /** Minutos desde a meia-noite de uma hora HH:MM. */
 export function minutesOfDay(time: string): number {
   const [hours, minutes] = time.split(':').map(Number);

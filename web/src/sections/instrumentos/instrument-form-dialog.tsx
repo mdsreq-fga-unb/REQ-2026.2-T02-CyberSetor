@@ -27,8 +27,19 @@ const TYPES = Object.keys(INSTRUMENT_TYPES) as InstrumentType[];
 const DATE = dateSchema();
 const TERM = z.object({ vigenciaInicio: DATE, vigenciaFim: DATE });
 
+function optionalText(max: number, message: string) {
+  return z
+    .string()
+    .trim()
+    .max(max, message)
+    .transform((value) => value || null);
+}
+
 const schema = z
   .object({
+    nome: optionalText(200, 'O nome tem no máximo 200 caracteres.'),
+    codigo: optionalText(40, 'O código tem no máximo 40 caracteres.'),
+    numeroInstrumento: optionalText(60, 'O número tem no máximo 60 caracteres.'),
     tipo: z.enum(TYPES, 'Escolha o tipo.'),
     orgaoConcedente: z
       .string()
@@ -38,7 +49,7 @@ const schema = z
     numeroProcesso: z
       .string()
       .trim()
-      .min(1, 'Informe o número do processo.')
+      .min(1, 'Informe o processo SEI.')
       .max(100, 'O número tem no máximo 100 caracteres.'),
     valorGlobal: moneySchema('Informe o valor global.'),
     dataCelebracao: DATE,
@@ -54,6 +65,9 @@ const schema = z
 type FormValues = z.input<typeof schema>;
 
 const EMPTY = {
+  nome: '',
+  codigo: '',
+  numeroInstrumento: '',
   tipo: '',
   orgaoConcedente: '',
   numeroProcesso: '',
@@ -66,6 +80,9 @@ const EMPTY = {
 function valuesOf(instrument: Instrument | null): FormValues {
   if (!instrument) return EMPTY;
   return {
+    nome: instrument.nome ?? '',
+    codigo: instrument.codigo ?? '',
+    numeroInstrumento: instrument.numeroInstrumento ?? '',
     tipo: instrument.tipo,
     orgaoConcedente: instrument.orgaoConcedente,
     numeroProcesso: instrument.numeroProcesso,
@@ -79,7 +96,7 @@ function valuesOf(instrument: Instrument | null): FormValues {
 function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
   if (error.status === 409 || error.status === 400) return error.message;
-  if (error.status === 403) return 'Só a Presidência e Gestão de Projetos cadastra instrumentos.';
+  if (error.status === 403) return 'Só a Presidência e Gestão de Projetos cadastra projetos.';
   return 'Não foi possível salvar. Tente de novo.';
 }
 
@@ -117,13 +134,13 @@ export function InstrumentFormDialog({
   async function reloadAfterConflict(id: string) {
     const fresh = await freshInstrument(id).catch(() => null);
     if (!fresh) {
-      setFailure('O instrumento não foi encontrado. Feche e confira a lista.');
+      setFailure('O projeto não foi encontrado. Feche e confira a lista.');
       return;
     }
     setCurrent(fresh);
     form.reset(valuesOf(fresh));
     setFailure(
-      'Outra pessoa alterou este instrumento. Os campos mostram a versão atual: refaça a sua alteração e salve de novo.',
+      'Outra pessoa alterou este projeto. Os campos mostram a versão atual: refaça a sua alteração e salve de novo.',
     );
   }
 
@@ -154,14 +171,31 @@ export function InstrumentFormDialog({
     <Dialog open={open} onOpenChange={(next) => !next && !form.formState.isSubmitting && close()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{instrument ? 'Editar instrumento' : 'Novo instrumento'}</DialogTitle>
+          <DialogTitle>{instrument ? 'Editar projeto' : 'Novo projeto'}</DialogTitle>
           <DialogDescription>
-            Instrumento de parceria com o poder público, como consta do documento que o celebra.
+            Projeto financiado e o instrumento que o celebra com o poder público, como consta do
+            documento.
           </DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={onSubmit}>
           <FieldGroup>
-            <FormField name="tipo" label="Tipo" control={form.control}>
+            <TextField control={form.control} name="nome" label="Nome" autoComplete="off" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                control={form.control}
+                name="codigo"
+                label="Código do Instituto"
+                description="Como o Instituto chama o projeto, por exemplo INS 061."
+                autoComplete="off"
+              />
+              <TextField
+                control={form.control}
+                name="numeroInstrumento"
+                label="Número do instrumento"
+                autoComplete="off"
+              />
+            </div>
+            <FormField name="tipo" label="Tipo de instrumento" control={form.control}>
               {(props) => (
                 <NativeSelect {...props}>
                   <NativeSelectOption value="" disabled>
@@ -184,7 +218,7 @@ export function InstrumentFormDialog({
             <TextField
               control={form.control}
               name="numeroProcesso"
-              label="Número do processo"
+              label="Processo SEI"
               autoComplete="off"
             />
             <MoneyField control={form.control} name="valorGlobal" label="Valor global" />
@@ -200,7 +234,7 @@ export function InstrumentFormDialog({
             )}
             <DialogFooter>
               <Button type="submit" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? 'Salvando…' : 'Salvar instrumento'}
+                {form.formState.isSubmitting ? 'Salvando…' : 'Salvar projeto'}
               </Button>
             </DialogFooter>
           </FieldGroup>

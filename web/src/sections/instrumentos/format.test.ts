@@ -1,4 +1,38 @@
-import { documentFileProblem, formatBytes } from './format';
+import type { Instrument } from '@/types/instrumentos';
+import {
+  documentFileProblem,
+  formatBytes,
+  instrumentName,
+  situationDetail,
+  situationVariant,
+} from './format';
+
+const BASE = {
+  tipo: 'TERMO_FOMENTO',
+  nome: null,
+  orgaoConcedente: 'Secretaria de Cultura',
+  situacao: 'TRAVADO',
+  situacaoDesde: '2026-11-10T15:00:00.000Z',
+  situacaoPrevisao: null,
+} as unknown as Instrument;
+
+describe('projeto', () => {
+  it('nome, titulo da primeira parte ou tipo e orgao', () => {
+    expect(instrumentName({ ...BASE, nome: 'Escola Carnavalesca' })).toBe('Escola Carnavalesca');
+    expect(instrumentName(BASE, 'Oficinas de dança')).toBe('Oficinas de dança');
+    expect(instrumentName(BASE)).toBe('Termo de fomento · Secretaria de Cultura');
+  });
+
+  it('situacao travada em atencao, com desde e previsao', () => {
+    expect(situationVariant('TRAVADO')).toBe('warning');
+    expect(situationVariant('AGUARDANDO_RECURSO')).toBe('secondary');
+    expect(situationVariant('EM_EXECUCAO')).toBe('secondary');
+    expect(situationDetail(BASE)).toBe('desde 10/11');
+    expect(situationDetail({ ...BASE, situacaoPrevisao: '2026-12-15' })).toBe(
+      'desde 10/11 · previsão 15/12/2026',
+    );
+  });
+});
 
 describe('documento formal', () => {
   it('tamanho em KB ou MB, com virgula', () => {
