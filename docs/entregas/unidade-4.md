@@ -4,7 +4,8 @@
 | :--- | :--- | :--- | :--- |
 | 25/11/2026 | 1.0 | Registro da entrega final da Unidade 4: os dezenove itens pedidos pelo docente com o lugar de cada um no site, o roteiro da apresentação pelas histórias do MVP e os espaços do vídeo e do feedback final do Instituto | Maria Eduarda Marques |
 | 29/11/2026 | 1.1 | Roteiro estruturado da apresentação pelas dezessete histórias do MVP e ligação às lições aprendidas da Unidade 4 | Rodrigo Henrique |
-| 01/12/2026 | 1.2 | Incorporação dos vídeos da apresentação da Unidade 4 e do feedback final do Instituto, síntese da validação de 30/11/2026 e fechamento da entrega | Rodrigo Henrique |
+| 30/11/2026 | 1.2 | Síntese da validação final de 30/11/2026 na seção 3 | Maria Eduarda Marques |
+| 01/12/2026 | 1.3 | Incorporação dos vídeos da apresentação da Unidade 4 e do feedback final do Instituto, síntese da validação de 30/11/2026 e fechamento da entrega | Rodrigo Henrique |
 
 ---
 
@@ -78,7 +79,7 @@ A validação final aconteceu em **30/11/2026**, por videoconferência, percorre
 - **Ajustes combinados:** ocultar a lista de espera e a posição na fila para candidatos no formulário público (`HU-07c`, já implementado na rodada de ajustes de `30/11/2026`) e aprimorar quebras de texto, larguras de coluna e estilo visual da planilha Excel exportada (`HU-13`).
 - **Pedidos novos registrados:** exibir o histórico de versões do documento formal anexado ao instrumento, definir o perfil da Presidência e validar a gestão de contas (`HU-16`) após a implantação da conta administrativa definitiva.
 
-O histórico completo das avaliações realizadas e do alcance de cada sessão está nas seções [7.3.3](../visao/7-equipe-e-cliente.md#733-avaliacoes-realizadas-e-o-que-cada-uma-cobre) e [10.2.8](../requisitos/10-backlog.md#1028-validacao-com-o-instituto).
+O histórico completo das avaliações realizadas e do alcance de cada sessão está nas seções [7.3.3](../visao/7-equipe-e-cliente.md#733-avaliacoes-realizadas-e-o-que-cada-uma-cobre) e [10.2.8](../requisitos/10-backlog.md#1028-validacao-com-o-instituto). A ata da sessão está em conferência pelo Instituto.
 
 ---
 

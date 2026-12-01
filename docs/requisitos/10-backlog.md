@@ -27,6 +27,7 @@
 | 30/11/2026 | 2.18 | Remissão da 10.2.7 à situação da verificação dos RNFs (8.3.1) | Daniel Batista |
 | 30/11/2026 | 2.19 | Conferência da Definition of Done nas dezessete fichas de histórias do MVP e síntese da conferência na 10.1, alinhadas à seção 8.3.1 | Rodrigo Henrique |
 | 30/11/2026 | 2.20 | Ajustes da validação com o Instituto em 12/11/2026 e da proposta apresentada a ele em 30/11/2026: instrumento com nome, código do Instituto, número do instrumento e novos tipos (CA-01a.1); código e coordenador da parte do projeto (CA-01a.3, CA-01a.4); situação do projeto (RF47, CA-01a.5) na HU-01a; meta sem requisito obrigatório e meios de aferição (CA-01b.1, CA-01b.2, CA-01b.3, CA-01b.5, CA-02b.1); inscrição pública que só confirma o recebimento, sem lista de espera nem posição para a pessoa (CA-07a.2, CA-07c.1); telefone dos inscritos abrindo o WhatsApp (CA-07c.7); ajuda na aba de relatórios (CA-05a.8); vaga confirmada pela equipe, com desfazer e data do contato registrada, autorizações por pessoa na lista de inscritos e folha de presença (CA-07b.1, CA-07c.1, CA-07c.3, CA-07c.7, CA-07c.8, CA-07c.9), com o título e a narrativa da HU-07c ajustados; comprovação na meta e arquivos do projeto (HU-04c nova, RF48, CA-04a.1); lista de metas por equipe (CA-02a.1); selo 🔧 retirado dos critérios e valores fechados pela validação (CA-07a.8, CA-07c.3, CA-07c.4, CA-07c.6, CA-08.3, CA-14.5, CA-16.1 a CA-16.3 e HU-07d); rodada de ajustes no MVP e o que continua fora (10.2.6); conferência da Definition of Done da HU-04c e das histórias ajustadas nesta versão (10.1) | Vinicius Vieira |
+| 30/11/2026 | 2.21 | Sessão de validação de 30/11/2026 na 10.2.8; HU-07c e HU-13 validadas com ajuste e HU-16 pendente | Maria Eduarda Marques |
 
 ---
 
@@ -1008,9 +1009,9 @@ A classe diz quando o requisito passa a valer; o resultado da verificação de c
 
 ### 10.2.8 Validação com o Instituto
 
-O recorte foi validado com o Instituto em três sessões: a de 28/09/2026 aprovou o MVP, a de 08/10/2026 confirmou o recorte e a de 29/10/2026, com a demonstração da primeira entrega, respondeu parte dos pontos em aberto da [seção 8.6](8-requisitos.md#86-pontos-em-aberto-e-auditoria-de-lacunas). Os registros de 08/10 e de 29/10 são preliminares e aguardam a conferência do Instituto. Cada sessão avaliou um objeto diferente (o recorte do MVP ou o incremento implementado), e a [seção 7.3.3](../visao/7-equipe-e-cliente.md#733-avaliacoes-realizadas-e-o-que-cada-uma-cobre) diz o que cada uma cobre.
+O recorte foi validado com o Instituto em três sessões: a de 28/09/2026 aprovou o MVP, a de 08/10/2026 confirmou o recorte e a de 29/10/2026, com a demonstração da primeira entrega, respondeu parte dos pontos em aberto da [seção 8.6](8-requisitos.md#86-pontos-em-aberto-e-auditoria-de-lacunas). Os registros de 08/10 e de 29/10 são preliminares e aguardam a conferência do Instituto. A validação final, em 30/11/2026, conferiu o incremento história por história, com a área competente de cada uma. Cada sessão avaliou um objeto diferente (o recorte do MVP ou o incremento implementado), e a [seção 7.3.3](../visao/7-equipe-e-cliente.md#733-avaliacoes-realizadas-e-o-que-cada-uma-cobre) diz o que cada uma cobre.
 
-**Alcance da validação:** o MVP foi aprovado pelo núcleo pedagógico, que também representou o Instituto em 08/10 e em 29/10. As funcionalidades que a [seção 7.3.1](../visao/7-equipe-e-cliente.md#731-area-competente-por-funcionalidade) atribui a outras áreas aguardam a validação da área competente, em especial o relatório e a planilha (HU-05a, HU-05b e HU-13), da área administrativo-financeira.
+**Alcance da validação:** o MVP foi aprovado pelo núcleo pedagógico, que também representou o Instituto em 08/10 e em 29/10. As funcionalidades que a [seção 7.3.1](../visao/7-equipe-e-cliente.md#731-area-competente-por-funcionalidade) atribui a outras áreas foram validadas pela área competente em 30/11/2026, inclusive o relatório e a planilha (HU-05a, HU-05b e HU-13), pela área administrativo-financeira; a planilha teve ajuste na formatação e a administração de contas (HU-16) fica para depois da implantação.
 
 ??? note "Sessão de 28/09/2026"
     Os códigos de história são os da sessão; a correspondência com as histórias derivadas está na 10.2.2.
@@ -1066,3 +1067,15 @@ O recorte foi validado com o Instituto em três sessões: a de 28/09/2026 aprovo
     | Confirmado | A direção liberou a Escola Carnavalesca, projeto em andamento, como piloto do sistema; a autorização de uso de imagem e voz continua opcional e visível na lista de inscritos |
     | Pedidos novos | "Projeto" como referência na interface, com o número do instrumento e o processo SEI; "meios de aferição" no lugar de "requisitos"; metas organizadas por equipe e etapas dentro da meta; comprovação ligada à meta e guardada por data; inscrição que não garante a vaga, com confirmação pela equipe; acesso enxuto para a captação e envio de material por pessoas de fora do Instituto |
     | Seguem em aberto | Avaliação dos pedidos por valor, esforço e Definition of Ready na Sprint Review 5 (19/11/2026); acesso pelo celular, a investigar; validação do relatório e da planilha pela área administrativo-financeira |
+??? note "Sessão de 30/11/2026"
+    | Item | Registro |
+    | :--- | :--- |
+    | Objeto avaliado | Incremento implementado, história por história, na homologação |
+    | Data e formato | 30/11/2026, a partir das 15h11, reunião online com demonstração no ambiente de homologação; ata em conferência pelo Instituto |
+    | Participantes do Instituto | Direção pedagógica; as demais áreas conferiram as suas histórias (lista completa em conferência) |
+    | Participantes da equipe | Maria Eduarda Marques e Rodrigo Henrique; demais em conferência |
+    | Resultado | 14 histórias validadas; 2 com ajuste: HU-07c (a posição na lista de espera não aparece para a pessoa inscrita) e HU-13 (formatação do arquivo exportado; presenças no incremento 3); 1 pendente: HU-16 (administração de contas, a validar depois da implantação). Com essa exceção, o Instituto confirmou a conclusão dos requisitos do MVP |
+    | Validado pela área competente | Ciclo 1 pela Diretoria de Projetos; ciclo 2 pelo Núcleo Pedagógico e pela Direção; relatório, PDF e planilha pelo Administrativo-Financeiro |
+    | Pedidos novos | Guardar as versões anteriores do documento formal (editais e planos de trabalho) para comparação na prestação de contas, a definir tecnicamente; perfil da Presidência com os mesmos acessos da gestão, a validar |
+    | Seguem em aberto | Administração de contas e perfil da Presidência, depois da implantação; ajuste das mensagens da lista de espera e da formatação da planilha |
+
