@@ -60,27 +60,30 @@ export function DetailPanel({
   if (!open) return null;
 
   if (wide) {
+    // Fica abaixo da barra superior do layout (h-14, também sticky), com 1rem de folga acima e abaixo.
     return (
       <aside
         aria-labelledby={headingId}
-        className="sticky top-4 flex max-h-[calc(100dvh-2rem)] w-[27rem] shrink-0 flex-col gap-4 overflow-y-auto rounded-xl border bg-card p-4 text-sm text-card-foreground"
+        className="sticky top-18 flex max-h-[calc(100dvh-5.5rem)] w-[27rem] shrink-0 flex-col overflow-hidden rounded-xl border bg-card text-sm text-card-foreground"
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-muted-foreground">{label}</span>
-          <Button variant="ghost" onClick={onClose}>
-            <XIcon data-icon="inline-start" />
-            Fechar
-          </Button>
+        <div className="flex shrink-0 flex-col gap-2 border-b p-4 pb-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">{label}</span>
+            <Button variant="ghost" onClick={onClose}>
+              <XIcon data-icon="inline-start" />
+              Fechar
+            </Button>
+          </div>
+          <h2
+            ref={heading}
+            id={headingId}
+            tabIndex={-1}
+            className="text-lg font-semibold outline-none"
+          >
+            {title}
+          </h2>
         </div>
-        <h2
-          ref={heading}
-          id={headingId}
-          tabIndex={-1}
-          className="text-lg font-semibold outline-none"
-        >
-          {title}
-        </h2>
-        {children}
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">{children}</div>
       </aside>
     );
   }
@@ -90,16 +93,16 @@ export function DetailPanel({
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="w-full gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-none"
+        className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none"
       >
-        <div className="flex items-center gap-2 border-b p-2">
+        <div className="flex shrink-0 items-center gap-2 border-b p-2">
           <Button variant="ghost" onClick={onClose}>
             <ArrowLeftIcon data-icon="inline-start" />
             Voltar
           </Button>
           <span className="text-muted-foreground">{label}</span>
         </div>
-        <div className="flex flex-col gap-4 p-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
           <SheetTitle className="text-lg font-semibold">{title}</SheetTitle>
           {children}
         </div>

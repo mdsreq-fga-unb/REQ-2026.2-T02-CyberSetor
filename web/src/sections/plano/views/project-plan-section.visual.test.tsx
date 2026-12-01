@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { clearLocalSession, signIn } from '@/auth/session';
+import type { Instrument } from '@/types/instrumentos';
 import type { Goal } from '@/types/metas';
 import { ProjectPlanSection } from './project-plan-section';
 
@@ -89,6 +90,22 @@ const GOALS: Goal[] = [
   }),
 ];
 
+const INSTRUMENT = {
+  id: 'i',
+  versao: 1,
+  tipo: 'TERMO_FOMENTO',
+  nome: 'Escola Carnavalesca',
+  codigo: 'INS 061',
+  numeroInstrumento: null,
+  orgaoConcedente: 'Secretaria de Cultura',
+  numeroProcesso: '00150-00000001/2026-01',
+  valorGlobal: '100000.00',
+  dataCelebracao: '2026-01-10',
+  vigenciaInicio: '2026-02-01',
+  vigenciaFim: '2026-12-31',
+  ativo: true,
+} as Instrument;
+
 describe.each([
   ['celular', 360, 2200],
   ['desktop', 1280, 1100],
@@ -125,7 +142,7 @@ describe.each([
             goals={GOALS}
             canRegister
             readsManagementFiles
-            instrumentHref="/instrumentos/i"
+            instrument={INSTRUMENT}
             actions={{
               onEditGoal: noop,
               onNewGoal: noop,

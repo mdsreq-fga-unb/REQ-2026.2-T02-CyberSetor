@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { DateField, MoneyField, TextField } from '@/components/form/fields';
@@ -105,12 +105,16 @@ export function InstrumentFormDialog({
   instrument,
   onClose,
   onSaved,
+  focusField,
 }: {
   open: boolean;
   instrument: Instrument | null;
   onClose: () => void;
   onSaved: (result: SavedInstrument) => void;
+  /** Campo que recebe o foco ao abrir, quando se vem completar um dado que falta. */
+  focusField?: keyof FormValues;
 }) {
+  const popup = useRef<HTMLDivElement>(null);
   const save = useSaveInstrument();
   const freshInstrument = useFreshInstrument();
   const [failure, setFailure] = useState<string | null>(null);
@@ -169,7 +173,15 @@ export function InstrumentFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !form.formState.isSubmitting && close()}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+      <DialogContent
+        ref={popup}
+        initialFocus={
+          focusField
+            ? () => popup.current?.querySelector<HTMLElement>(`#${focusField}`) ?? true
+            : undefined
+        }
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl"
+      >
         <DialogHeader>
           <DialogTitle>{instrument ? 'Editar projeto' : 'Novo projeto'}</DialogTitle>
           <DialogDescription>

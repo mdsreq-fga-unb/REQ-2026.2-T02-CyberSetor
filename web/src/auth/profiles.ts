@@ -45,6 +45,9 @@ export const SITUATION_EDITORS: readonly Perfil[] = [
 // Cadastram projeto, como na API (POST /instruments).
 export const INSTRUMENT_CREATORS: readonly Perfil[] = ['PRESIDENCIA_GESTAO', 'CAPTACAO'];
 
+// Editam o cadastro do projeto, como na API (PATCH /instruments/:id).
+export const INSTRUMENT_EDITORS: readonly Perfil[] = ['PRESIDENCIA_GESTAO'];
+
 // A captação vê a lista, a ficha e a situação dos projetos, sem metas, atividades nem arquivos.
 export const INSTRUMENT_CARD_ONLY: readonly Perfil[] = ['CAPTACAO'];
 

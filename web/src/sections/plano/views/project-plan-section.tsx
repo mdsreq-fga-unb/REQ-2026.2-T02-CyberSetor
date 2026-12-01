@@ -1,13 +1,15 @@
 'use client';
 
 import { PlusIcon, TriangleAlertIcon } from 'lucide-react';
-import Link from 'next/link';
 import { useState } from 'react';
+import { useSession } from '@/auth/hooks/use-session';
+import { INSTRUMENT_EDITORS } from '@/auth/profiles';
+import type { Perfil } from '@/auth/types';
 import { CheckList } from '@/components/check-list';
 import { ListCard, ListError, TableSkeleton } from '@/components/list/list-states';
 import { MatrixTable, type MatrixColumn, type MatrixGroup } from '@/components/matrix-table';
 import { Badge } from '@/components/ui/badge';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import {
   Table,
   TableBody,
@@ -23,8 +25,10 @@ import { formatDate, formatDateTime, formatNumber } from '@/lib/br';
 import { useStoredChoice } from '@/hooks/use-stored-choice';
 import { useProjectFiles } from '@/queries/arquivos';
 import { useWorkPlan } from '@/queries/plano';
-import type { Instrument } from '@/types/instrumentos';
+import type { Instrument, SavedInstrument } from '@/types/instrumentos';
 import type { Goal } from '@/types/metas';
+import { sendableFolders } from '@/sections/arquivos/format';
+import { InstrumentFormDialog } from '@/sections/instrumentos/instrument-form-dialog';
 import { goalLabel, goalNumber, goalTree } from '@/sections/metas/goal-tree';
 import { measurementMeans } from '@/sections/metas/goal-signal';
 import type { PlanVersion, RepactuatedGoal } from '@/types/plano';
@@ -33,6 +37,11 @@ import { PlanVersionDialog } from '../plan-version-dialog';
 import { planParts, type PlanPart } from '../plan-check';
 
 const COLUMNS = 4;
+
+const GOAL_EDITOR: Perfil = 'PRESIDENCIA_GESTAO';
+
+/** Ação do "Completar", ou o texto de quem completa quando o perfil não resolve a parte. */
+type Completion = { run: () => void } | { hint: string } | null;
 
 function loadFailure(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) {
@@ -234,7 +243,7 @@ function PlanCheck({
   complete,
 }: {
   parts: PlanPart[];
-  complete: (part: PlanPart) => (() => void) | string | null;
+  complete: (part: PlanPart) => Completion;
 }) {
   const done = parts.filter((part) => part.done).length;
   return (
@@ -253,25 +262,17 @@ function PlanCheck({
             done: part.done,
             missing: !part.done,
             note: part.note,
-            action:
-              typeof action === 'string' ? (
-                <Link
-                  href={action}
-                  aria-label={`Completar ${part.title.toLowerCase()}`}
-                  className={buttonVariants({ variant: 'link' })}
-                >
-                  Completar
-                </Link>
-              ) : action ? (
-                <Button
-                  variant="link"
-
-                  aria-label={`Completar ${part.title.toLowerCase()}`}
-                  onClick={action}
-                >
-                  Completar
-                </Button>
-              ) : null,
+            action: !action ? null : 'hint' in action ? (
+              <span className="shrink-0 text-sm text-muted-foreground">{action.hint}</span>
+            ) : (
+              <Button
+                variant="link"
+                aria-label={`Completar ${part.title.toLowerCase()}`}
+                onClick={action.run}
+              >
+                Completar
+              </Button>
+            ),
           };
         })}
       />
@@ -288,7 +289,6 @@ export function ProjectPlanSection({
   goals,
   canRegister,
   instrument,
-  instrumentHref,
   readsManagementFiles = false,
   actions,
 }: {
@@ -296,13 +296,13 @@ export function ProjectPlanSection({
   goals: Goal[];
   canRegister: boolean;
   instrument?: Instrument;
-  /** Onde se completa a identificação (o cadastro do projeto). */
-  instrumentHref?: string;
   readsManagementFiles?: boolean;
   actions?: PlanActions;
 }) {
   const plan = useWorkPlan(projectId);
+  const perfil = useSession().session?.perfil as Perfil | undefined;
   const [registering, setRegistering] = useState(false);
+  const [editingInstrument, setEditingInstrument] = useState(false);
   const [storedView, chooseView] = useStoredChoice('cybersetor-plano-visao', PLAN_VIEWS);
   const view: PlanView = storedView ?? 'MATRIZ';
   const files = useProjectFiles(projectId, undefined, readsManagementFiles);
@@ -313,16 +313,43 @@ export function ProjectPlanSection({
   });
   const canEditGoals = canRegister && !!actions;
 
-  const complete = (part: PlanPart): (() => void) | string | null => {
-    if (part.id === 'IDENTIFICACAO') return instrumentHref ?? null;
-    if (part.id === 'PLANO_ASSINADO') return actions?.onAttachPlan ?? null;
-    if (!canEditGoals || !actions) return null;
-    return () => {
-      chooseView(null);
-      if (part.firstMissing) actions.onEditGoal(part.firstMissing);
-      else if (goals.length === 0) actions.onNewGoal();
-    };
+  const canEditInstrument = !!instrument && !!perfil && INSTRUMENT_EDITORS.includes(perfil);
+
+  // Quem é do perfil certo, mas não pode agir agora (projeto encerrado), não recebe texto.
+  const complete = (part: PlanPart): Completion => {
+    if (part.id === 'IDENTIFICACAO') {
+      if (canEditInstrument) return { run: () => setEditingInstrument(true) };
+      return perfil && INSTRUMENT_EDITORS.includes(perfil) ? null : { hint: 'a gestão completa' };
+    }
+    if (part.id === 'PLANO_ASSINADO') {
+      if (actions?.onAttachPlan) return { run: actions.onAttachPlan };
+      return sendableFolders(perfil).includes('DOCUMENTOS_GESTAO')
+        ? null
+        : { hint: 'a gestão ou o Núcleo anexa' };
+    }
+    if (canEditGoals && actions) {
+      return {
+        run: () => {
+          chooseView(null);
+          if (part.firstMissing) actions.onEditGoal(part.firstMissing);
+          else if (goals.length === 0) actions.onNewGoal();
+        },
+      };
+    }
+    return perfil === GOAL_EDITOR ? null : { hint: 'a gestão completa' };
   };
+
+  function instrumentSaved({ instrumento, numeroProcessoRepetido }: SavedInstrument) {
+    toast.add(
+      numeroProcessoRepetido
+        ? {
+            type: 'warning',
+            title: 'Projeto salvo',
+            description: `Outro projeto já usa o processo SEI ${instrumento.numeroProcesso}.`,
+          }
+        : { type: 'success', title: 'Projeto salvo' },
+    );
+  }
   const outside = goals.filter((goal) => plan.data?.foraDaVigencia.includes(goal.id));
 
   return (
@@ -439,6 +466,16 @@ export function ProjectPlanSection({
             </ul>
           </section>
         </>
+      )}
+
+      {instrument && (
+        <InstrumentFormDialog
+          open={editingInstrument}
+          instrument={instrument}
+          focusField="numeroInstrumento"
+          onClose={() => setEditingInstrument(false)}
+          onSaved={instrumentSaved}
+        />
       )}
 
       {registering && (

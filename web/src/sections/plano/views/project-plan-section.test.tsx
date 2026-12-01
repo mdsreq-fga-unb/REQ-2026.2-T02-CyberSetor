@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearLocalSession, signIn } from '@/auth/session';
 import { Toaster } from '@/components/ui/toast';
+import type { Perfil } from '@/auth/types';
+import type { Instrument } from '@/types/instrumentos';
 import type { Goal } from '@/types/metas';
 import type { WorkPlan } from '@/types/plano';
 import { ProjectPlanSection, type PlanActions } from './project-plan-section';
@@ -60,7 +62,7 @@ function json(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), { status });
 }
 
-async function signedIn(routes: Record<string, Route>) {
+async function signedIn(routes: Record<string, Route>, perfil: Perfil = 'PRESIDENCIA_GESTAO') {
   const calls: { key: string; body: unknown }[] = [];
   vi.stubGlobal(
     'fetch',
@@ -71,7 +73,7 @@ async function signedIn(routes: Record<string, Route>) {
       if (key === 'POST /auth/login') {
         return json(200, {
           accessToken: 't',
-          perfil: 'PRESIDENCIA_GESTAO',
+          perfil,
           deveTrocarSenha: false,
         });
       }
@@ -278,7 +280,24 @@ describe('ProjectPlanSection', () => {
       resultado: null,
     } as Goal;
 
-    function renderMatrix(actions: PlanActions) {
+    const INSTRUMENT = {
+      id: 'i',
+      versao: 4,
+      tipo: 'TERMO_FOMENTO',
+      nome: 'Escola Carnavalesca',
+      codigo: 'INS 061',
+      numeroInstrumento: null,
+      orgaoConcedente: 'Secretaria de Cultura',
+      numeroProcesso: '00150-00000001/2026-01',
+      valorGlobal: '100000.00',
+      dataCelebracao: '2026-01-10',
+      vigenciaInicio: '2026-02-01',
+      vigenciaFim: '2026-12-31',
+      ativo: true,
+    } as Instrument;
+    const FILES = `GET /projects/${PROJECT_ID}/files`;
+
+    function renderMatrix(actions?: PlanActions, canRegister = true) {
       const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
       render(
         <QueryClientProvider client={client}>
@@ -286,9 +305,9 @@ describe('ProjectPlanSection', () => {
             <ProjectPlanSection
               projectId={PROJECT_ID}
               goals={[SOLTA, META, ETAPA]}
-              canRegister
+              canRegister={canRegister}
               readsManagementFiles
-              instrumentHref="/instrumentos/i"
+              instrument={INSTRUMENT}
               actions={actions}
             />
           </Toaster>
@@ -320,14 +339,74 @@ describe('ProjectPlanSection', () => {
       ).toBeInTheDocument();
       expect(within(parts).getByText('1 etapa sem equipe')).toBeInTheDocument();
       expect(within(parts).getByText('1 meta sem início ou término')).toBeInTheDocument();
-      expect(within(parts).getByRole('link', { name: 'Completar identificação' })).toHaveAttribute(
-        'href',
-        '/instrumentos/i',
-      );
       fireEvent.click(within(parts).getByRole('button', { name: 'Completar equipes' }));
       expect(spy.onEditGoal).toHaveBeenCalledWith(ETAPA);
       fireEvent.click(within(parts).getByRole('button', { name: 'Completar plano assinado' }));
       expect(spy.onAttachPlan).toHaveBeenCalled();
+    });
+
+    it('a gestao completa a identificacao ali mesmo, com o numero do instrumento em foco', async () => {
+      const calls = await signedIn({
+        [PLAN]: () => ({ status: 200, body: EMPTY }),
+        [FILES]: () => ({ status: 200, body: [] }),
+        [`PATCH /instruments/${INSTRUMENT.id}`]: () => ({
+          status: 200,
+          body: {
+            instrumento: { ...INSTRUMENT, versao: 5, numeroInstrumento: '123/2026' },
+            numeroProcessoRepetido: false,
+          },
+        }),
+      });
+      renderMatrix(actions());
+
+      const parts = await screen.findByRole('list', { name: 'Partes do plano de trabalho' });
+      fireEvent.click(within(parts).getByRole('button', { name: 'Completar identificação' }));
+
+      const dialog = await screen.findByRole('dialog', { name: 'Editar projeto' });
+      const number = within(dialog).getByLabelText('Número do instrumento');
+      await waitFor(() => expect(number).toHaveFocus());
+      fireEvent.change(number, { target: { value: '123/2026' } });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar projeto' }));
+
+      expect(await screen.findByText('Projeto salvo')).toBeInTheDocument();
+      const patch = calls.find((call) => call.key === `PATCH /instruments/${INSTRUMENT.id}`);
+      expect(patch?.body).toMatchObject({ versao: 4, numeroInstrumento: '123/2026' });
+    });
+
+    it('o Nucleo nao completa o que e da gestao e anexa o plano assinado', async () => {
+      await signedIn(
+        {
+          [PLAN]: () => ({ status: 200, body: EMPTY }),
+          [FILES]: () => ({ status: 200, body: [] }),
+        },
+        'NUCLEO_PEDAGOGICO',
+      );
+      const spy = actions();
+      renderMatrix(spy, false);
+
+      const parts = await screen.findByRole('list', { name: 'Partes do plano de trabalho' });
+      const identification = within(parts).getByText('Identificação').closest('li')!;
+      expect(within(identification).queryByRole('button')).toBeNull();
+      expect(within(identification).getByText('a gestão completa')).toBeInTheDocument();
+      expect(within(parts).queryByRole('button', { name: 'Completar equipes' })).toBeNull();
+      expect(within(parts).getAllByText('a gestão completa')).toHaveLength(3);
+      fireEvent.click(within(parts).getByRole('button', { name: 'Completar plano assinado' }));
+      expect(spy.onAttachPlan).toHaveBeenCalled();
+    });
+
+    it('quem le os documentos de gestao sem enviar ve quem anexa o plano', async () => {
+      await signedIn(
+        {
+          [PLAN]: () => ({ status: 200, body: EMPTY }),
+          [FILES]: () => ({ status: 200, body: [] }),
+        },
+        'ADMINISTRATIVO_FINANCEIRO',
+      );
+      renderMatrix({ ...actions(), onAttachPlan: undefined }, false);
+
+      const parts = await screen.findByRole('list', { name: 'Partes do plano de trabalho' });
+      expect(within(parts).queryByRole('button', { name: /Completar/ })).toBeNull();
+      expect(within(parts).getByText('a gestão ou o Núcleo anexa')).toBeInTheDocument();
     });
 
     it('a matriz agrupa por meta, com as etapas e as acoes da meta', async () => {

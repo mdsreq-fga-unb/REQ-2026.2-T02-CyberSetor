@@ -903,7 +903,6 @@ export function ProjectGoalsView({
               goals={goals.data ?? []}
               canRegister={canEdit}
               instrument={instrument.data}
-              instrumentHref={partsHref}
               readsManagementFiles={folders.includes('DOCUMENTOS_GESTAO')}
               actions={{
                 onEditGoal: (goal) => form.show({ goal }),
