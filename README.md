@@ -50,10 +50,10 @@ O sistema unifica a cadeia de dados das atividades socioculturais realizadas no 
 - [x] **Vídeo de apresentação:** [Apresentação no YouTube (12m 23s)](https://youtu.be/VjhMRD6nAn4).
 
 ### Unidade 4 – Consolidação e Entrega Final
-- [ ] Homologação final e transição do produto.
-- [ ] Avaliação dos impactos da intervenção social.
-- [ ] Relatório final e documentação consolidada.
-- [ ] Vídeo de encerramento da disciplina.
+- [x] **Homologação final e produto disponível para uso:** [Sistema online (homologação)](https://cybersetor-web.netvitae.org) e [contrato da API](https://cybersetor-api.netvitae.org/docs).
+- [x] **Feedback final do Instituto (validação do MVP em 30/11):** [Gravação no YouTube (1h 08m 30s)](https://youtu.be/WI2FSG4gliI).
+- [x] **Documentação consolidada, RNFs e lições aprendidas:** [Síntese da Unidade 4](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-CyberSetor/entregas/unidade-4/) e [Lições aprendidas](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-CyberSetor/licoes-aprendidas/unidade-4/).
+- [x] **Vídeo de apresentação das entregas:** [Apresentação no YouTube (26m 56s)](https://youtu.be/d5jU_5gny7w).
 
 ---
 

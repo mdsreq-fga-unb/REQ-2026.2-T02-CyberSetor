@@ -212,12 +212,10 @@ As avaliações não são equivalentes. Aprovar o recorte do MVP não significa 
 
 **Avaliações internas.** A Sprint Review sem o Instituto, a revisão cruzada entre duplas, a conferência da [Definition of Ready](../requisitos/9-dor-dod.md#91-definition-of-ready-dor) e os testes automatizados são **verificação**: confirmam que o requisito está bem escrito e que o incremento cumpre os critérios de aceitação, mas não que atende à necessidade do Instituto. O que é verificado internamente fica *pendente de validação externa* até a sessão seguinte com a área competente.
 
-**Plano de validação com a área administrativo-financeira.** O relatório de execução (HU-05a), o PDF diagramado (HU-05b) e a planilha (HU-13) foram aprovados no recorte do MVP pelo núcleo pedagógico, mas a área que responde por eles (7.3.1) ainda não os validou:
-
-Em 30/11/2026 a área validou o relatório (HU-05a) e o PDF (HU-05b), e validou a planilha (HU-13) com ajuste na formatação do arquivo; o plano abaixo registra como essa validação foi preparada.
+**Plano de validação com a área administrativo-financeira.** O relatório de execução (HU-05a), o PDF diagramado (HU-05b) e a planilha (HU-13) foram aprovados no recorte do MVP pelo núcleo pedagógico, e a validação pela área que responde por eles (7.3.1) foi preparada com o plano abaixo. Em 30/11/2026 a área validou o relatório (HU-05a) e o PDF (HU-05b), e validou a planilha (HU-13) com ajuste na formatação do arquivo.
 
 1. **Objeto:** o relatório, o PDF e a planilha implementados, no ambiente de homologação, com os dados de teste de um projeto com metas atingidas, não atingidas e com justificativa.
 2. **Quem avalia:** a coordenação administrativo-financeira, com o acompanhamento da Product Owner interna.
 3. **O que se considera:** os critérios de aceitação das três histórias e três perguntas: o relatório tem o que a prestação de contas ao financiador exige; a trava por falta de justificativa corresponde à regra da área; os formatos da planilha servem à conferência da área.
-4. **Quando:** no próximo encontro com o Instituto, a combinar com a direção pedagógica.
+4. **Quando:** na validação final de 30/11/2026.
 5. **Registro:** o resultado vai para a ata e para a [seção 10.2.8](../requisitos/10-backlog.md#1028-validacao-com-o-instituto); falhas e dúvidas viram itens no backlog, com nova verificação depois da correção. Até lá, as três histórias seguem aprovadas apenas no recorte.
