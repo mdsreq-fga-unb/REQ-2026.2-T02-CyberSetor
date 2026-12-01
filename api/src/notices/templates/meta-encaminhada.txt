@@ -1,0 +1,10 @@
+{{titulo}}
+
+A {{meta}} passou para a equipe {{equipe}}. Você continua como responsável por ela.
+
+{{#if url}}
+Abrir no CyberSetor: {{url}}
+
+{{/if}}
+Instituto No Setor · CyberSetor
+Aviso automático para a equipe responsável.

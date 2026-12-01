@@ -18,8 +18,10 @@ import {
 import { INSTRUMENT_READERS } from '../instruments/instruments.controller.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ReportPendencia } from '../reports/report-finalization.js';
+import { goalNumber } from '../goals/goal-steps.js';
 import {
   blockedReportEmail,
+  forwardedGoalEmail,
   goalDigestEmail,
   type GoalDigest,
   type GoalLine,
@@ -74,6 +76,13 @@ export interface BlockedReport {
   to: string;
   pendencias: readonly ReportPendencia[];
   /** Quem tentou finalizar já viu a recusa na tela e não recebe o e-mail. */
+  autorId: string;
+}
+
+export interface ForwardedGoal {
+  metaId: string;
+  versao: number;
+  /** Quem encaminhou já sabe e não recebe o e-mail. */
   autorId: string;
 }
 
@@ -184,7 +193,43 @@ export class NoticesService {
     }
   }
 
-  private projectUrl(project: ProjectRow, tab: 'prazos' | 'relatorios'): string | null {
+  /** Nunca lança: o encaminhamento não depende do aviso. */
+  async goalForwarded({ metaId, versao, autorId }: ForwardedGoal): Promise<void> {
+    try {
+      const goal = await this.prisma.meta.findUniqueOrThrow({
+        where: { id: metaId },
+        select: {
+          ...GOAL,
+          metaPai: { select: { ordem: true } },
+          setor: { select: { nome: true } },
+        },
+      });
+      const equipe = goal.setor?.nome;
+      if (!equipe) return;
+      const numero = goalNumber(goal.ordem, goal.metaPai);
+      for (const usuario of active(goal.responsavel).filter((person) => person.id !== autorId)) {
+        const item: NoticeItem = {
+          chave: `${TipoAvisoEmail.ENCAMINHAMENTO}:${goal.id}:${versao}:${usuario.id}`,
+          tipo: TipoAvisoEmail.ENCAMINHAMENTO,
+          usuario,
+          projetoId: goal.projeto.id,
+          metaId: goal.id,
+        };
+        await this.deliver([item], TipoAvisoEmail.ENCAMINHAMENTO, () =>
+          forwardedGoalEmail({
+            projeto: goal.projeto.codigo,
+            numero,
+            equipe,
+            url: this.projectUrl(goal.projeto, 'metas'),
+          }),
+        );
+      }
+    } catch (error) {
+      this.logger.error(`Aviso de encaminhamento não registrado: ${String(error)}`);
+    }
+  }
+
+  private projectUrl(project: ProjectRow, tab: 'prazos' | 'relatorios' | 'metas'): string | null {
     if (!this.webUrl) return null;
     return `${this.webUrl}/instrumentos/${project.instrumentoId}/projetos/${project.id}#${tab}`;
   }

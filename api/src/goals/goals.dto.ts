@@ -1,7 +1,8 @@
-import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   ArrayUnique,
   IsArray,
   IsEnum,
@@ -26,6 +27,7 @@ import {
 import { SectorRefResponse } from '../sectors/sectors.dto.js';
 import { COMPLETION_FIELDS, type CompletionField } from './goal-completion.js';
 import { DEADLINE_ALERTS, type DeadlineAlert } from './goal-deadline.js';
+import { MAX_STEP_TEXT } from './goal-steps.js';
 
 const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
@@ -138,9 +140,19 @@ export class CreateGoalDto {
   @IsOptional()
   @IsUUID()
   setorId?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Meta do mesmo projeto da qual esta é etapa; só na criação, e um nível só',
+  })
+  @IsOptional()
+  @IsUUID()
+  metaPaiId?: string | null;
 }
 
-export class UpdateGoalDto extends PartialType(CreateGoalDto, { skipNullProperties: false }) {
+export class UpdateGoalDto extends PartialType(OmitType(CreateGoalDto, ['metaPaiId'] as const), {
+  skipNullProperties: false,
+}) {
   @ApiProperty({ description: 'Versão lida; edição sobre versão antiga é recusada com 409' })
   @IsInt()
   @Min(1)
@@ -166,6 +178,34 @@ export class ChangeSituationDto {
   @IsString()
   @MaxLength(1000)
   justificativa?: string;
+}
+
+export class CreateStepsDto {
+  @ApiProperty({
+    type: [String],
+    example: ['Etapa 1.1 - Ensaio aberto', '1.2) Desfile na Esplanada'],
+    description:
+      'Uma etapa por linha; o número do quadro ("Etapa 1.3 -", "1.3)", "1.3:") sai, e linhas vazias são ignoradas',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(MAX_STEP_TEXT, { each: true })
+  linhas!: string[];
+}
+
+export class ForwardGoalDto {
+  @ApiProperty({ description: 'Equipe que passa a cuidar da meta, entre as ativas' })
+  @IsUUID()
+  setorId!: string;
+
+  @ApiProperty({
+    description: 'Versão lida; encaminhamento sobre versão antiga é recusado com 409',
+  })
+  @IsInt()
+  @Min(1)
+  versao!: number;
 }
 
 export class RecordResultDto {
@@ -298,8 +338,14 @@ export class GoalResponse {
   @ApiProperty()
   projetoId!: string;
 
-  @ApiProperty({ description: 'Número da meta no projeto, na ordem de cadastro' })
+  @ApiProperty({ description: 'Posição da meta no projeto, ou da etapa dentro da meta' })
   ordem!: number;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Meta da qual esta é etapa' })
+  metaPaiId!: string | null;
+
+  @ApiProperty({ example: '1.2', description: 'Número pela ordem: "1" na meta, "1.2" na etapa' })
+  numero!: string;
 
   @ApiProperty({ enum: OrigemMeta })
   origem!: OrigemMeta;
@@ -341,7 +387,8 @@ export class GoalResponse {
   requisitos!: GoalRequirementResponse[];
 
   @ApiProperty({
-    description: 'Meta sem indicador, forma de comprovação ou período não entra na apuração',
+    description:
+      'Etapa ou meta sem etapas sem indicador, forma de comprovação ou período: não entra na apuração. A meta com etapas nunca fica em rascunho',
   })
   rascunho!: boolean;
 
