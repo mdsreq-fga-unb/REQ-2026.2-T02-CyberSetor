@@ -53,6 +53,14 @@ describe('perfis de acesso', () => {
     expect(hrefs.includes('/setores')).toBe(perfil !== 'CONCEDENTE_AUDITORIA');
   });
 
+  it('modalidades e equipes ficam no grupo de cadastros', () => {
+    const registry = NAVIGATION.filter((item) => item.group === 'Cadastros');
+    expect(registry.map((item) => [item.label, item.href])).toEqual([
+      ['Modalidades', '/modalidades'],
+      ['Equipes', '/setores'],
+    ]);
+  });
+
   it('item restrito so aparece para os perfis autorizados', () => {
     const items = [
       { href: '/a', label: 'A' },

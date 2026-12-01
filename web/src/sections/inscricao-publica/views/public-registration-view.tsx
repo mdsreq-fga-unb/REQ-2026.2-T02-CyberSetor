@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CircleCheckIcon, HourglassIcon } from 'lucide-react';
+import { CircleCheckIcon } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -125,14 +125,12 @@ function RegistrationForm({
   codigo,
   onSubmitted,
   onClosed,
-  onFull,
   onNoticeChanged,
 }: {
   form: PublicForm;
   codigo: string;
   onSubmitted: (result: SubmittedRegistration) => void;
   onClosed: () => void;
-  onFull: () => void;
   onNoticeChanged: () => void;
 }) {
   const submit = useSubmitRegistration(codigo);
@@ -155,7 +153,6 @@ function RegistrationForm({
       onSubmitted(await submit.mutateAsync(submissionOf(values, form)));
     } catch (error) {
       if (error instanceof ApiError && error.code === 'REGISTRATION_CLOSED') return onClosed();
-      if (error instanceof ApiError && error.code === 'REGISTRATION_FULL') return onFull();
       if (
         error instanceof ApiError &&
         (error.code === 'NOTICE_OUTDATED' || error.code === 'TERM_OUTDATED')
@@ -182,12 +179,6 @@ function RegistrationForm({
           <h1>Inscrição: {form.atividade.titulo}</h1>
         </CardTitle>
         <ActivitySummary activity={form.atividade} />
-        {form.vagasEsgotadas && (
-          <p role="status" className="text-sm font-medium">
-            As vagas já foram preenchidas. Quem se inscrever agora entra na lista de espera, pela
-            ordem de chegada.
-          </p>
-        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <Presentation form={form} />
@@ -312,26 +303,19 @@ export function PublicRegistrationView({ codigo }: { codigo: string }) {
   const [closed, setClosed] = useState(false);
 
   if (submitted) {
-    const waiting = submitted.situacao === 'LISTA_ESPERA';
-    const Icon = waiting ? HourglassIcon : CircleCheckIcon;
     return (
       <Card>
         <CardHeader className="items-center text-center">
-          <Icon aria-hidden="true" className="size-10 text-primary" />
+          <CircleCheckIcon aria-hidden="true" className="size-10 text-primary" />
           <CardTitle className="text-xl">
-            <h1>{waiting ? 'Você está na lista de espera' : 'Inscrição confirmada'}</h1>
+            <h1>Inscrição recebida</h1>
           </CardTitle>
           <CardDescription>{submitted.atividade.titulo}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 text-center text-sm">
-          {waiting ? (
-            <p className="text-base font-medium">
-              Sua posição: {submitted.posicaoEspera}º lugar. Se abrir uma vaga, o Instituto chama
-              pela ordem da lista.
-            </p>
-          ) : (
-            <p className="text-base font-medium">Sua vaga está garantida.</p>
-          )}
+          <p className="text-base font-medium">
+            O Instituto vai entrar em contato para confirmar a sua vaga.
+          </p>
           <p>
             {formatActivityWhen(submitted.atividade)} · {submitted.atividade.local}
           </p>
@@ -375,17 +359,6 @@ export function PublicRegistrationView({ codigo }: { codigo: string }) {
     );
   }
 
-  if (form.data.aberta && form.data.vagasEsgotadas && !form.data.listaEspera) {
-    return (
-      <Message
-        title="Vagas esgotadas"
-        text="As vagas desta atividade já foram preenchidas. Fale com a equipe do Instituto para saber de novas turmas."
-        activity={form.data.atividade}
-        contact={form.data.contatoWhatsapp}
-      />
-    );
-  }
-
   if (closed || !form.data.aberta) {
     const { prazoInscricao, prazoHora } = form.data;
     return (
@@ -408,7 +381,6 @@ export function PublicRegistrationView({ codigo }: { codigo: string }) {
       codigo={codigo}
       onSubmitted={setSubmitted}
       onClosed={() => setClosed(true)}
-      onFull={() => void form.refetch()}
       onNoticeChanged={() => void form.refetch()}
     />
   );

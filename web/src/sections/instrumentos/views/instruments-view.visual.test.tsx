@@ -2,12 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { clearLocalSession, signIn } from '@/auth/session';
-import type { Instrument, InstrumentType } from '@/types/instrumentos';
+import type { Instrument, InstrumentSituation, InstrumentType } from '@/types/instrumentos';
 import { InstrumentsView } from './instruments-view';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const TYPES: InstrumentType[] = ['EDITAL', 'EMENDA', 'PARCERIA'];
+const SITUATIONS: InstrumentSituation[] = ['EM_EXECUCAO', 'AGUARDANDO_RECURSO', 'TRAVADO'];
 
 const INSTRUMENTS: Instrument[] = Array.from({ length: 12 }, (_, index) => ({
   id: `00000000-0000-4000-8000-0000000004${String(index).padStart(2, '0')}`,
@@ -21,6 +22,13 @@ const INSTRUMENTS: Instrument[] = Array.from({ length: 12 }, (_, index) => ({
   vigenciaFim: '2027-03-31',
   ativo: index !== 2,
   documentoFormalEm: index % 4 === 1 ? null : '2026-03-12T14:30:00.000Z',
+  nome: index === 5 ? null : `Oficinas culturais do Setor Comercial Sul ${index + 1}`,
+  codigo: `INS 0${String(index + 50)}`,
+  numeroInstrumento: null,
+  situacao: SITUATIONS[index % SITUATIONS.length],
+  situacaoObservacao: null,
+  situacaoPrevisao: index % 3 === 2 ? '2026-12-15' : null,
+  situacaoDesde: '2026-11-10T15:00:00.000Z',
 }));
 
 function json(body: unknown): Response {

@@ -1,27 +1,23 @@
 'use client';
 
 import Link from 'next/link';
-import {
-  AlertTriangleIcon,
-  CalendarClockIcon,
-  CalendarDaysIcon,
-  KeyRoundIcon,
-  LockIcon,
-  TargetIcon,
-  UsersIcon,
-} from 'lucide-react';
+import { KeyRoundIcon, LockIcon, UsersIcon } from 'lucide-react';
 import { ApiStatus } from '@/components/api-status';
 import { ListError } from '@/components/list/list-states';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { profileLabel } from '@/auth/profiles';
 import { useDashboard } from '@/queries/painel';
+import { useInstruments } from '@/queries/instrumentos';
+import { formatDate } from '@/lib/br';
+import type { Perfil } from '@/auth/types';
 import { paths } from '@/routes/paths';
 import type { Dashboard, Panel } from '@/types/painel';
 import {
   DeadlineList,
   OpenRegistrations,
   PanelCard,
+  ProjectList,
   SummaryWidget,
   TermList,
   UnownedGoalList,
@@ -54,28 +50,77 @@ function firstName(nome: string): string {
   return nome.trim().split(/\s+/)[0] ?? nome;
 }
 
-function subtitleOf(dashboard: Dashboard): string {
+/** Cumprimento pela hora local de quem abre a tela. */
+export function greetingAt(date: Date): string {
+  const hour = date.getHours();
+  if (hour < 12) return 'Bom dia';
+  if (hour < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
+const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+function profileOf(dashboard: Dashboard): string {
   const { perfil, setor } = dashboard.usuario;
   return setor ? `${profileLabel(perfil)} · ${setor.nome}` : profileLabel(perfil);
 }
 
+/** Dia da semana e data de hoje, pela data do painel, seguidos do perfil. */
+export function subtitleOf(dashboard: Dashboard, hoje?: string): string {
+  if (!hoje) return profileOf(dashboard);
+  const weekday = WEEKDAYS[new Date(`${hoje}T00:00:00Z`).getUTCDay()];
+  return `${weekday}, ${formatDate(hoje)} · ${profileOf(dashboard)}`;
+}
+
+const PROJECT_READERS: Perfil[] = [
+  'PRESIDENCIA_GESTAO',
+  'NUCLEO_PEDAGOGICO',
+  'ADMINISTRATIVO_FINANCEIRO',
+];
+
+function ProjectsCard() {
+  const projects = useInstruments();
+  if (projects.isPending || projects.isError) return null;
+  const active = projects.data.filter((project) => project.ativo);
+  return (
+    <PanelCard
+      id="projetos"
+      title="Projetos"
+      description={count(active.length, 'projeto', 'projetos')}
+      empty={active.length === 0 ? 'Nenhum projeto cadastrado.' : null}
+      className="lg:col-span-12"
+    >
+      <ProjectList projects={active} />
+      <Link
+        href={paths.dashboard.instruments}
+        className={buttonVariants({ variant: 'link', className: 'mt-2 px-0' })}
+      >
+        Ver todos
+      </Link>
+    </PanelCard>
+  );
+}
+
 function PanelHome({ dashboard, panel }: { dashboard: Dashboard; panel: Panel }) {
   const { resumo } = panel;
-  const canOpen = ['PRESIDENCIA_GESTAO', 'NUCLEO_PEDAGOGICO'].includes(dashboard.usuario.perfil);
+  const perfil = dashboard.usuario.perfil;
+  const canOpen = ['PRESIDENCIA_GESTAO', 'NUCLEO_PEDAGOGICO'].includes(perfil);
   const deadlines = resumo.metasVencidas + resumo.metasVencendo;
+  const readsProjects = PROJECT_READERS.includes(perfil);
   return (
     <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
       <div className="lg:col-span-8">
         <WelcomeCard
+          greeting={greetingAt(new Date())}
           name={firstName(dashboard.usuario.nome)}
-          subtitle={subtitleOf(dashboard)}
+          subtitle={subtitleOf(dashboard, panel.hoje)}
           summary={panelSummary(panel)}
           action={
             <Link
               href={paths.dashboard.instruments}
               className={buttonVariants({ variant: 'secondary' })}
             >
-              Ver instrumentos e projetos
+              Ver projetos
             </Link>
           }
         />
@@ -88,59 +133,33 @@ function PanelHome({ dashboard, panel }: { dashboard: Dashboard; panel: Panel })
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:col-span-12 lg:grid-cols-4 lg:gap-6">
-        <SummaryWidget
-          title="Minhas metas"
-          value={resumo.minhasMetas}
-          caption="Sob a sua responsabilidade, não concluídas"
-          icon={TargetIcon}
-          tone="primary"
-        />
-        <SummaryWidget
-          title="Prazo em até 30 dias"
-          value={resumo.metasVencendo}
-          caption="Metas ainda não concluídas"
-          icon={CalendarClockIcon}
-          tone="warning"
-        />
-        <SummaryWidget
-          title="Metas vencidas"
-          value={resumo.metasVencidas}
-          caption="Prazo passou sem conclusão"
-          icon={AlertTriangleIcon}
-          tone="destructive"
-        />
-        <SummaryWidget
-          title="Atividades em 30 dias"
-          value={resumo.atividadesProximas}
-          caption="De hoje aos próximos 30 dias"
-          icon={CalendarDaysIcon}
-          tone="success"
-        />
-      </div>
-
       <PanelCard
         id="prazos"
-        title="Prazos das metas"
+        title="Metas que pedem atenção"
         description={
           deadlines > panel.prazos.length
             ? `Vencidas e com prazo nos próximos 30 dias · ${panel.prazos.length} de ${deadlines}`
             : 'Vencidas e com prazo nos próximos 30 dias'
         }
-        empty={panel.prazos.length === 0 ? 'Nenhuma pendência de prazo.' : null}
-        className="lg:col-span-8"
+        empty={panel.prazos.length === 0 ? 'Nenhuma meta pede atenção agora.' : null}
+        className={resumo.metasSemResponsavel > 0 ? 'lg:col-span-8' : 'lg:col-span-12'}
       >
         <DeadlineList goals={panel.prazos} hoje={panel.hoje} />
       </PanelCard>
-      <PanelCard
-        id="vigencias"
-        title="Vigência dos instrumentos"
-        description="Instrumentos ativos, do fim mais próximo"
-        empty={panel.vigencias.length === 0 ? 'Nenhum instrumento ativo.' : null}
-        className="lg:col-span-4"
-      >
-        <TermList terms={panel.vigencias} hoje={panel.hoje} />
-      </PanelCard>
+      {resumo.metasSemResponsavel > 0 && (
+        <PanelCard
+          id="sem-responsavel"
+          title="Metas sem responsável"
+          description={
+            resumo.metasSemResponsavel > panel.semResponsavel.length
+              ? `${panel.semResponsavel.length} de ${resumo.metasSemResponsavel}`
+              : undefined
+          }
+          className="lg:col-span-4"
+        >
+          <UnownedGoalList goals={panel.semResponsavel} />
+        </PanelCard>
+      )}
 
       <PanelCard
         id="proximas-atividades"
@@ -151,23 +170,22 @@ function PanelHome({ dashboard, panel }: { dashboard: Dashboard; panel: Panel })
             ? 'Nenhuma atividade marcada para os próximos 30 dias.'
             : null
         }
-        className="lg:col-span-8"
+        className={readsProjects ? 'lg:col-span-12' : 'lg:col-span-8'}
       >
         <UpcomingActivityList activities={panel.proximasAtividades} />
       </PanelCard>
-      <PanelCard
-        id="sem-responsavel"
-        title="Metas sem responsável"
-        description={
-          resumo.metasSemResponsavel > panel.semResponsavel.length
-            ? `${panel.semResponsavel.length} de ${resumo.metasSemResponsavel}`
-            : undefined
-        }
-        empty={panel.semResponsavel.length === 0 ? 'Todas as metas têm responsável.' : null}
-        className="lg:col-span-4"
-      >
-        <UnownedGoalList goals={panel.semResponsavel} />
-      </PanelCard>
+      {!readsProjects && panel.vigencias.length > 0 && (
+        <PanelCard
+          id="vigencias"
+          title="Vigência dos projetos"
+          description="Projetos ativos, do fim mais próximo"
+          className="lg:col-span-4"
+        >
+          <TermList terms={panel.vigencias} hoje={panel.hoje} />
+        </PanelCard>
+      )}
+
+      {readsProjects && <ProjectsCard />}
     </div>
   );
 }
@@ -178,6 +196,7 @@ function AdminHome({ dashboard }: { dashboard: Dashboard }) {
     <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
       <div className="lg:col-span-12">
         <WelcomeCard
+          greeting={greetingAt(new Date())}
           name={firstName(dashboard.usuario.nome)}
           subtitle={subtitleOf(dashboard)}
           summary="Contas da equipe do Instituto e situação do sistema."
@@ -261,6 +280,7 @@ export function HomeView() {
   if (data.contas) return <AdminHome dashboard={data} />;
   return (
     <WelcomeCard
+      greeting={greetingAt(new Date())}
       name={firstName(data.usuario.nome)}
       subtitle={subtitleOf(data)}
       summary="O acesso do órgão concedente é de consulta à prestação de contas. Os relatórios aparecem aqui quando forem publicados."

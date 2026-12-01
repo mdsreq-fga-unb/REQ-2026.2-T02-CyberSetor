@@ -37,13 +37,13 @@ import type { Sector } from '@/types/setores';
 import { SectorFormDialog, failureOf } from '../sector-form-dialog';
 
 const DESCRIPTION =
-  'Coordenações e diretorias do Instituto: a lotação de cada pessoa e o setor executor de cada meta.';
+  'Coordenações e diretorias do Instituto: a lotação de cada pessoa e a equipe executora de cada meta.';
 
 function loadFailure(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) {
-    return 'O seu perfil não consulta setores.';
+    return 'O seu perfil não consulta equipes.';
   }
-  return 'Não foi possível carregar os setores. Tente de novo.';
+  return 'Não foi possível carregar as equipes. Tente de novo.';
 }
 
 function StatusBadge({ sector }: { sector: Sector }) {
@@ -66,7 +66,7 @@ export function SectorsView() {
 
   async function changeActive(sector: Sector, ativo: boolean) {
     await setActive.mutateAsync({ sector, ativo });
-    toast.add({ type: 'success', title: ativo ? 'Setor reativado' : 'Setor desativado' });
+    toast.add({ type: 'success', title: ativo ? 'Equipe reativada' : 'Equipe desativada' });
   }
 
   async function reactivate(sector: Sector) {
@@ -95,20 +95,20 @@ export function SectorsView() {
   const createButton = canEdit && (
     <Button onClick={() => form.show({ sector: null })}>
       <PlusIcon data-icon="inline-start" />
-      Novo setor
+      Nova equipe
     </Button>
   );
 
   return (
     <>
-      <PageHeader title="Setores" description={DESCRIPTION} action={createButton} />
+      <PageHeader title="Equipes" description={DESCRIPTION} action={createButton} />
 
       {sectors.error && !sectors.data ? (
         <ListError message={loadFailure(sectors.error)} />
       ) : sectors.data?.length === 0 ? (
         <ListEmpty
           icon={Building2Icon}
-          title="Nenhum setor cadastrado"
+          title="Nenhuma equipe cadastrada"
           description="Cadastre as coordenações e diretorias do Instituto, como a Coordenação Pedagógica."
           action={createButton || undefined}
         />
@@ -119,7 +119,7 @@ export function SectorsView() {
             <TableHeader>
               <TableRow>
                 <TableHead scope="col" className="px-4">
-                  Setor
+                  Equipe
                 </TableHead>
                 <TableHead scope="col" className="hidden md:table-cell">
                   Situação
@@ -151,16 +151,16 @@ export function SectorsView() {
                     {canEdit && (
                       <TableCell className="px-4 text-right">
                         <RowActionsMenu
-                          label={`Ações do setor ${sector.nome}`}
+                          label={`Ações da equipe ${sector.nome}`}
                           actions={[
-                            { label: 'Editar setor', onSelect: () => form.show({ sector }) },
+                            { label: 'Editar equipe', onSelect: () => form.show({ sector }) },
                             sector.ativo
                               ? {
-                                  label: 'Desativar setor',
+                                  label: 'Desativar equipe',
                                   onSelect: () => deactivating.show({ sector }),
                                 }
                               : {
-                                  label: 'Reativar setor',
+                                  label: 'Reativar equipe',
                                   onSelect: () => void reactivate(sector),
                                 },
                           ]}
@@ -172,7 +172,7 @@ export function SectorsView() {
               )}
             </TableBody>
           </Table>
-          <ListPagination pagination={pagination} label="Paginação dos setores" />
+          <ListPagination pagination={pagination} label="Paginação das equipes" />
         </ListCard>
       )}
 
@@ -180,7 +180,7 @@ export function SectorsView() {
         open={form.open}
         sector={form.value?.sector ?? null}
         onClose={form.close}
-        onSaved={() => toast.add({ type: 'success', title: 'Setor salvo' })}
+        onSaved={() => toast.add({ type: 'success', title: 'Equipe salva' })}
       />
 
       <AlertDialog
@@ -193,10 +193,10 @@ export function SectorsView() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Desativar setor</AlertDialogTitle>
+            <AlertDialogTitle>Desativar equipe</AlertDialogTitle>
             <AlertDialogDescription>
-              {deactivating.value?.sector.nome}: deixa de aparecer na escolha de setor; as pessoas e
-              as metas que já estão nele continuam. Dá para reativar depois.
+              {deactivating.value?.sector.nome}: deixa de aparecer na escolha de equipe; as pessoas
+              e as metas que já estão nela continuam. Dá para reativar depois.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {deactivateFailure && (
@@ -211,7 +211,7 @@ export function SectorsView() {
               disabled={setActive.isPending}
               onClick={confirmDeactivate}
             >
-              {setActive.isPending ? 'Aguarde…' : 'Desativar setor'}
+              {setActive.isPending ? 'Aguarde…' : 'Desativar equipe'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

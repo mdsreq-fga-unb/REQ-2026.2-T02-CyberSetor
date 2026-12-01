@@ -38,6 +38,7 @@ const REGISTRATION_MOCK: Registration = {
   camposMinimos: ['NOME', 'TELEFONE', 'DATA_NASCIMENTO', 'CONSENTIMENTOS'],
   camposAdicionais: ['CPF', 'EMAIL'],
   campoDuplicidade: 'CPF',
+  confirmacaoPelaEquipe: false,
   listaEspera: true,
   promocaoAutomatica: true,
   termoCompromisso: null,
@@ -384,6 +385,13 @@ describe('RegistrationFormDialog', () => {
     const onSaved = vi.fn();
     renderDialog({ onSaved });
 
+    const equipe = await screen.findByRole('checkbox', { name: /A vaga é confirmada pela equipe/ });
+    expect(equipe).toBeChecked();
+    expect(
+      screen.getByText(/Toda inscrição entra como aguardando confirmação/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Abrir lista de espera/ })).toBeNull();
+    fireEvent.click(equipe);
     const lista = await screen.findByRole('checkbox', { name: /Abrir lista de espera/ });
     const promocao = screen.getByRole('checkbox', { name: /Confirmar a espera sozinha/ });
     expect(lista).toBeChecked();
@@ -399,7 +407,11 @@ describe('RegistrationFormDialog', () => {
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
     const postCall = calls.find((c) => c.key === `POST /activities/${ACTIVITY.id}/registration`);
-    expect(postCall?.body).toMatchObject({ listaEspera: false, promocaoAutomatica: false });
+    expect(postCall?.body).toMatchObject({
+      confirmacaoPelaEquipe: false,
+      listaEspera: false,
+      promocaoAutomatica: false,
+    });
   });
 
   it('na edicao, desligar a promocao automatica vai no PATCH', async () => {

@@ -34,16 +34,6 @@ const ACTIVITY: Activity = {
   metas: [{ id: '00000000-0000-4000-8000-000000000051', ordem: 1, objetivo: 'Atender 100 jovens' }],
 };
 
-const ACTIVITY_FULL: Activity = {
-  ...ACTIVITY,
-  inscricao: {
-    aberta: true,
-    vagas: 5,
-    inscritos: 5,
-    emEspera: 2,
-  },
-};
-
 type Route = (body: unknown, searchParams: URLSearchParams) => { status: number; body?: unknown };
 
 function json(status: number, body?: unknown): Response {
@@ -125,8 +115,6 @@ const PUBLIC_FORM = {
     local: 'Galpão Cultural',
   },
   aberta: true,
-  vagasEsgotadas: false,
-  listaEspera: true,
   camposMinimos: ['NOME', 'TELEFONE', 'DATA_NASCIMENTO', 'CONSENTIMENTOS'],
   camposAdicionais: ['CPF', 'EMAIL'],
   aviso: {
@@ -250,16 +238,6 @@ describe('AssistedRegistrationDialog (HU-08)', () => {
       await screen.findByText('Menor de 18 anos: informe o responsável legal.'),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Nome do responsável')).toBeInTheDocument();
-  });
-
-  it('com as vagas esgotadas, avisa antes da posicao na lista de espera (CA-08.5)', async () => {
-    await signedInAs('NUCLEO_PEDAGOGICO', {
-      [FORM_PATH]: () => ({ status: 200, body: { ...PUBLIC_FORM, vagasEsgotadas: true } }),
-    });
-    renderDialog({ activity: ACTIVITY_FULL });
-
-    expect(await screen.findByText(/esta inscrição entra na lista de espera/)).toBeInTheDocument();
-    expect(screen.getByText('3ª posição')).toBeInTheDocument();
   });
 
   it('reaproveita o cadastro achado e envia so o dado pedido que falta nele (CA-08.3)', async () => {

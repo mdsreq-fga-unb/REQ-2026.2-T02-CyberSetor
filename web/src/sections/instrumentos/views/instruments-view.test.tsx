@@ -12,6 +12,9 @@ const EMENDA: Instrument = {
   id: '00000000-0000-4000-8000-000000000101',
   versao: 3,
   tipo: 'EMENDA',
+  nome: 'Escola Carnavalesca',
+  codigo: 'INS 061',
+  numeroInstrumento: null,
   orgaoConcedente: 'Secretaria de Cultura',
   numeroProcesso: '00150-1/2026',
   valorGlobal: '150000.50',
@@ -20,6 +23,10 @@ const EMENDA: Instrument = {
   vigenciaFim: '2027-03-31',
   ativo: true,
   documentoFormalEm: null,
+  situacao: 'EM_EXECUCAO',
+  situacaoObservacao: null,
+  situacaoPrevisao: null,
+  situacaoDesde: '2026-11-10T15:00:00.000Z',
 };
 
 type Route = (body: unknown) => { status: number; body?: unknown };
@@ -76,8 +83,12 @@ describe('instrumentos', () => {
     const comDocumento: Instrument = {
       ...EMENDA,
       id: '00000000-0000-4000-8000-000000000102',
+      nome: null,
+      codigo: null,
       numeroProcesso: '00150-2/2026',
       documentoFormalEm: '2026-03-12T14:30:00.000Z',
+      situacao: 'TRAVADO',
+      situacaoPrevisao: '2026-12-15',
     };
     await signedInAs('ADMINISTRATIVO_FINANCEIRO', {
       'GET /instruments': () => ({ status: 200, body: [EMENDA, comDocumento] }),
@@ -86,15 +97,19 @@ describe('instrumentos', () => {
 
     await screen.findAllByText(/Secretaria de Cultura/);
     const table = screen.getByRole('table', {
-      name: 'Editais, emendas e parcerias que financiam os projetos do Instituto.',
+      name: 'Projetos financiados do Instituto e os instrumentos que os celebram.',
     });
     const [, row, other] = within(table).getAllByRole('row');
     const [instrumento, valor, vigencia, situacao] = within(row).getAllByRole('cell');
-    expect(instrumento).toHaveTextContent('Emenda parlamentar · Secretaria de Cultura');
+    expect(instrumento).toHaveTextContent('Escola Carnavalesca');
+    expect(instrumento).toHaveTextContent('INS 061 · Emenda parlamentar · Secretaria de Cultura');
+    expect(instrumento).toHaveTextContent('Processo SEI 00150-1/2026');
     expect(valor).toHaveTextContent('R$ 150.000,50');
     expect(vigencia).toHaveTextContent('01/04/2026 a 31/03/2027');
-    expect(situacao).toHaveTextContent('AtivoSem documento formal');
-    expect(within(other).getAllByRole('cell')[3]).toHaveTextContent(/^Ativo$/);
+    expect(situacao).toHaveTextContent('Em execuçãodesde 10/11Sem documento formal');
+    const [otherName, , , otherSituation] = within(other).getAllByRole('cell');
+    expect(otherName).toHaveTextContent('Emenda parlamentar · Secretaria de Cultura');
+    expect(otherSituation).toHaveTextContent(/^Travadodesde 10\/11 · previsão 15\/12\/2026$/);
   });
 
   it('perfil que so consulta nao cadastra nem edita, mas abre os projetos', async () => {
@@ -104,20 +119,20 @@ describe('instrumentos', () => {
     renderView();
 
     await screen.findAllByText(/Secretaria de Cultura/);
-    expect(screen.queryByRole('button', { name: 'Novo instrumento' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Secretaria de Cultura/ })).toHaveAttribute(
+    expect(screen.queryByRole('button', { name: 'Novo projeto' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Escola Carnavalesca' })).toHaveAttribute(
       'href',
       `/instrumentos/${EMENDA.id}`,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Ações do instrumento/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Ações do projeto/ }));
     const menu = await screen.findByRole('menu');
     expect(
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Projetos']);
-    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Projetos' }));
+    ).toEqual(['Abrir projeto']);
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Abrir projeto' }));
     expect(push).toHaveBeenCalledWith(`/instrumentos/${EMENDA.id}`);
   });
 
@@ -131,24 +146,29 @@ describe('instrumentos', () => {
     });
     renderView();
 
-    await screen.findByText('Nenhum instrumento cadastrado');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Novo instrumento' })[0]);
-    fill('Tipo', 'EMENDA');
+    await screen.findByText('Nenhum projeto cadastrado');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Novo projeto' })[0]);
+    fill('Nome', '  Escola Carnavalesca ');
+    fill('Código do Instituto', 'INS 061');
+    fill('Tipo de instrumento', 'EMENDA');
     fill('Órgão concedente', 'Secretaria de Cultura');
-    fill('Número do processo', '00150-1/2026');
+    fill('Processo SEI', '00150-1/2026');
     fill('Valor global', '150.000,50');
     fill('Data de celebração', '2026-03-10');
     fill('Início da vigência', '2026-04-01');
     fill('Fim da vigência', '2027-03-31');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar instrumento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar projeto' }));
 
     expect(
       await screen.findByText(
-        'Outro instrumento já usa o processo 00150-1/2026. Agora anexe o documento formal que o celebra.',
+        'Outro projeto já usa o processo SEI 00150-1/2026. Agora anexe o documento formal que o celebra.',
       ),
     ).toBeInTheDocument();
     expect(push).toHaveBeenCalledWith(`/instrumentos/${EMENDA.id}`);
     expect(calls.find((call) => call.key === 'POST /instruments')?.body).toEqual({
+      nome: 'Escola Carnavalesca',
+      codigo: 'INS 061',
+      numeroInstrumento: null,
       tipo: 'EMENDA',
       orgaoConcedente: 'Secretaria de Cultura',
       numeroProcesso: '00150-1/2026',
@@ -165,8 +185,8 @@ describe('instrumentos', () => {
     });
     renderView();
 
-    expect(await screen.findByText('Nenhum instrumento cadastrado')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Novo instrumento' })).toHaveLength(2);
+    expect(await screen.findByText('Nenhum projeto cadastrado')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Novo projeto' })).toHaveLength(2);
   });
 
   it('vigencia invertida e valor invalido nao chamam a API', async () => {
@@ -175,12 +195,12 @@ describe('instrumentos', () => {
     });
     renderView();
 
-    await screen.findByText('Nenhum instrumento cadastrado');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Novo instrumento' })[0]);
+    await screen.findByText('Nenhum projeto cadastrado');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Novo projeto' })[0]);
     fill('Valor global', '0');
     fill('Início da vigência', '2027-01-01');
     fill('Fim da vigência', '2026-01-01');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar instrumento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar projeto' }));
 
     expect(
       await screen.findByText('O fim da vigência não pode ser anterior ao início.'),
@@ -199,7 +219,7 @@ describe('instrumentos', () => {
     renderView();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'O seu perfil não consulta instrumentos.',
+      'O seu perfil não consulta projetos.',
     );
     expect(calls.filter((call) => call.key === 'GET /instruments')).toHaveLength(1);
   });
@@ -210,8 +230,8 @@ describe('instrumentos', () => {
     });
     renderView();
 
-    await screen.findByText('Nenhum instrumento cadastrado');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Novo instrumento' })[0]);
+    await screen.findByText('Nenhum projeto cadastrado');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Novo projeto' })[0]);
     fill('Valor global', '150000,5');
     expect(screen.getByLabelText('Valor global')).toHaveValue('R$ 150.000,50');
   });
@@ -241,22 +261,22 @@ describe('instrumentos', () => {
 
     fireEvent.click(
       await screen.findByRole('button', {
-        name: 'Ações do instrumento do processo 00150-1/2026',
+        name: 'Ações do projeto Escola Carnavalesca',
       }),
     );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Editar instrumento' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Editar projeto' }));
     expect(await screen.findByLabelText('Valor global')).toHaveValue('R$ 150.000,50');
     fill('Fim da vigência', '2027-06-30');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar instrumento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar projeto' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Outra pessoa alterou');
     expect(screen.getByLabelText('Órgão concedente')).toHaveValue('Secretaria de Cultura do DF');
     expect(screen.getByLabelText('Fim da vigência')).toHaveValue('2027-03-31');
 
     fill('Fim da vigência', '2027-06-30');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar instrumento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar projeto' }));
 
-    expect(await screen.findByText('Instrumento salvo')).toBeInTheDocument();
+    expect(await screen.findByText('Projeto salvo')).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
     expect(patches[0]).toMatchObject({ versao: 3, vigenciaFim: '2027-06-30' });
     expect(patches[1]).toMatchObject({
@@ -266,4 +286,52 @@ describe('instrumentos', () => {
       valorGlobal: '150000.50',
     });
   });
+
+  it('presidencia e administracao mudam a situacao pelo menu da linha', async () => {
+    let lista = [EMENDA];
+    const calls = await signedInAs('ADMINISTRACAO_SISTEMA', {
+      'GET /instruments': () => ({ status: 200, body: lista }),
+      [`PATCH /instruments/${EMENDA.id}/situation`]: () => {
+        lista = [{ ...EMENDA, versao: 4, situacao: 'TRAVADO', situacaoPrevisao: '2026-12-15' }];
+        return { status: 200, body: lista[0] };
+      },
+    });
+    renderView();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Ações do projeto Escola Carnavalesca' }),
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mudar situação' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mudar situação' });
+    fireEvent.change(within(dialog).getByLabelText('Situação'), { target: { value: 'TRAVADO' } });
+    fireEvent.change(within(dialog).getByLabelText('Observação'), {
+      target: { value: '  Aguardando parecer  ' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Previsão'), {
+      target: { value: '2026-12-15' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar situação' }));
+
+    expect(await screen.findByText('Situação atualizada')).toBeInTheDocument();
+    expect(calls.find((call) => call.key.endsWith('/situation'))?.body).toEqual({
+      situacao: 'TRAVADO',
+      observacao: 'Aguardando parecer',
+      previsao: '2026-12-15',
+      versao: 3,
+    });
+    const table = screen.getByRole('table');
+    expect((await within(table).findAllByText('Travado')).length).toBeGreaterThan(0);
+  });
+
+  it.each(['NUCLEO_PEDAGOGICO', 'ADMINISTRATIVO_FINANCEIRO'])(
+    'o perfil %s nao muda a situacao',
+    async (perfil) => {
+      await signedInAs(perfil, { 'GET /instruments': () => ({ status: 200, body: [EMENDA] }) });
+      renderView();
+
+      fireEvent.click(await screen.findByRole('button', { name: /Ações do projeto/ }));
+      const menu = await screen.findByRole('menu');
+      expect(within(menu).queryByRole('menuitem', { name: 'Mudar situação' })).toBeNull();
+    },
+  );
 });

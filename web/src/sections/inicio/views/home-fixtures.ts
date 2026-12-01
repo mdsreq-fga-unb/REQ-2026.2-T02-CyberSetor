@@ -1,3 +1,4 @@
+import type { Instrument } from '@/types/instrumentos';
 import type { Dashboard, Panel } from '@/types/painel';
 
 const PROJETO = {
@@ -122,3 +123,42 @@ export const NUCLEO: Dashboard = {
   painel: PANEL,
   contas: null,
 };
+
+const INSTRUMENT: Instrument = {
+  id: '00000000-0000-4000-8000-000000000101',
+  versao: 1,
+  tipo: 'TERMO_FOMENTO',
+  nome: 'Escola Carnavalesca',
+  codigo: 'DEMO 001',
+  numeroInstrumento: '001/2026',
+  orgaoConcedente: 'Secretaria de Cultura',
+  numeroProcesso: 'DEMO-0001/2026',
+  valorGlobal: '150000.00',
+  dataCelebracao: '2026-02-15',
+  vigenciaInicio: '2026-03-01',
+  vigenciaFim: '2027-02-28',
+  ativo: true,
+  documentoFormalEm: null,
+  situacao: 'EM_EXECUCAO',
+  situacaoObservacao: null,
+  situacaoPrevisao: null,
+  situacaoDesde: '2026-03-01',
+};
+
+export const INSTRUMENTS: Instrument[] = [
+  INSTRUMENT,
+  {
+    ...INSTRUMENT,
+    id: '00000000-0000-4000-8000-000000000102',
+    nome: 'Oficinas de verão',
+    codigo: 'DEMO 002',
+    situacao: 'AGUARDANDO_RECURSO',
+    situacaoDesde: '2026-10-20',
+  },
+  {
+    ...INSTRUMENT,
+    id: '00000000-0000-4000-8000-000000000103',
+    nome: 'Projeto encerrado',
+    ativo: false,
+  },
+];

@@ -75,12 +75,12 @@ describe('setores', () => {
 
     await screen.findAllByText('Coordenação Pedagógica');
     const table = screen.getByRole('table', {
-      name: 'Coordenações e diretorias do Instituto: a lotação de cada pessoa e o setor executor de cada meta.',
+      name: 'Coordenações e diretorias do Instituto: a lotação de cada pessoa e a equipe executora de cada meta.',
     });
     const [, antigo, pedagogica] = within(table).getAllByRole('row');
     expect(within(pedagogica).getAllByRole('cell')[1]).toHaveTextContent('Ativo');
     expect(within(antigo).getAllByRole('cell')[1]).toHaveTextContent('Inativo');
-    expect(screen.queryByRole('button', { name: 'Novo setor' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nova equipe' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ações do setor/ })).not.toBeInTheDocument();
   });
 
@@ -91,12 +91,12 @@ describe('setores', () => {
     });
     renderView();
 
-    await screen.findByText('Nenhum setor cadastrado');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Novo setor' })[0]);
+    await screen.findByText('Nenhuma equipe cadastrada');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Nova equipe' })[0]);
     fill('  Coordenação Pedagógica  ');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar setor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar equipe' }));
 
-    expect(await screen.findByText('Setor salvo')).toBeInTheDocument();
+    expect(await screen.findByText('Equipe salva')).toBeInTheDocument();
     expect(calls.find((call) => call.key === 'POST /sectors')?.body).toEqual({
       nome: 'Coordenação Pedagógica',
     });
@@ -112,13 +112,13 @@ describe('setores', () => {
     });
     renderView();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Novo setor' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar setor' }));
-    expect(await screen.findByText('Informe o nome do setor.')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nova equipe' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar equipe' }));
+    expect(await screen.findByText('Informe o nome da equipe.')).toBeInTheDocument();
     expect(calls.some((call) => call.key === 'POST /sectors')).toBe(false);
 
     fill('coordenação pedagógica');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar setor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar equipe' }));
     expect(await screen.findByText('Já existe setor com este nome.')).toBeInTheDocument();
     expect(screen.getByLabelText('Nome')).toHaveAttribute('aria-invalid', 'true');
   });
@@ -134,12 +134,12 @@ describe('setores', () => {
     renderView();
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Ações do setor Coordenação Pedagógica' }),
+      await screen.findByRole('button', { name: 'Ações da equipe Coordenação Pedagógica' }),
     );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Desativar setor' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Desativar setor' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Desativar equipe' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Desativar equipe' }));
 
-    expect(await screen.findByText('Setor desativado')).toBeInTheDocument();
+    expect(await screen.findByText('Equipe desativada')).toBeInTheDocument();
     expect(calls.find((call) => call.key.startsWith('PATCH'))?.body).toEqual({
       versao: 2,
       ativo: false,
@@ -162,17 +162,17 @@ describe('setores', () => {
     renderView();
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Ações do setor Coordenação Pedagógica' }),
+      await screen.findByRole('button', { name: 'Ações da equipe Coordenação Pedagógica' }),
     );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Editar setor' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Editar equipe' }));
     fill('Pedagógica');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar setor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar equipe' }));
 
-    expect(await screen.findByText(/Outra pessoa alterou este setor/)).toBeInTheDocument();
+    expect(await screen.findByText(/Outra pessoa alterou esta equipe/)).toBeInTheDocument();
     expect(screen.getByLabelText('Nome')).toHaveValue('Coordenação Pedagógica e Cultural');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar setor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar equipe' }));
 
-    expect(await screen.findByText('Setor salvo')).toBeInTheDocument();
+    expect(await screen.findByText('Equipe salva')).toBeInTheDocument();
     expect(patches[1]).toEqual({ versao: 4, nome: 'Coordenação Pedagógica e Cultural' });
   });
 });

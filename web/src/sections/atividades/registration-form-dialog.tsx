@@ -61,6 +61,7 @@ const registrationSchemaFor = (prazoSalvo: string | null) =>
         .max(MAX_VAGAS, `O limite máximo é de ${MAX_VAGAS.toLocaleString('pt-BR')} vagas.`),
       camposAdicionais: z.array(z.enum(CAMPOS_ADICIONAIS)),
       campoDuplicidade: z.enum(['CPF', 'EMAIL']),
+      confirmacaoPelaEquipe: z.boolean(),
       listaEspera: z.boolean(),
       promocaoAutomatica: z.boolean(),
       termoCompromisso: z
@@ -111,6 +112,7 @@ const DEFAULT_VALUES: FormValues = {
   vagas: 30,
   camposAdicionais: ['EMAIL'],
   campoDuplicidade: 'EMAIL',
+  confirmacaoPelaEquipe: true,
   listaEspera: true,
   promocaoAutomatica: true,
   termoCompromisso: '',
@@ -127,6 +129,7 @@ function valuesFromRegistration(reg: Registration | null): FormValues {
     vagas: reg.vagas,
     camposAdicionais: [...reg.camposAdicionais],
     campoDuplicidade: reg.campoDuplicidade,
+    confirmacaoPelaEquipe: reg.confirmacaoPelaEquipe ?? false,
     listaEspera: reg.listaEspera,
     promocaoAutomatica: reg.promocaoAutomatica,
     termoCompromisso: reg.termoCompromisso ?? '',
@@ -223,6 +226,7 @@ export function RegistrationFormDialog({
           vagas: data.vagas,
           camposAdicionais: data.camposAdicionais,
           campoDuplicidade: data.campoDuplicidade,
+          confirmacaoPelaEquipe: data.confirmacaoPelaEquipe,
           listaEspera: data.listaEspera,
           promocaoAutomatica: data.listaEspera && data.promocaoAutomatica,
           termoCompromisso: data.termoCompromisso || null,
@@ -236,6 +240,7 @@ export function RegistrationFormDialog({
           vagas: data.vagas,
           camposAdicionais: data.camposAdicionais,
           campoDuplicidade: data.campoDuplicidade,
+          confirmacaoPelaEquipe: data.confirmacaoPelaEquipe,
           listaEspera: data.listaEspera,
           promocaoAutomatica: data.listaEspera && data.promocaoAutomatica,
           ...(data.termoCompromisso && { termoCompromisso: data.termoCompromisso }),
@@ -298,6 +303,11 @@ export function RegistrationFormDialog({
     control: form.control,
     name: 'aberta',
     defaultValue: DEFAULT_VALUES.aberta,
+  });
+  const equipeConfirmaValue = useWatch({
+    control: form.control,
+    name: 'confirmacaoPelaEquipe',
+    defaultValue: DEFAULT_VALUES.confirmacaoPelaEquipe,
   });
   const listaEsperaValue = useWatch({
     control: form.control,
@@ -420,7 +430,28 @@ export function RegistrationFormDialog({
                 )}
               </FormField>
 
-              <fieldset className="flex flex-col gap-3 rounded-lg border border-border p-4">
+              <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border border-border p-4">
+                <input
+                  type="checkbox"
+                  checked={equipeConfirmaValue}
+                  disabled={!instrumentAtivo}
+                  onChange={(e) => form.setValue('confirmacaoPelaEquipe', e.target.checked)}
+                  className="mt-1 size-4 accent-primary"
+                />
+                <span className="flex flex-col">
+                  <span>A vaga é confirmada pela equipe</span>
+                  <span className="text-sm text-muted-foreground">
+                    {equipeConfirmaValue
+                      ? 'Toda inscrição entra como aguardando confirmação; o Núcleo confirma a vaga depois do contato.'
+                      : 'A vaga é confirmada na hora, pela ordem de chegada, até acabarem as vagas.'}
+                  </span>
+                </span>
+              </label>
+
+              <fieldset
+                hidden={equipeConfirmaValue}
+                className="flex flex-col gap-3 rounded-lg border border-border p-4"
+              >
                 <legend className="px-1 text-sm font-medium">Quando as vagas acabarem</legend>
                 <label className="flex min-h-12 cursor-pointer items-start gap-3">
                   <input

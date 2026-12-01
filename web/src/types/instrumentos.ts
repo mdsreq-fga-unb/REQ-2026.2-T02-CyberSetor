@@ -1,9 +1,15 @@
-export type InstrumentType = 'EDITAL' | 'EMENDA' | 'PARCERIA';
+export type InstrumentType =
+  'TERMO_FOMENTO' | 'TERMO_COLABORACAO' | 'CONVENIO' | 'EDITAL' | 'EMENDA' | 'PARCERIA';
+
+export type InstrumentSituation = 'AGUARDANDO_RECURSO' | 'EM_EXECUCAO' | 'TRAVADO';
 
 export interface Instrument {
   id: string;
   versao: number;
   tipo: InstrumentType;
+  nome: string | null;
+  codigo: string | null;
+  numeroInstrumento: string | null;
   orgaoConcedente: string;
   numeroProcesso: string;
   valorGlobal: string;
@@ -12,9 +18,29 @@ export interface Instrument {
   vigenciaFim: string;
   ativo: boolean;
   documentoFormalEm: string | null;
+  situacao: InstrumentSituation;
+  situacaoObservacao: string | null;
+  situacaoPrevisao: string | null;
+  situacaoDesde: string;
 }
 
-export type InstrumentInput = Omit<Instrument, 'id' | 'versao' | 'ativo' | 'documentoFormalEm'>;
+export type InstrumentInput = Omit<
+  Instrument,
+  | 'id'
+  | 'versao'
+  | 'ativo'
+  | 'documentoFormalEm'
+  | 'situacao'
+  | 'situacaoObservacao'
+  | 'situacaoPrevisao'
+  | 'situacaoDesde'
+>;
+
+export interface InstrumentSituationInput {
+  situacao: InstrumentSituation;
+  observacao: string | null;
+  previsao: string | null;
+}
 
 export interface SavedInstrument {
   instrumento: Instrument;

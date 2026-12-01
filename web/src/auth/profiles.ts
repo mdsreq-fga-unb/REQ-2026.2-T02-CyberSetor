@@ -31,6 +31,8 @@ export const REPORT_READERS: readonly Perfil[] = [
   'ADMINISTRATIVO_FINANCEIRO',
 ];
 
+export const SITUATION_EDITORS: readonly Perfil[] = ['PRESIDENCIA_GESTAO', 'ADMINISTRACAO_SISTEMA'];
+
 export function hasSector(perfil: string): boolean {
   return !PROFILES_WITHOUT_SECTOR.includes(perfil as Perfil);
 }
@@ -40,13 +42,16 @@ export interface NavItem {
   label: string;
   icon?: LucideIcon;
   profiles?: Perfil[];
+  group?: string;
 }
+
+export const REGISTRY_GROUP = 'Cadastros';
 
 export const NAVIGATION: NavItem[] = [
   { href: paths.dashboard.root, label: 'Início', icon: HouseIcon },
   {
     href: paths.dashboard.instruments,
-    label: 'Instrumentos',
+    label: 'Projetos',
     icon: FileTextIcon,
     profiles: ['PRESIDENCIA_GESTAO', 'NUCLEO_PEDAGOGICO', 'ADMINISTRATIVO_FINANCEIRO'],
   },
@@ -60,12 +65,14 @@ export const NAVIGATION: NavItem[] = [
     href: paths.dashboard.modalities,
     label: 'Modalidades',
     icon: ShapesIcon,
+    group: REGISTRY_GROUP,
     profiles: ['PRESIDENCIA_GESTAO', 'NUCLEO_PEDAGOGICO', 'ADMINISTRATIVO_FINANCEIRO'],
   },
   {
     href: paths.dashboard.sectors,
-    label: 'Setores',
+    label: 'Equipes',
     icon: Building2Icon,
+    group: REGISTRY_GROUP,
     profiles: [
       'PRESIDENCIA_GESTAO',
       'NUCLEO_PEDAGOGICO',

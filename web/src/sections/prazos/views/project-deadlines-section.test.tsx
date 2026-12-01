@@ -63,7 +63,7 @@ describe('painel de prazos do projeto', () => {
     );
     expect(items.some((text) => text?.includes('Fim da vigência do instrumento'))).toBe(true);
     expect(within(region).getAllByText(/Responsável: Ana Pedagógica/).length).toBeGreaterThan(0);
-    expect(within(region).getAllByText(/Setor: Coordenação Pedagógica/).length).toBeGreaterThan(0);
+    expect(within(region).getAllByText(/Equipe: Coordenação Pedagógica/).length).toBeGreaterThan(0);
     expect(within(region).getByText('Metas sem prazo definido')).toBeInTheDocument();
     expect(region.querySelector('[aria-current="date"]')).toHaveTextContent('Hoje');
 
@@ -102,7 +102,7 @@ describe('painel de prazos do projeto', () => {
     renderSection(undefined, onSelectGoal);
 
     const region = within(await screen.findByRole('region', { name: 'Prazos das metas' }));
-    expect(region.getAllByText(/Setor: Coordenação Pedagógica/).length).toBeGreaterThan(0);
+    expect(region.getAllByText(/Equipe: Coordenação Pedagógica/).length).toBeGreaterThan(0);
     fireEvent.click(region.getByRole('button', { name: /Publicar o calendário das oficinas/ }));
     expect(onSelectGoal).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000801');
   });
@@ -111,7 +111,7 @@ describe('painel de prazos do projeto', () => {
     await respondWith([200, TIMELINE]);
     renderSection();
 
-    const widget = (await screen.findByRole('heading', { name: 'Requisitos atendidos' }))
+    const widget = (await screen.findByRole('heading', { name: 'Exigências atendidas' }))
       .parentElement as HTMLElement;
     expect(within(widget).getByText('1')).toBeInTheDocument();
     expect(within(widget).getByText('De 3 do instrumento')).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe('painel de prazos do projeto', () => {
     await respondWith([200, TIMELINE]);
     renderSection();
 
-    const region = within(await screen.findByRole('region', { name: 'Requisitos do instrumento' }));
+    const region = within(await screen.findByRole('region', { name: 'Exigências do instrumento' }));
     expect(region.getByText('Atendido')).toBeInTheDocument();
     expect(region.getByText('Pendente')).toBeInTheDocument();
     expect(region.getByText('Sem meta vinculada')).toBeInTheDocument();
@@ -171,9 +171,9 @@ describe('painel de prazos do projeto', () => {
     renderSection();
 
     expect(
-      await screen.findByText('O instrumento ainda não tem requisitos cadastrados.'),
+      await screen.findByText('O instrumento ainda não tem exigências cadastradas.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Nenhum requisito cadastrado')).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma exigência cadastrada')).toBeInTheDocument();
   });
 
   it('indica o carregamento mantendo o titulo', async () => {

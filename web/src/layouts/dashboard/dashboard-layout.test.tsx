@@ -103,7 +103,7 @@ describe('leiaute do painel', () => {
     const menu = await openAccountMenu();
     expect(menu).toHaveTextContent('Ana Maria Souza');
     expect(menu).toHaveTextContent('Núcleo Pedagógico');
-    expect(menu).toHaveTextContent('Setor: Pedagógico');
+    expect(menu).toHaveTextContent('Equipe: Pedagógico');
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Trocar senha' }));
     expect(nav.push).toHaveBeenCalledWith('/trocar-senha');
   });
@@ -130,7 +130,7 @@ describe('leiaute do painel', () => {
 
     const trail = screen.getByRole('navigation', { name: 'Trilha de navegação' });
     expect(within(trail).getByRole('link', { name: 'Início' })).toHaveAttribute('href', '/');
-    expect(within(trail).getByText('Setores')).toHaveAttribute('aria-current', 'page');
+    expect(within(trail).getByText('Equipes')).toHaveAttribute('aria-current', 'page');
   });
 
   it('a pagina de detalhe define a propria trilha e a desfaz ao sair', async () => {
@@ -140,7 +140,7 @@ describe('leiaute do painel', () => {
     function Detail() {
       useBreadcrumbs([
         { label: 'Início', href: '/' },
-        { label: 'Instrumentos', href: '/instrumentos' },
+        { label: 'Projetos', href: '/instrumentos' },
         { label: 'DEMO-0001/2026', href: '/instrumentos/i-1' },
         { label: 'P01' },
       ]);
@@ -170,6 +170,23 @@ describe('leiaute do painel', () => {
       </QueryClientProvider>,
     );
     await waitFor(() => expect(screen.queryByText('P01')).not.toBeInTheDocument());
+  });
+
+  it('modalidades e equipes ficam no grupo de cadastros do menu', async () => {
+    viewport(1280);
+    await signedInAs('PRESIDENCIA_GESTAO');
+    render(<DashboardLayout>x</DashboardLayout>);
+
+    const menu = screen.getByRole('navigation', { name: 'Navegação principal' });
+    expect(within(menu).getByRole('link', { name: 'Projetos' })).toHaveAttribute(
+      'href',
+      '/instrumentos',
+    );
+    const group = within(menu).getByText('Cadastros').closest('[data-sidebar="group"]');
+    expect(group).not.toBeNull();
+    const links = within(group as HTMLElement).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(['Modalidades', 'Equipes']);
+    expect(links[1]).toHaveAttribute('href', '/setores');
   });
 
   it('no modo recolhido os itens continuam com 48 px', async () => {

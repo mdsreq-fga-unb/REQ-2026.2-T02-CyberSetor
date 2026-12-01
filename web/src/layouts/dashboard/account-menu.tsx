@@ -55,7 +55,7 @@ export function AccountMenu() {
           {name && <span className="truncate text-sm font-medium">{name}</span>}
           <span className="truncate text-xs text-muted-foreground">{profile}</span>
           {sector && (
-            <span className="truncate text-xs text-muted-foreground">Setor: {sector}</span>
+            <span className="truncate text-xs text-muted-foreground">Equipe: {sector}</span>
           )}
         </div>
         <DropdownMenuSeparator />
