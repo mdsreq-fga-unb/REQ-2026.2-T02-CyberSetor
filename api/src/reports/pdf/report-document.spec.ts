@@ -11,6 +11,8 @@ function goal(overrides: Partial<ReportGoalItemResponse> = {}): ReportGoalItemRe
     metaId: 'meta-1',
     resultadoMetaId: 'resultado-1',
     metaOrdem: 1,
+    numero: '1',
+    posicao: 1,
     metaOrigem: 'EDITAL',
     metaObjetivo: 'Formar jovens em oficinas artísticas',
     metaDescricao: 'Realizar oficinas com 100 participantes',
@@ -46,7 +48,9 @@ const REPORT: ReportForPdf = {
     goal({
       id: 'item-2',
       metaId: 'meta-2',
-      metaOrdem: 2,
+      metaOrdem: 1,
+      numero: '2.1',
+      posicao: 2,
       metaOrigem: 'PROJETO',
       metaIndicador: null,
       modalidadeAfericao: 'QUALITATIVA',
@@ -77,6 +81,13 @@ describe('documento do relatório em PDF (RF37, CA-05b.1)', () => {
     expect(text).toContain('Resultado em 15/06/2025: ');
     expect(text).toContain('Calendário reduzido pela reforma do galpão.');
     expect(text).not.toContain('Retifica');
+  });
+
+  it('numera a etapa dentro da meta, como no plano', () => {
+    const text = JSON.stringify(buildReportDocument(REPORT).content);
+
+    expect(text).toContain('Meta 2.1. Formar jovens em oficinas artísticas');
+    expect(text).toContain('1. Formar jovens em oficinas artísticas');
   });
 
   it('conta as metas por alcance no sumário', () => {
@@ -181,7 +192,9 @@ describe('números da massa com resultados conhecidos no PDF (RNF08)', () => {
   it('a tabela de metas mostra o pactuado, o alcançado, o percentual e o alcance de cada meta', () => {
     const report: ReportForPdf = {
       ...REPORT,
-      metas: massa.map(([dados], i) => goal({ id: `item-${i + 1}`, metaOrdem: i + 1, ...dados })),
+      metas: massa.map(([dados], i) =>
+        goal({ id: `item-${i + 1}`, metaOrdem: i + 1, numero: String(i + 1), ...dados }),
+      ),
     };
     const content = buildReportDocument(report).content as unknown[];
     type Bloco = { table?: { headerRows?: number; body: unknown[][] } } | null;

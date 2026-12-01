@@ -22,7 +22,7 @@ import { isoDate, toGoalItemResponse } from './reports.service.js';
 const PDF_CONTENT_TYPE = 'application/pdf';
 
 const WITH_PDF_DATA = {
-  metas: { orderBy: { metaOrdem: 'asc' } },
+  metas: { orderBy: { posicao: 'asc' } },
   relatorioAnterior: { select: { versao: true } },
   pdf: true,
 } satisfies Prisma.RelatorioInclude;

@@ -328,6 +328,8 @@ describe('RNF08 — integridade de relatórios fechados (e2e)', () => {
       expect(item, MASSA[i].descricao).toMatchObject({
         metaId: metaIds[i],
         metaOrdem: i + 1,
+        numero: String(i + 1),
+        posicao: i + 1,
         unidade: MASSA[i].unidade,
         justificativa: MASSA[i].justificativa,
         ...MASSA[i].esperado,

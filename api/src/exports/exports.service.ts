@@ -4,6 +4,7 @@ import { hhmm } from '../activities/activities.service.js';
 import { AuditTrailService } from '../audit/audit-trail.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { AutorTipo } from '../generated/prisma/enums.js';
+import { compareGoalNumber, goalNumber } from '../goals/goal-steps.js';
 import { toDate } from '../instruments/instruments.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ReportPreviewGoalResponse } from '../projects/report-preview.dto.js';
@@ -36,7 +37,7 @@ function decimal(value: Prisma.Decimal | null): number | null {
 
 function exportGoal(goal: ReportPreviewGoalResponse, resultados: ExportGoalResult[]): ExportGoal {
   return {
-    ordem: goal.ordem,
+    numero: goal.numero,
     origem: goal.origem,
     objetivo: goal.objetivo,
     descricao: goal.descricao,
@@ -179,8 +180,7 @@ export class ExportsService {
         modalidade: { select: { nome: true } },
         responsavel: { select: { pessoa: { select: { nome: true } } } },
         metas: {
-          select: { meta: { select: { ordem: true } } },
-          orderBy: { meta: { ordem: 'asc' } },
+          select: { meta: { select: { ordem: true, metaPai: { select: { ordem: true } } } } },
         },
       },
       // O cadastro desempata atividades com a mesma data, hora e título.
@@ -195,7 +195,10 @@ export class ExportsService {
       modalidade: row.modalidade.nome,
       local: row.local,
       responsavel: row.responsavel.pessoa.nome,
-      metas: row.metas.map((link) => link.meta.ordem),
+      metas: row.metas
+        .map((link) => link.meta)
+        .sort(compareGoalNumber)
+        .map((meta) => goalNumber(meta.ordem, meta.metaPai)),
     }));
   }
 }

@@ -20,7 +20,7 @@ export interface ExportGoalResult {
 }
 
 export interface ExportGoal {
-  ordem: number;
+  numero: string;
   origem: OrigemMeta;
   objetivo: string;
   descricao: string;
@@ -45,7 +45,7 @@ export interface ExportActivity {
   modalidade: string;
   local: string;
   responsavel: string;
-  metas: number[];
+  metas: string[];
 }
 
 export interface ProjectExportData {
@@ -107,7 +107,7 @@ const DATE_TIME = new Intl.DateTimeFormat('pt-BR', {
 });
 
 const GOAL_COLUMNS = [
-  ['Ordem', 'Número da meta no plano de trabalho.'],
+  ['Número', 'Número da meta ou da etapa no plano de trabalho (1, 1.2).'],
   ['Origem', 'Edital, Projeto ou Instituto.'],
   ['Objetivo', 'Objetivo pactuado da meta.'],
   ['Descrição', 'Descrição pactuada da meta.'],
@@ -136,7 +136,7 @@ const ACTIVITY_COLUMNS = [
   ['Modalidade', 'Modalidade da atividade.'],
   ['Local', 'Local de realização.'],
   ['Responsável', 'Pessoa da equipe responsável pela atividade.'],
-  ['Metas vinculadas', 'Ordem das metas a que a atividade se liga.'],
+  ['Metas vinculadas', 'Número das metas e etapas a que a atividade se liga.'],
 ] as const;
 
 /**
@@ -173,7 +173,7 @@ function numberOrText(value: string | null): Cell {
 
 function goalCells(goal: ExportGoal, result: ExportGoalResult | undefined): Cell[] {
   return [
-    goal.ordem,
+    goal.numero,
     ORIGINS[goal.origem],
     goal.objetivo,
     goal.descricao,

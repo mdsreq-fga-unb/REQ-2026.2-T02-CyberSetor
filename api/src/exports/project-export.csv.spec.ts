@@ -15,7 +15,7 @@ import {
 
 function makeGoal(overrides: Partial<ExportGoal> = {}): ExportGoal {
   return {
-    ordem: 1,
+    numero: '1',
     origem: OrigemMeta.EDITAL,
     objetivo: 'Formar jovens em oficinas artísticas',
     descricao: 'Realizar oficinas com 100 participantes',
@@ -51,7 +51,7 @@ function makeActivity(overrides: Partial<ExportActivity> = {}): ExportActivity {
     modalidade: 'Oficina contínua',
     local: 'Galpão Cultural SCS',
     responsavel: 'Ana Pedagógica',
-    metas: [1, 2],
+    metas: ['1', '2.1'],
     ...overrides,
   };
 }
@@ -100,7 +100,7 @@ describe('buildProjectExportCsv (RF38, CA-13.1, CA-13.2, CA-13.5, CA-13.6)', () 
         metas: [
           makeGoal(),
           makeGoal({
-            ordem: 2,
+            numero: '2',
             modalidadeAfericao: ModalidadeAfericao.QUALITATIVA,
             parametroPlanejado: null,
             unidade: null,
@@ -115,8 +115,8 @@ describe('buildProjectExportCsv (RF38, CA-13.1, CA-13.2, CA-13.5, CA-13.6)', () 
               },
             ],
           }),
-          makeGoal({ ordem: 3, resultados: [] }),
-          makeGoal({ ordem: 4, rascunho: true, resultados: [] }),
+          makeGoal({ numero: '3', resultados: [] }),
+          makeGoal({ numero: '2.1', rascunho: true, resultados: [] }),
         ],
       }),
     );
@@ -173,7 +173,7 @@ describe('buildProjectExportCsv (RF38, CA-13.1, CA-13.2, CA-13.5, CA-13.6)', () 
   it('lista as atividades com carga horária em horas e as metas vinculadas', () => {
     const all = lines(buildProjectExportCsv(makeData()));
     expect(all).toContain(
-      '12/03/2025;09:00;12:00;2,5;Oficina de música — Turma A;Oficina contínua;Galpão Cultural SCS;Ana Pedagógica;1, 2',
+      '12/03/2025;09:00;12:00;2,5;Oficina de música — Turma A;Oficina contínua;Galpão Cultural SCS;Ana Pedagógica;1, 2.1',
     );
   });
 

@@ -132,7 +132,7 @@ function goalsTable(metas: ReportGoalItemResponse[]): Content {
   const rows: TableCell[][] = metas.map((meta) => [
     {
       stack: [
-        { text: `${meta.metaOrdem}. ${meta.metaObjetivo}`, bold: true },
+        { text: `${meta.numero}. ${meta.metaObjetivo}`, bold: true },
         {
           text: [ORIGINS[meta.metaOrigem], meta.metaIndicador].filter(Boolean).join(' · '),
           style: 'muted',
@@ -164,7 +164,7 @@ function details(metas: ReportGoalItemResponse[]): Content {
     { text: 'Resultado e justificativa de cada meta', style: 'section' },
     ...metas.map<Content>((meta) => ({
       stack: [
-        { text: `Meta ${meta.metaOrdem}. ${meta.metaObjetivo}`, bold: true },
+        { text: `Meta ${meta.numero}. ${meta.metaObjetivo}`, bold: true },
         { text: meta.metaDescricao, style: 'muted' },
         {
           text: [
