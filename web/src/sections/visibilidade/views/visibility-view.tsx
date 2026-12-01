@@ -1,0 +1,99 @@
+'use client';
+
+import { useState } from 'react';
+import { useSession } from '@/auth/hooks/use-session';
+import type { Perfil } from '@/auth/types';
+import { ListError } from '@/components/list/list-states';
+import { PageHeader } from '@/components/page-header';
+import { PermissionChips } from '@/components/permission-chips';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { toast } from '@/components/ui/toast';
+import { ApiError } from '@/lib/api';
+import { useUpdateVisibility, useVisibility } from '@/queries/visibilidade';
+import type { ItemVisibilidade } from '@/types/visibilidade';
+
+/** Nome curto do perfil na tabela; o nome completo fica no menu da conta. */
+export const SHORT_PROFILE: Partial<Record<Perfil, string>> = {
+  PRESIDENCIA_GESTAO: 'Gestão',
+  NUCLEO_PEDAGOGICO: 'Pedagógico',
+  ADMINISTRATIVO_FINANCEIRO: 'Adm.-financeiro',
+  CAPTACAO: 'Captação',
+};
+
+function failureOf(error: unknown): string {
+  if (error instanceof ApiError && error.status === 403) return 'Só a Gestão muda esta tabela.';
+  if (error instanceof ApiError && error.status === 400) return error.message;
+  return 'Não foi possível salvar a mudança. Tente de novo.';
+}
+
+/** "O que cada perfil vê": a Gestão liga e desliga; a mudança vale na hora para o perfil todo. */
+export function VisibilityView() {
+  const { session } = useSession();
+  const table = useVisibility();
+  const update = useUpdateVisibility();
+  const [pending, setPending] = useState<string | null>(null);
+  const editable = session?.perfil === 'PRESIDENCIA_GESTAO';
+
+  async function toggle(item: string, perfil: string, permitido: boolean) {
+    setPending(`${item}:${perfil}`);
+    try {
+      await update.mutateAsync([
+        { item: item as ItemVisibilidade, perfil: perfil as Perfil, permitido },
+      ]);
+      const row = table.data?.itens.find((entry) => entry.item === item);
+      toast.add({
+        type: 'success',
+        title: `${SHORT_PROFILE[perfil as Perfil] ?? perfil} ${permitido ? 'passa a ver' : 'deixa de ver'}: ${row?.rotulo ?? item}`,
+      });
+    } catch (error) {
+      toast.add({ type: 'error', title: failureOf(error) });
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="O que cada perfil vê"
+        description="Vale para todas as pessoas do perfil, na hora. O que envolve dados pessoais, como nomes e imagens, é decisão do Instituto."
+      />
+      {table.isPending ? (
+        <div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando a tabela">
+          {[0, 1, 2, 3].map((row) => (
+            <Skeleton key={row} className="h-16 w-full" />
+          ))}
+        </div>
+      ) : table.isError ? (
+        <div className="flex flex-col gap-3">
+          <ListError message="Não foi possível carregar a tabela. Tente de novo." />
+          <Button variant="outline" className="self-start" onClick={() => void table.refetch()}>
+            Tentar de novo
+          </Button>
+        </div>
+      ) : (
+        <>
+          <PermissionChips
+            label="O que cada perfil vê"
+            editable={editable}
+            pending={pending}
+            onToggle={(item, perfil, next) => void toggle(item, perfil, next)}
+            columns={table.data.perfis.map((perfil) => ({
+              id: perfil,
+              label: SHORT_PROFILE[perfil] ?? perfil,
+            }))}
+            rows={table.data.itens.map((entry) => ({
+              id: entry.item,
+              label: entry.rotulo,
+              values: entry.permitido,
+            }))}
+          />
+          {!editable && (
+            <p className="text-sm text-muted-foreground">Só a Gestão muda esta tabela.</p>
+          )}
+        </>
+      )}
+    </>
+  );
+}

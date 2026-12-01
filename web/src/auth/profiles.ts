@@ -1,5 +1,6 @@
 import {
   Building2Icon,
+  EyeIcon,
   FileTextIcon,
   HouseIcon,
   ShapesIcon,
@@ -16,6 +17,7 @@ const LABELS: Record<Perfil, string> = {
   ADMINISTRATIVO_FINANCEIRO: 'Administrativo-Financeiro',
   CONCEDENTE_AUDITORIA: 'Órgão Concedente e Auditoria',
   ADMINISTRACAO_SISTEMA: 'Administração do sistema',
+  CAPTACAO: 'Captação',
 };
 
 // Perfis de fora da equipe operacional do Instituto: a conta não tem setor (matriz 8.5.1).
@@ -31,7 +33,20 @@ export const REPORT_READERS: readonly Perfil[] = [
   'ADMINISTRATIVO_FINANCEIRO',
 ];
 
-export const SITUATION_EDITORS: readonly Perfil[] = ['PRESIDENCIA_GESTAO', 'ADMINISTRACAO_SISTEMA'];
+// Consultam a chamada, os indicadores do projeto e as perguntas da inscrição, como na API.
+export const ATTENDANCE_READERS: readonly Perfil[] = REPORT_READERS;
+
+export const SITUATION_EDITORS: readonly Perfil[] = [
+  'PRESIDENCIA_GESTAO',
+  'ADMINISTRACAO_SISTEMA',
+  'CAPTACAO',
+];
+
+// Cadastram projeto, como na API (POST /instruments).
+export const INSTRUMENT_CREATORS: readonly Perfil[] = ['PRESIDENCIA_GESTAO', 'CAPTACAO'];
+
+// A captação vê a lista, a ficha e a situação dos projetos, sem metas, atividades nem arquivos.
+export const INSTRUMENT_CARD_ONLY: readonly Perfil[] = ['CAPTACAO'];
 
 export function hasSector(perfil: string): boolean {
   return !PROFILES_WITHOUT_SECTOR.includes(perfil as Perfil);
@@ -53,7 +68,7 @@ export const NAVIGATION: NavItem[] = [
     href: paths.dashboard.instruments,
     label: 'Projetos',
     icon: FileTextIcon,
-    profiles: ['PRESIDENCIA_GESTAO', 'NUCLEO_PEDAGOGICO', 'ADMINISTRATIVO_FINANCEIRO'],
+    profiles: ['PRESIDENCIA_GESTAO', 'NUCLEO_PEDAGOGICO', 'ADMINISTRATIVO_FINANCEIRO', 'CAPTACAO'],
   },
   {
     href: paths.dashboard.participants,
@@ -79,6 +94,13 @@ export const NAVIGATION: NavItem[] = [
       'ADMINISTRATIVO_FINANCEIRO',
       'ADMINISTRACAO_SISTEMA',
     ],
+  },
+  {
+    href: paths.dashboard.visibility,
+    label: 'O que cada perfil vê',
+    icon: EyeIcon,
+    group: REGISTRY_GROUP,
+    profiles: ['PRESIDENCIA_GESTAO', 'NUCLEO_PEDAGOGICO', 'ADMINISTRATIVO_FINANCEIRO'],
   },
   {
     href: paths.dashboard.accounts,
