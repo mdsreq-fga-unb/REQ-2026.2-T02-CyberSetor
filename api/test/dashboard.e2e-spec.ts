@@ -306,7 +306,7 @@ describe('Painel da tela inicial (e2e)', () => {
   it('administracao recebe o resumo das contas, sem o painel', async () => {
     const body = await get(Perfil.ADMINISTRACAO_SISTEMA);
     expect(body.painel).toBeNull();
-    expect(body.contas).toEqual({ ativas: 6, bloqueadas: 1, aguardandoPrimeiroAcesso: 1 });
+    expect(body.contas).toEqual({ ativas: 7, bloqueadas: 1, aguardandoPrimeiroAcesso: 1 });
   });
 
   it('orgao concedente recebe so a identificacao; sem sessao, 401', async () => {

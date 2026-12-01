@@ -27,6 +27,7 @@ const NAMES: Record<Perfil, string> = {
   ADMINISTRATIVO_FINANCEIRO: 'Carla Financeiro',
   CONCEDENTE_AUDITORIA: 'Davi Auditoria',
   ADMINISTRACAO_SISTEMA: 'Eva Administração',
+  CAPTACAO: 'Fábio Captação',
 };
 
 interface ErrorBody {
@@ -430,7 +431,7 @@ describe('Exportação dos dados do projeto em planilha (e2e, HU-13)', () => {
 
     let quantitativa: ExcelJS.Row | undefined;
     sheet?.eachRow((row) => {
-      if (row.getCell(1).value === 1 && row.getCell(2).value === 'Edital') quantitativa = row;
+      if (row.getCell(1).value === '1' && row.getCell(2).value === 'Edital') quantitativa = row;
     });
     expect(quantitativa?.getCell(14).value).toBe(90.5);
     expect(quantitativa?.getCell(16).value).toBe(90.5);

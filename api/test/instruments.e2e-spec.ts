@@ -194,6 +194,59 @@ describe('Instrumentos de parceria (e2e)', () => {
     expect(await prisma.instrumento.count()).toBe(1);
   });
 
+  it('a captacao le a lista e a ficha e cria; nao edita a ficha nem ve o que esta dentro', async () => {
+    const { instrumento } = await created();
+    const projeto = await prisma.projeto.create({
+      data: {
+        instrumentoId: instrumento.id,
+        coordenadorId: ids[Perfil.PRESIDENCIA_GESTAO],
+        codigo: 'P01',
+        titulo: 'Escola Carnavalesca',
+        inicio: new Date('2026-04-01T00:00:00.000Z'),
+        fim: new Date('2027-03-31T00:00:00.000Z'),
+      },
+    });
+    const captacao = as(Perfil.CAPTACAO);
+
+    await captacao.get('/v1/instruments').expect(200);
+    await captacao.get(`/v1/instruments/${instrumento.id}`).expect(200);
+    const novo = await captacao
+      .post('/v1/instruments', { ...VALID, nome: 'Edital de carnaval 2027' })
+      .expect(201);
+    const trilha = await prisma.trilhaAuditoria.findFirstOrThrow({
+      where: { entidadeId: (novo.body as SavedBody).instrumento.id },
+    });
+    expect(trilha.usuarioId).toBe(ids[Perfil.CAPTACAO]);
+
+    await captacao.patch(`/v1/instruments/${instrumento.id}`, { versao: 1 }).expect(403);
+    for (const path of [
+      `/v1/instruments/${instrumento.id}/document`,
+      `/v1/instruments/${instrumento.id}/projects`,
+      `/v1/instruments/${instrumento.id}/requirements`,
+      `/v1/projects/${projeto.id}`,
+      `/v1/projects/${projeto.id}/overview`,
+      `/v1/projects/${projeto.id}/goals`,
+      `/v1/projects/${projeto.id}/activities`,
+      `/v1/projects/${projeto.id}/files`,
+      `/v1/projects/${projeto.id}/reports`,
+      `/v1/projects/${projeto.id}/timeline`,
+      '/v1/sectors',
+      '/v1/modalities',
+      '/v1/participants',
+    ]) {
+      await captacao.get(path).expect(403);
+    }
+    await captacao
+      .post(`/v1/instruments/${instrumento.id}/projects`, {
+        codigo: 'P02',
+        titulo: 'Outra parte',
+        coordenadorId: ids[Perfil.PRESIDENCIA_GESTAO],
+        inicio: '2026-04-01',
+        fim: '2026-12-31',
+      })
+      .expect(403);
+  });
+
   it('conflito de versao nao grava nada', async () => {
     const { instrumento } = await created();
     const path = `/v1/instruments/${instrumento.id}`;
@@ -559,6 +612,32 @@ describe('Instrumentos de parceria (e2e)', () => {
       }
       const row = await prisma.instrumento.findUniqueOrThrow({ where: { id: instrumento.id } });
       expect(row).toMatchObject({ versao: 2, situacao: 'TRAVADO' });
+    });
+
+    it('a captacao acompanha as situacoes antes da execucao', async () => {
+      const { instrumento } = await created();
+      const path = situation(instrumento.id);
+      let versao = 1;
+
+      for (const situacao of ['APLICADO', 'APROVADO', 'CONTA_ABERTA', 'AGUARDANDO_RECURSO']) {
+        const res = await as(Perfil.CAPTACAO).patch(path, { versao, situacao }).expect(200);
+        versao += 1;
+        expect(res.body).toMatchObject({ versao, situacao });
+      }
+
+      const trilha = await prisma.trilhaAuditoria.findMany({
+        where: { entidadeId: instrumento.id, acao: 'INSTRUMENT_SITUATION_CHANGED' },
+        orderBy: { criadoEm: 'asc' },
+      });
+      const situacaoDe = (json: unknown) => (json as { situacao: string }).situacao;
+      expect(
+        trilha.map((row) => [row.usuarioId, situacaoDe(row.antes), situacaoDe(row.depois)]),
+      ).toEqual([
+        [ids[Perfil.CAPTACAO], 'EM_EXECUCAO', 'APLICADO'],
+        [ids[Perfil.CAPTACAO], 'APLICADO', 'APROVADO'],
+        [ids[Perfil.CAPTACAO], 'APROVADO', 'CONTA_ABERTA'],
+        [ids[Perfil.CAPTACAO], 'CONTA_ABERTA', 'AGUARDANDO_RECURSO'],
+      ]);
     });
 
     it('instrumento inexistente devolve 404', async () => {

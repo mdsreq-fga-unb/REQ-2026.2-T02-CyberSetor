@@ -17,6 +17,7 @@ const NAMES: Record<Perfil, string> = {
   ADMINISTRATIVO_FINANCEIRO: 'Carla Financeiro',
   CONCEDENTE_AUDITORIA: 'Davi Auditoria',
   ADMINISTRACAO_SISTEMA: 'Eva Administração',
+  CAPTACAO: 'Fábio Captação',
 };
 
 interface ActivityBody {
@@ -400,6 +401,7 @@ describe('Atividades do projeto (e2e)', () => {
       { id: ids[Perfil.ADMINISTRATIVO_FINANCEIRO], nome: 'Carla Financeiro' },
       { id: ids[Perfil.CONCEDENTE_AUDITORIA], nome: 'Davi Auditoria' },
       { id: ids[Perfil.ADMINISTRACAO_SISTEMA], nome: 'Eva Administração' },
+      { id: ids[Perfil.CAPTACAO], nome: 'Fábio Captação' },
     ]);
   });
 
