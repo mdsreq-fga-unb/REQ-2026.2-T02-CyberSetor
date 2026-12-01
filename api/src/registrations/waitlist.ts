@@ -2,6 +2,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { AutorTipo, CanalPedido, SituacaoInscricao } from '../generated/prisma/enums.js';
 import type { AuditTrailService } from '../audit/audit-trail.service.js';
 import { todayInBrasilia } from '../goals/goal-deadline.js';
+import { admission, type AdmissionRules, promotesAutomatically } from './admission.js';
 
 /**
  * Vagas e lista de espera da inscrição (HU-07c, RF14, RF15).
@@ -18,17 +19,27 @@ import { todayInBrasilia } from '../goals/goal-deadline.js';
 export async function lockRegistration(
   tx: Prisma.TransactionClient,
   atividadeId: string,
-): Promise<{ vagas: number; listaEspera: boolean; promocaoAutomatica: boolean } | null> {
+): Promise<RegistrationRules | null> {
   const [row] = await tx.$queryRaw<
-    { vagas: number; lista_espera: boolean; promocao_automatica: boolean }[]
+    {
+      vagas: number;
+      lista_espera: boolean;
+      promocao_automatica: boolean;
+      confirmacao_pela_equipe: boolean;
+    }[]
   >`
-    SELECT "vagas", "lista_espera", "promocao_automatica" FROM "configuracao_inscricao" WHERE "atividade_id" = ${atividadeId}::uuid FOR UPDATE`;
+    SELECT "vagas", "lista_espera", "promocao_automatica", "confirmacao_pela_equipe" FROM "configuracao_inscricao" WHERE "atividade_id" = ${atividadeId}::uuid FOR UPDATE`;
   if (!row) return null;
   return {
     vagas: row.vagas,
     listaEspera: row.lista_espera,
     promocaoAutomatica: row.promocao_automatica,
+    confirmacaoPelaEquipe: row.confirmacao_pela_equipe,
   };
+}
+
+export interface RegistrationRules extends AdmissionRules {
+  promocaoAutomatica: boolean;
 }
 
 /** Há vaga confirmada livre: menos confirmadas que vagas. */
@@ -44,20 +55,20 @@ export async function hasVacancy(
 }
 
 /**
- * Situação da próxima inscrição: confirmada enquanto houver vaga e ninguém esperando; com gente na
- * espera, a vaga livre é de quem espera (pela promoção ou pela escolha do Núcleo), e a nova entra
- * no fim da fila.
+ * Situação da próxima inscrição pelas regras de `admission`; com gente na espera, a vaga livre é
+ * de quem espera (pela promoção ou pela escolha do Núcleo), e a nova entra no fim da fila.
  */
 export async function nextSituation(
   tx: Prisma.TransactionClient,
   atividadeId: string,
-  vagas: number,
-): Promise<SituacaoInscricao> {
-  if (!(await hasVacancy(tx, atividadeId, vagas))) return SituacaoInscricao.LISTA_ESPERA;
-  const esperando = await tx.inscricao.count({
-    where: { atividadeId, situacao: SituacaoInscricao.LISTA_ESPERA },
-  });
-  return esperando > 0 ? SituacaoInscricao.LISTA_ESPERA : SituacaoInscricao.CONFIRMADA;
+  regras: AdmissionRules,
+): Promise<SituacaoInscricao | 'FULL'> {
+  if (regras.confirmacaoPelaEquipe) return admission(regras, { confirmadas: 0, esperando: 0 });
+  const [confirmadas, esperando] = await Promise.all([
+    tx.inscricao.count({ where: { atividadeId, situacao: SituacaoInscricao.CONFIRMADA } }),
+    tx.inscricao.count({ where: { atividadeId, situacao: SituacaoInscricao.LISTA_ESPERA } }),
+  ]);
+  return admission(regras, { confirmadas, esperando });
 }
 
 /** Posição (1, 2, …) de uma inscrição em espera, pela ordem de chegada. */
@@ -164,7 +175,7 @@ export async function cancelRegistration(
     },
     tx,
   );
-  if (inscricao.situacao === SituacaoInscricao.CONFIRMADA && regras.promocaoAutomatica) {
+  if (inscricao.situacao === SituacaoInscricao.CONFIRMADA && promotesAutomatically(regras)) {
     await promoteWaitlist(tx, audit, atividadeId, regras.vagas, actor);
   }
   return null;
@@ -207,4 +218,75 @@ export async function promoteWaitlist(
       tx,
     );
   }
+}
+
+/**
+ * Desfaz a confirmação feita pela equipe: a inscrição volta a aguardar na ordem de chegada
+ * original, e a vaga liberada não anda a espera sozinha.
+ */
+export async function unconfirmRegistration(
+  tx: Prisma.TransactionClient,
+  audit: AuditTrailService,
+  atividadeId: string,
+  inscricaoId: string,
+  actor: { usuarioId: string; correlationId: string },
+): Promise<'NOT_OPENED' | 'NOT_FOUND' | 'TEAM_CONFIRMATION_OFF' | 'NOT_CONFIRMED' | null> {
+  const regras = await lockRegistration(tx, atividadeId);
+  if (!regras) return 'NOT_OPENED';
+  const inscricao = await tx.inscricao.findFirst({
+    where: { id: inscricaoId, atividadeId },
+    select: { situacao: true },
+  });
+  if (!inscricao) return 'NOT_FOUND';
+  if (!regras.confirmacaoPelaEquipe) return 'TEAM_CONFIRMATION_OFF';
+  if (inscricao.situacao !== SituacaoInscricao.CONFIRMADA) return 'NOT_CONFIRMED';
+  await tx.inscricao.update({
+    where: { id: inscricaoId },
+    data: { situacao: SituacaoInscricao.LISTA_ESPERA },
+  });
+  await audit.record(
+    {
+      autorTipo: AutorTipo.USUARIO,
+      usuarioId: actor.usuarioId,
+      acao: 'REGISTRATION_UNCONFIRMED',
+      entidade: 'inscricao',
+      entidadeId: inscricaoId,
+      antes: { situacao: SituacaoInscricao.CONFIRMADA },
+      depois: { situacao: SituacaoInscricao.LISTA_ESPERA },
+      correlationId: actor.correlationId,
+    },
+    tx,
+  );
+  return null;
+}
+
+/** Marca o contato feito pela equipe agora, ou o limpa com `null`. */
+export async function setContact(
+  tx: Prisma.TransactionClient,
+  audit: AuditTrailService,
+  atividadeId: string,
+  inscricaoId: string,
+  contatoEm: Date | null,
+  actor: { usuarioId: string; correlationId: string },
+): Promise<'NOT_FOUND' | null> {
+  const inscricao = await tx.inscricao.findFirst({
+    where: { id: inscricaoId, atividadeId },
+    select: { contatoEm: true },
+  });
+  if (!inscricao) return 'NOT_FOUND';
+  await tx.inscricao.update({ where: { id: inscricaoId }, data: { contatoEm } });
+  await audit.record(
+    {
+      autorTipo: AutorTipo.USUARIO,
+      usuarioId: actor.usuarioId,
+      acao: contatoEm ? 'REGISTRATION_CONTACTED' : 'REGISTRATION_CONTACT_CLEARED',
+      entidade: 'inscricao',
+      entidadeId: inscricaoId,
+      antes: { contatoEm: inscricao.contatoEm?.toISOString() ?? null },
+      depois: { contatoEm: contatoEm?.toISOString() ?? null },
+      correlationId: actor.correlationId,
+    },
+    tx,
+  );
+  return null;
 }

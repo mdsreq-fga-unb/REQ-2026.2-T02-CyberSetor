@@ -1,11 +1,13 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   Res,
 } from '@nestjs/common';
@@ -84,4 +86,50 @@ export class RegistrationListController {
       correlationId: String(res.locals.correlationId ?? ''),
     });
   }
+
+  /** Desfaz a confirmação feita pela equipe; a inscrição volta a aguardar. */
+  @Delete(':inscricaoId/confirmation')
+  @ApiOkResponse({ type: RegistrationListResponse, description: 'A lista atualizada' })
+  @ApiNotFoundResponse({ description: 'Atividade ou inscrição inexistente' })
+  @ApiConflictResponse({
+    description: 'TEAM_CONFIRMATION_OFF, NOT_CONFIRMED ou INSTRUMENT_INACTIVE',
+  })
+  unconfirm(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('inscricaoId', ParseUUIDPipe) inscricaoId: string,
+    @CurrentUser() user: ValidSession,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<RegistrationListResponse> {
+    return this.registrations.unconfirm(id, inscricaoId, actorOf(user, res));
+  }
+
+  @Put(':inscricaoId/contact')
+  @ApiOkResponse({ type: RegistrationListResponse, description: 'A lista atualizada' })
+  @ApiNotFoundResponse({ description: 'Atividade ou inscrição inexistente' })
+  @ApiConflictResponse({ description: 'INSTRUMENT_INACTIVE' })
+  markContact(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('inscricaoId', ParseUUIDPipe) inscricaoId: string,
+    @CurrentUser() user: ValidSession,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<RegistrationListResponse> {
+    return this.registrations.contact(id, inscricaoId, new Date(), actorOf(user, res));
+  }
+
+  @Delete(':inscricaoId/contact')
+  @ApiOkResponse({ type: RegistrationListResponse, description: 'A lista atualizada' })
+  @ApiNotFoundResponse({ description: 'Atividade ou inscrição inexistente' })
+  @ApiConflictResponse({ description: 'INSTRUMENT_INACTIVE' })
+  clearContact(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('inscricaoId', ParseUUIDPipe) inscricaoId: string,
+    @CurrentUser() user: ValidSession,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<RegistrationListResponse> {
+    return this.registrations.contact(id, inscricaoId, null, actorOf(user, res));
+  }
+}
+
+function actorOf(user: ValidSession, res: Response): { usuarioId: string; correlationId: string } {
+  return { usuarioId: user.usuarioId, correlationId: String(res.locals.correlationId ?? '') };
 }

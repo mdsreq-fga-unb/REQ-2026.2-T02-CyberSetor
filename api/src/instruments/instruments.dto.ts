@@ -12,7 +12,7 @@ import {
   Min,
 } from 'class-validator';
 import { trimString } from '../common/trim.js';
-import { TipoInstrumento } from '../generated/prisma/enums.js';
+import { SituacaoInstrumento, TipoInstrumento } from '../generated/prisma/enums.js';
 
 const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const MONEY = /^\d{1,12}(\.\d{1,2})?$/;
@@ -21,6 +21,32 @@ export class CreateInstrumentDto {
   @ApiProperty({ enum: TipoInstrumento })
   @IsEnum(TipoInstrumento)
   tipo!: TipoInstrumento;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Escola Carnavalesca' })
+  @IsOptional()
+  @Transform(trimString)
+  @IsString()
+  @MaxLength(200)
+  nome?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: 'INS 061',
+    description: 'Único entre os instrumentos, sem diferenciar maiúsculas',
+  })
+  @IsOptional()
+  @Transform(trimString)
+  @IsString()
+  @MaxLength(40)
+  codigo?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '123/2026' })
+  @IsOptional()
+  @Transform(trimString)
+  @IsString()
+  @MaxLength(60)
+  numeroInstrumento?: string | null;
 
   @ApiProperty({ example: 'Secretaria de Cultura e Economia Criativa do DF' })
   @Transform(trimString)
@@ -63,6 +89,29 @@ export class UpdateInstrumentDto extends PartialType(CreateInstrumentDto, {
   versao!: number;
 }
 
+export class ChangeInstrumentSituationDto {
+  @ApiProperty({ enum: SituacaoInstrumento })
+  @IsEnum(SituacaoInstrumento)
+  situacao!: SituacaoInstrumento;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Aguardando o repasse da parcela' })
+  @IsOptional()
+  @Transform(trimString)
+  @IsString()
+  @MaxLength(500)
+  observacao?: string | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true, example: '2026-12-15' })
+  @IsOptional()
+  @Matches(ISO_DATE, { message: 'previsao deve estar no formato AAAA-MM-DD' })
+  previsao?: string | null;
+
+  @ApiProperty({ description: 'Versão lida; mudança sobre versão antiga é recusada com 409' })
+  @IsInt()
+  @Min(1)
+  versao!: number;
+}
+
 export class ListInstrumentsQuery {
   @ApiPropertyOptional()
   @IsOptional()
@@ -84,6 +133,15 @@ export class InstrumentResponse {
   @ApiProperty({ enum: TipoInstrumento })
   tipo!: TipoInstrumento;
 
+  @ApiProperty({ type: String, nullable: true })
+  nome!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: 'INS 061' })
+  codigo!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  numeroInstrumento!: string | null;
+
   @ApiProperty()
   orgaoConcedente!: string;
 
@@ -101,6 +159,18 @@ export class InstrumentResponse {
 
   @ApiProperty({ format: 'date' })
   vigenciaFim!: string;
+
+  @ApiProperty({ enum: SituacaoInstrumento })
+  situacao!: SituacaoInstrumento;
+
+  @ApiProperty({ type: String, nullable: true })
+  situacaoObservacao!: string | null;
+
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  situacaoPrevisao!: string | null;
+
+  @ApiProperty({ format: 'date-time', description: 'Última mudança de situação' })
+  situacaoDesde!: string;
 
   @ApiProperty()
   ativo!: boolean;

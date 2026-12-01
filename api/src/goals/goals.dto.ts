@@ -371,4 +371,7 @@ export class GoalResponse {
     description: 'Último resultado alcançado registrado (RF43)',
   })
   resultado!: GoalResultResponse | null;
+
+  @ApiProperty({ description: 'Arquivos do projeto, ativos, ligados à meta como comprovação' })
+  comprovacoes!: number;
 }

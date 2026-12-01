@@ -121,6 +121,7 @@ describe('Formulário público de inscrição (e2e)', () => {
     const config = (id: string, codigoPublico: string) =>
       prisma.configuracaoInscricao.create({
         data: {
+          confirmacaoPelaEquipe: false,
           atividadeId: id,
           vagas: 30,
           camposAdicionais: [CampoInscricao.CPF],
@@ -171,8 +172,6 @@ describe('Formulário público de inscrição (e2e)', () => {
         local: 'Setor Comercial Sul',
       },
       aberta: true,
-      vagasEsgotadas: false,
-      listaEspera: true,
       camposMinimos: ['NOME', 'TELEFONE', 'DATA_NASCIMENTO', 'CONSENTIMENTOS'],
       camposAdicionais: ['CPF'],
       aviso: { versao: DATA_NOTICE.versao, texto: DATA_NOTICE.texto },
@@ -218,9 +217,9 @@ describe('Formulário público de inscrição (e2e)', () => {
 
     expect(res.body).toMatchObject({
       situacao: 'CONFIRMADA',
-      posicaoEspera: null,
       atividade: { titulo: 'Oficina de serigrafia' },
     });
+    expect(res.body).not.toHaveProperty('posicaoEspera');
     const inscricao = await prisma.inscricao.findFirstOrThrow({ include: { participante: true } });
     expect(inscricao).toMatchObject({
       atividadeId,

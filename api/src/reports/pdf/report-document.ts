@@ -31,6 +31,9 @@ const INSTRUMENT_TYPES: Record<TipoInstrumento, string> = {
   EDITAL: 'Edital',
   EMENDA: 'Emenda parlamentar',
   PARCERIA: 'Parceria',
+  TERMO_FOMENTO: 'Termo de fomento',
+  TERMO_COLABORACAO: 'Termo de colaboração',
+  CONVENIO: 'Convênio',
 };
 
 const ORIGINS: Record<OrigemMeta, string> = {
