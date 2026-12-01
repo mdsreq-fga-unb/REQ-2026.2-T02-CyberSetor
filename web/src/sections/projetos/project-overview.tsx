@@ -1,3 +1,4 @@
+import { Steps, type Step } from '@/components/steps';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,6 +7,7 @@ import type { Activity } from '@/types/atividades';
 import type { Instrument } from '@/types/instrumentos';
 import type { Goal } from '@/types/metas';
 import { INSTRUMENT_TYPES } from '../instrumentos/format';
+import { useProjectOverview, type ProjectOverviewData } from './overview-queries';
 
 const NEXT_ACTIVITIES = 5;
 
@@ -43,6 +45,54 @@ export function upcomingActivities(activities: Activity[], today: string): Activ
         a.data.localeCompare(b.data) || (a.horaInicio ?? '').localeCompare(b.horaInicio ?? ''),
     )
     .slice(0, NEXT_ACTIVITIES);
+}
+
+type OverviewTab = 'metas' | 'atividades';
+
+export function firstSteps(
+  goals: Goal[],
+  activities: Activity[],
+  onOpenTab: (tab: OverviewTab) => void,
+): Step[] {
+  const go = (tab: OverviewTab, label: string) => (
+    <Button onClick={() => onOpenTab(tab)}>{label}</Button>
+  );
+  return [
+    {
+      id: 'instrumento',
+      title: 'Dados do instrumento',
+      description: 'vêm do cadastro do projeto',
+      done: true,
+    },
+    {
+      id: 'metas',
+      title: 'Cadastrar as metas do plano de trabalho',
+      description: 'cada meta com o indicador e o resultado planejado',
+      done: goals.length > 0,
+      action: go('metas', 'Começar'),
+    },
+    {
+      id: 'meios',
+      title: 'Informar meios de aferição, período e equipe de cada meta',
+      description: 'meta sem esses dados fica em rascunho e não entra no relatório',
+      done: goals.length > 0 && goals.every((goal) => !goal.rascunho && goal.setor !== null),
+      action: go('metas', 'Completar'),
+    },
+    {
+      id: 'atividades',
+      title: 'Cadastrar as atividades de cada meta',
+      description: 'a atividade diz a que meta atende',
+      done: activities.length > 0,
+      action: go('atividades', 'Começar'),
+    },
+    {
+      id: 'inscricoes',
+      title: 'Abrir as inscrições',
+      description: 'nas atividades que recebem participantes',
+      done: activities.some((activity) => activity.inscricao !== null),
+      action: go('atividades', 'Abrir'),
+    },
+  ];
 }
 
 function plural(count: number, one: string, many: string): string {
@@ -89,22 +139,149 @@ function InstrumentFacts({ instrument }: { instrument: Instrument }) {
   );
 }
 
+function Pending({
+  overview,
+  onOpenGoal,
+  onOpenTab,
+}: {
+  overview: ProjectOverviewData;
+  onOpenGoal: (metaId: string) => void;
+  onOpenTab: (tab: OverviewTab) => void;
+}) {
+  const missing = overview.comprovacoesFaltando;
+  const waiting = overview.inscricoesAguardando;
+  const waitingTotal = waiting.reduce((total, item) => total + item.aguardando, 0);
+  return (
+    <>
+      {missing.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>
+                Comprovações que faltam
+                <Badge variant="warning" className="ml-2 tabular-nums">
+                  {missing.length}
+                </Badge>
+              </h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y">
+              {missing.map((item) => (
+                <li
+                  key={`${item.metaId}-${item.atividadeId}`}
+                  className="flex items-center justify-between gap-2 py-2"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-medium">
+                      Meta {item.metaOrdem} · {item.metaObjetivo}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {item.atividadeTitulo}, {formatDate(item.atividadeData)}: nada chegou
+                    </span>
+                  </span>
+                  <Button
+                    variant="link"
+                    aria-label={`Abrir a meta ${item.metaOrdem}`}
+                    onClick={() => onOpenGoal(item.metaId)}
+                  >
+                    Abrir
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+      {waiting.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>
+                Inscrições aguardando
+                <Badge variant="warning" className="ml-2 tabular-nums">
+                  {waitingTotal}
+                </Badge>
+              </h2>
+            </CardTitle>
+            <CardAction>
+              <Button variant="link" onClick={() => onOpenTab('atividades')}>
+                Ver atividades
+              </Button>
+            </CardAction>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y">
+              {waiting.map((item) => (
+                <li key={item.atividadeId} className="flex flex-col py-2">
+                  <span className="font-medium">{item.atividadeTitulo}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {formatDate(item.atividadeData)} ·{' '}
+                    {plural(item.aguardando, 'aguardando', 'aguardando')}
+                    {' · '}
+                    {item.vagas === null
+                      ? plural(item.confirmadas, 'confirmada', 'confirmadas')
+                      : `${item.confirmadas} confirmadas de ${item.vagas} vagas`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+    </>
+  );
+}
+
 export function ProjectOverview({
+  projectId,
   instrument,
   goals,
   activities,
   onOpenTab,
+  onOpenGoal,
 }: {
+  projectId?: string;
   instrument?: Instrument;
   goals?: Goal[];
   activities?: Activity[];
-  onOpenTab: (tab: 'metas' | 'atividades') => void;
+  onOpenTab: (tab: OverviewTab) => void;
+  onOpenGoal?: (metaId: string) => void;
 }) {
   const teams = goals ? teamSummaries(goals) : undefined;
   const upcoming = activities ? upcomingActivities(activities, todayInBrasilia()) : undefined;
+  const overview = useProjectOverview(projectId);
+  const starting = goals && activities && (goals.length === 0 || activities.length === 0);
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      {starting && (
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>
+              <h2>Primeiros passos</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Steps
+              label="Primeiros passos do projeto"
+              steps={firstSteps(goals, activities, onOpenTab)}
+            />
+          </CardContent>
+        </Card>
+      )}
+      {overview.data && (
+        <Pending
+          overview={overview.data}
+          onOpenGoal={onOpenGoal ?? (() => onOpenTab('metas'))}
+          onOpenTab={onOpenTab}
+        />
+      )}
+      {overview.error && !overview.data && (
+        <p role="alert" className="text-destructive lg:col-span-2">
+          Não foi possível carregar as comprovações que faltam e as inscrições aguardando.
+        </p>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>
