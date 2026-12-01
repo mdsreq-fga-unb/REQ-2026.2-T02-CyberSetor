@@ -32,6 +32,7 @@ import type { Goal, GoalInput } from '@/types/metas';
 import type { Requirement } from '@/types/requisitos';
 import { formatDate } from '@/lib/br';
 import { GOAL_ORIGINS, MEASUREMENT_MODES } from './format';
+import { goalLabel, goalNumber, isStep } from './goal-tree';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -157,8 +158,12 @@ const FIELD_BY_CODE: Partial<Record<string, FieldName>> = {
   INVALID_PLANNED_VALUE: 'parametroPlanejado',
 };
 
-function valuesOf(goal: Goal | null): FormValues {
-  if (!goal) return EMPTY;
+function valuesOf(goal: Goal | null, parent: Goal | null = null): FormValues {
+  if (!goal) {
+    return parent
+      ? { ...EMPTY, origem: parent.origem, setorId: parent.setor?.ativo ? parent.setor.id : '' }
+      : EMPTY;
+  }
   return {
     origem: goal.origem,
     objetivo: goal.objetivo,
@@ -200,6 +205,7 @@ export function GoalFormDialog({
   execution,
   requirements,
   goal,
+  parent = null,
   onClose,
   onSaved,
 }: {
@@ -208,6 +214,8 @@ export function GoalFormDialog({
   execution: Execution;
   requirements: Requirement[];
   goal: Goal | null;
+  /** Meta que recebe a nova etapa. */
+  parent?: Goal | null;
   onClose: () => void;
   onSaved: (result: Goal) => void;
 }) {
@@ -218,6 +226,7 @@ export function GoalFormDialog({
   const [failure, setFailure] = useState<string | null>(null);
   const [current, setCurrent] = useState<Goal | null>(null);
   const editing = current ?? goal;
+  const step = parent !== null || (goal !== null && isStep(goal));
   const schema = useMemo(() => schemaFor(execution), [execution]);
   const form = useForm<FormValues, unknown, z.output<GoalSchema>>({
     resolver: zodResolver(schema),
@@ -235,8 +244,8 @@ export function GoalFormDialog({
     (completion.some((value) => !value.trim()) || (mode === 'QUANTITATIVA' && !planned.trim()));
 
   useEffect(() => {
-    if (open) form.reset(valuesOf(goal));
-  }, [open, goal, form]);
+    if (open) form.reset(valuesOf(goal, parent));
+  }, [open, goal, parent, form]);
 
   function close() {
     setFailure(null);
@@ -259,7 +268,11 @@ export function GoalFormDialog({
 
   async function onValid(data: GoalInput) {
     try {
-      const result = await save.mutateAsync({ id: editing?.id, versao: editing?.versao, data });
+      const result = await save.mutateAsync({
+        id: editing?.id,
+        versao: editing?.versao,
+        data: !editing && parent ? { ...data, metaPaiId: parent.id } : data,
+      });
       close();
       onSaved(result);
     } catch (error) {
@@ -300,7 +313,13 @@ export function GoalFormDialog({
     <Dialog open={open} onOpenChange={(next) => !next && !form.formState.isSubmitting && close()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{goal ? `Editar meta ${goal.ordem}` : 'Nova meta'}</DialogTitle>
+          <DialogTitle>
+            {goal
+              ? `Editar ${goalLabel(goal).toLowerCase()}`
+              : parent
+                ? `Nova etapa na meta ${goalNumber(parent)}`
+                : 'Nova meta'}
+          </DialogTitle>
           <DialogDescription>
             Sem indicador, meios de aferição, início e fim do período e, na meta quantitativa, sem
             parâmetro planejado, a meta fica como rascunho e não entra na apuração.
@@ -322,7 +341,7 @@ export function GoalFormDialog({
                 </NativeSelect>
               )}
             </FormField>
-            {input('objetivo', 'Objetivo')}
+            {input('objetivo', step ? 'Etapa' : 'Objetivo')}
             {area('descricao', 'Descrição')}
             {requirements.length > 0 && (
               <Controller
@@ -498,7 +517,7 @@ export function GoalFormDialog({
             )}
             <DialogFooter>
               <Button type="submit" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? 'Salvando…' : 'Salvar meta'}
+                {form.formState.isSubmitting ? 'Salvando…' : step ? 'Salvar etapa' : 'Salvar meta'}
               </Button>
             </DialogFooter>
           </FieldGroup>

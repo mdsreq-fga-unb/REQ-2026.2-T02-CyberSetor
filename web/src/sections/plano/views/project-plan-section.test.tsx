@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearLocalSession, signIn } from '@/auth/session';
 import { Toaster } from '@/components/ui/toast';
 import type { Goal } from '@/types/metas';
 import type { WorkPlan } from '@/types/plano';
-import { ProjectPlanSection } from './project-plan-section';
+import { ProjectPlanSection, type PlanActions } from './project-plan-section';
 
 const PROJECT_ID = '00000000-0000-4000-8000-000000000010';
 const PLAN = `GET /projects/${PROJECT_ID}/plan-versions`;
@@ -86,6 +86,7 @@ async function signedIn(routes: Record<string, Route>) {
 }
 
 function renderSection(canRegister = true) {
+  window.localStorage.setItem('cybersetor-plano-visao', 'DOCUMENTO');
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -105,6 +106,7 @@ describe('ProjectPlanSection', () => {
     cleanup();
     clearLocalSession();
     vi.unstubAllGlobals();
+    window.localStorage.clear();
   });
 
   it('sem registro, mostra so a versao original, sem comparativo (CA-14.6)', async () => {
@@ -236,5 +238,122 @@ describe('ProjectPlanSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Registrar versão' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('O período está fora da execução.');
+  });
+
+  describe('conferencia e matriz', () => {
+    const META = {
+      ...GOAL,
+      id: 'meta-2',
+      ordem: 2,
+      numero: '2',
+      metaPaiId: null,
+      objetivo: 'Realizar o desfile',
+      indicador: null,
+      resultado: null,
+    } as Goal;
+    const ETAPA = {
+      ...GOAL,
+      id: 'etapa-21',
+      ordem: 1,
+      numero: '2.1',
+      metaPaiId: 'meta-2',
+      objetivo: 'Ensaio aberto',
+      indicador: 'Ensaio realizado',
+      parametroPlanejado: '1',
+      unidade: 'ensaio',
+      periodoInicio: '2026-03-01',
+      periodoFim: '2026-03-31',
+      setor: null,
+      formaComprovacao: 'Fotos; Lista de presença',
+      resultado: null,
+    } as Goal;
+    const SOLTA = {
+      ...GOAL,
+      numero: '1',
+      metaPaiId: null,
+      indicador: 'Jovens formados',
+      periodoInicio: null,
+      setor: { id: 's', nome: 'Pedagógico', ativo: true },
+      formaComprovacao: 'Lista de presença',
+      resultado: null,
+    } as Goal;
+
+    function renderMatrix(actions: PlanActions) {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={client}>
+          <Toaster>
+            <ProjectPlanSection
+              projectId={PROJECT_ID}
+              goals={[SOLTA, META, ETAPA]}
+              canRegister
+              readsManagementFiles
+              instrumentHref="/instrumentos/i"
+              actions={actions}
+            />
+          </Toaster>
+        </QueryClientProvider>,
+      );
+    }
+
+    function actions(): PlanActions {
+      return {
+        onEditGoal: vi.fn(),
+        onNewGoal: vi.fn(),
+        onNewStep: vi.fn(),
+        onPasteSteps: vi.fn(),
+        onAttachPlan: vi.fn(),
+      };
+    }
+
+    it('confere as partes e o completar leva a acao', async () => {
+      await signedIn({
+        [PLAN]: () => ({ status: 200, body: EMPTY }),
+        [`GET /projects/${PROJECT_ID}/files`]: () => ({ status: 200, body: [] }),
+      });
+      const spy = actions();
+      renderMatrix(spy);
+
+      const parts = await screen.findByRole('list', { name: 'Partes do plano de trabalho' });
+      expect(
+        screen.getByRole('heading', { name: /Conferência do plano · 2 de 6 partes/ }),
+      ).toBeInTheDocument();
+      expect(within(parts).getByText('1 etapa sem equipe')).toBeInTheDocument();
+      expect(within(parts).getByText('1 meta sem início ou término')).toBeInTheDocument();
+      expect(within(parts).getByRole('link', { name: 'Completar identificação' })).toHaveAttribute(
+        'href',
+        '/instrumentos/i',
+      );
+      fireEvent.click(within(parts).getByRole('button', { name: 'Completar equipes' }));
+      expect(spy.onEditGoal).toHaveBeenCalledWith(ETAPA);
+      fireEvent.click(within(parts).getByRole('button', { name: 'Completar plano assinado' }));
+      expect(spy.onAttachPlan).toHaveBeenCalled();
+    });
+
+    it('a matriz agrupa por meta, com as etapas e as acoes da meta', async () => {
+      await signedIn({
+        [PLAN]: () => ({ status: 200, body: EMPTY }),
+        [`GET /projects/${PROJECT_ID}/files`]: () => ({ status: 200, body: [] }),
+      });
+      const spy = actions();
+      renderMatrix(spy);
+
+      const table = await screen.findByRole('table', { name: /Metas e etapas do plano/ });
+      const rows = within(table).getAllByRole('row').slice(1);
+      expect(rows.map((row) => row.textContent?.slice(0, 20))).toEqual([
+        'Meta 1 · Formar jove',
+        '1A meta não tem etap',
+        'Adicionar etapaColar',
+        'Meta 2 · Realizar o ',
+        '2.1Ensaio abertoEnsa',
+        'Adicionar etapaColar',
+      ]);
+      expect(rows[4]).toHaveTextContent('01/03/2026 a 31/03/2026');
+      expect(rows[4]).toHaveTextContent('sem equipe');
+      fireEvent.click(within(table).getByRole('button', { name: 'Editar etapa 2.1' }));
+      expect(spy.onEditGoal).toHaveBeenCalledWith(ETAPA);
+      fireEvent.click(within(rows[5]).getByRole('button', { name: 'Colar várias etapas' }));
+      expect(spy.onPasteSteps).toHaveBeenCalledWith(META);
+    });
   });
 });

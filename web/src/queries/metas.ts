@@ -101,3 +101,19 @@ export function useRecordResult(projectId: string) {
       ]),
   });
 }
+
+export function useAddSteps(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ goal, linhas }: { goal: Goal; linhas: string[] }) =>
+      authorizedRequest<Goal[]>(`/goals/${encodeURIComponent(goal.id)}/steps`, {
+        method: 'POST',
+        body: { linhas },
+      }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: goalsKey(projectId) }),
+        queryClient.invalidateQueries({ queryKey: ['report-preview', projectId] }),
+      ]),
+  });
+}
