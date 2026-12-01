@@ -40,7 +40,7 @@ export const REACHES: Record<GoalReach, string> = {
   NAO_CUMPRIDA: 'Não cumprida',
 };
 
-const COMPLETION_LABELS: Record<CompletionField, string> = {
+export const COMPLETION_LABELS: Record<CompletionField, string> = {
   indicador: 'indicador',
   parametroPlanejado: 'parâmetro planejado',
   formaComprovacao: 'meios de aferição',
