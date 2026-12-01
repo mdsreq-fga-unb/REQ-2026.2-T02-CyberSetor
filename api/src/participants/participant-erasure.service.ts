@@ -24,6 +24,7 @@ const WITH_ACTIVITIES = {
       atividadeId: true,
       criadoEm: true,
       atividade: { select: { data: true } },
+      _count: { select: { presencas: true } },
     },
   },
 } satisfies Prisma.ParticipanteInclude;
@@ -38,6 +39,7 @@ const CLASSES = {
   identificacao:
     'Identificação e contato: nome, nome de preferência, telefone, e-mail, CPF, bairro e escolaridade (LGPD, art. 16 e 18)',
   responsavel: 'Nome e telefone do responsável legal (LGPD, art. 18)',
+  respostas: 'Respostas às perguntas próprias das atividades (LGPD, art. 18)',
   autorizacoes: 'Autorizações de comunicados e de uso de imagem e voz (LGPD, art. 8º, § 5º)',
   nascimento: 'Data de nascimento, reduzida ao ano para a faixa etária dos totais (RN-07)',
   inscricoes:
@@ -112,7 +114,12 @@ export class ParticipantErasureService {
       } else {
         await tx.inscricao.updateMany({
           where: { participanteId: id },
-          data: { responsavelNome: null, responsavelTelefone: null, chaveDuplicidade: null },
+          data: {
+            responsavelNome: null,
+            responsavelTelefone: null,
+            chaveDuplicidade: null,
+            respostas: {},
+          },
         });
         await tx.inscricao.updateMany({
           where: { participanteId: id, autorizaComunicados: true, comunicadosRevogadosEm: null },
@@ -184,10 +191,12 @@ function validDate(value: string): boolean {
  * Com ela, a pessoa é anonimizada e as inscrições ficam sem dado pessoal (RN-07).
  */
 function planOf(row: ParticipantRow, today: string): ErasurePlanResponse {
+  // A chamada já feita também compõe total, mesmo no dia da atividade.
   const realized = row.inscricoes.filter(
     (inscricao) =>
-      isoDate(inscricao.atividade.data) < today &&
-      inscricao.situacao !== SituacaoInscricao.CANCELADA,
+      (isoDate(inscricao.atividade.data) < today &&
+        inscricao.situacao !== SituacaoInscricao.CANCELADA) ||
+      inscricao._count.presencas > 0,
   );
   const futuras = row.inscricoes.filter(
     (inscricao) =>
@@ -201,6 +210,7 @@ function planOf(row: ParticipantRow, today: string): ErasurePlanResponse {
         CLASSES.identificacao,
         CLASSES.nascimento,
         CLASSES.responsavel,
+        CLASSES.respostas,
         CLASSES.autorizacoes,
       ],
       anonimizados: [],
@@ -210,7 +220,12 @@ function planOf(row: ParticipantRow, today: string): ErasurePlanResponse {
   }
   return {
     acao: 'ANONIMIZAR',
-    excluidos: [CLASSES.identificacao, CLASSES.responsavel, CLASSES.autorizacoes],
+    excluidos: [
+      CLASSES.identificacao,
+      CLASSES.responsavel,
+      CLASSES.respostas,
+      CLASSES.autorizacoes,
+    ],
     anonimizados: [CLASSES.nascimento],
     preservados: [CLASSES.inscricoes, ...(futuras > 0 ? [CLASSES.futuras] : []), CLASSES.trilha],
     inscricoesCanceladas: futuras,

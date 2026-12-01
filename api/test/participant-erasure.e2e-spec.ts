@@ -150,6 +150,7 @@ describe('Exclusão ou anonimização a pedido do titular (HU-15b, e2e)', () => 
           autorizaImagem: true,
           responsavelNome: 'Responsável',
           responsavelTelefone: '61911112222',
+          respostas: { 'pergunta-livre': 'Toco pandeiro desde criança' },
           criadoEm: new Date(`${day(-20)}T12:00:00.000Z`),
         },
       });
@@ -207,6 +208,7 @@ describe('Exclusão ou anonimização a pedido do titular (HU-15b, e2e)', () => 
         responsavelNome: null,
         responsavelTelefone: null,
         chaveDuplicidade: null,
+        respostas: {},
         comunicadosRevogacaoCanal: 'EMAIL',
         imagemRevogacaoCanal: 'EMAIL',
       });

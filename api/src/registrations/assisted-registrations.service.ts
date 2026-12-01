@@ -23,6 +23,7 @@ import type {
   AssistedRegistrationResponse,
   CreateAssistedRegistrationDto,
 } from './registrations.dto.js';
+import { answerQuestions } from './questions.service.js';
 import { lockRegistration } from './waitlist.js';
 
 const CONFIG_WITH_INSTRUMENT = {
@@ -123,6 +124,7 @@ export class AssistedRegistrationsService {
         assertAskedPresent(config.camposAdicionais, person.values);
         const guardian = guardianOf(person.dataNascimento, data, today);
         const chave = person.values[FIELD_OF[config.campoDuplicidade]]!;
+        const respostas = await answerQuestions(tx, atividadeId, data.respostas);
 
         const { inscricao, participanteId, posicaoEspera } = await enroll(tx, {
           atividadeId,
@@ -133,6 +135,7 @@ export class AssistedRegistrationsService {
           autorizaImagem: data.autorizaImagem,
           guardian,
           termo: config.termoCompromisso,
+          respostas,
           criadoPorId: actor.usuarioId,
           participante: async () => {
             if (existing) {
