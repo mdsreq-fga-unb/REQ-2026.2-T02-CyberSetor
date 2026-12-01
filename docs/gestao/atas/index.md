@@ -3,6 +3,8 @@
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 16/11/2026 | 1.0 | Reuniões numa linha do tempo, com filtro por tipo e as decisões de cada ata; política de registro recolhida | Vinicius Vieira |
+| 30/11/2026 | 1.1 | Ata da Sprint Review 5, da Retrospectiva 5 e da Sprint Planning 6, de 22/11/2026 | Vinicius Vieira |
+| 30/11/2026 | 1.2 | Validação final com o Instituto em 30/11/2026, com a ata em conferência | Maria Eduarda Marques |
 
 Reuniões da equipe e interações com o Instituto, da mais recente para a mais antiga. Abra um cartão para ver as decisões da reunião; os códigos de requisito e de história levam à definição. Desde 27/08/2026 as reuniões acontecem no Google Meet. O registro oficial é a ata sintética do relator, conforme a [política de registro, acesso e publicação](#politica-de-registro-acesso-e-publicacao).
 
@@ -30,6 +32,7 @@ Reuniões da equipe e interações com o Instituto, da mais recente para a mais 
 | [05/11/2026](2026-11-05-sprint-review-retrospectiva-planning.md) | Sprint Review e Retrospectiva da Sprint 4 e Sprint Planning da Sprint 5 | Meta da Sprint 4 parcialmente atingida (73 de 84 critérios do MVP); duas aprovações e integração logo depois; linhas de teste fora do limite dos pull requests; Sprint 5 de 05/11 a 19/11, com a Unidade 3 em 17/11 |
 | [10/11/2026](2026-11-10-reuniao-equipe.md) | Integração dos pull requests, reorganização da documentação e validação com o Instituto | Sem duplicação na documentação, com resumo nas seções longas; fim da programação em par na documentação; impedimento na daily só para o que bloqueia o trabalho; integrante que deixou a equipe retirado da documentação; validação online com o Instituto em 12/11 |
 | [12/11/2026](2026-11-12-reuniao-monitoria.md) | Devolutiva da Unidade 2 e organização do site, com a monitoria | "Ambiente de homologação com dados de teste" no lugar de "protótipo"; coluna de histórias fora da lista de requisitos; motivação dos dados de teste explícita; entregas e lições por unidade; sem a página de apontamentos do docente; referências numeradas (ABNT) |
+| [22/11/2026](2026-11-22-sprint-review-retrospectiva-planning.md) | Sprint Review e Retrospectiva da Sprint 5 e Sprint Planning da Sprint 6 | Meta da Sprint 5 parcialmente atingida; uma aprovação por pull request; daily escrita nos dias úteis; Sprint 6 de 22/11 a 01/12, com validação do protótipo com o Instituto |
 
 ## Interações com o cliente
 
@@ -44,6 +47,7 @@ Reuniões da equipe e interações com o Instituto, da mais recente para a mais 
 | [08/10/2026](2026-10-08-validacao-mvp-instituto.md) | Videoconferência | Validação do MVP com Maria Eduarda (Duda — Núcleo Pedagógico): parcerias e metas, aditivos e auditoria, inscrições, direitos do titular e prestação de contas; evidências fotográficas no segundo incremento; sprints de duas semanas e alinhamentos técnicos às quintas-feiras |
 | 29/10/2026 | Videoconferência | Checkpoint com demonstração na homologação para Maria Clara Novaes e Maria Eduarda (Duda — Núcleo Pedagógico): cadastros de participantes mantidos, cadastro já existente identificado na nova inscrição, avisos por e-mail, campos personalizados no formulário e acesso administrativo estendido; ata em conferência pelo Instituto |
 | 12/11/2026 | Videoconferência | Validação em uso na homologação com a direção pedagógica, o Núcleo Pedagógico e a coordenação administrativo-financeira: projeto piloto liberado, metas por equipe, comprovação na meta e por data, inscrição que não garante a vaga; ata em conferência pelo Instituto |
+| 30/11/2026 | Videoconferência | Validação final do MVP na homologação, história por história, por área competente: 14 histórias validadas, 2 com ajuste e 1 pendente; posição na lista de espera só para a equipe; formatação da planilha a melhorar; histórico do documento formal e perfil da Presidência em definição. Ata em conferência pelo Instituto |
 
 ## Política de registro, acesso e publicação
 

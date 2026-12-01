@@ -119,6 +119,7 @@ exclude_docs: |
   # Atas com o cliente em versão preliminar, fora do site até a conferência do Instituto
   gestao/atas/2026-10-29-checkpoint-instituto.md
   gestao/atas/2026-11-12-validacao-instituto.md
+  gestao/atas/2026-11-30-validacao-final-instituto.md
   # Apontamentos do docente: o docente acompanha pelas issues do repositório (ATA-2026-11-12, D6)
   entregas/debitos-u1.md
 
@@ -165,6 +166,8 @@ nav:
               - 07/10 · Sprint Planning 3: gestao/atas/2026-10-07-sprint-planning.md
               - 20/10 · Review, Retrospectiva 3 e Planning 4: gestao/atas/2026-10-20-sprint-review-retrospectiva-planning.md
               - 05/11 · Review, Retrospectiva 4 e Planning 5: gestao/atas/2026-11-05-sprint-review-retrospectiva-planning.md
+              - 22/11 · Review, Retrospectiva 5 e Planning 6: gestao/atas/2026-11-22-sprint-review-retrospectiva-planning.md
+  - Ferramentas Utilizadas: gestao/ferramentas.md
   - Marcos da disciplina:
       - entregas/index.md
       - Unidade 1:
@@ -177,4 +180,7 @@ nav:
       - Unidade 3:
           - Entrega: entregas/unidade-3.md
           - Lições aprendidas: licoes-aprendidas/unidade-3.md
+      - Unidade 4:
+          - Entrega: entregas/unidade-4.md
+          - Lições aprendidas: licoes-aprendidas/unidade-4.md
   - Referências: referencias.md

@@ -105,7 +105,7 @@ def test_donas_das_fichas_no_documento():
     for f in fichas.ler_fichas(md10.splitlines()):
         for r in f.rfs:
             pelas_fichas.setdefault(r, []).append(f.hu)
-    assert donas == pelas_fichas and len(donas) == 46
+    assert donas == pelas_fichas and len(donas) == 48
 
 
 def test_marcador_provisorio_vira_selo_so_no_texto():
