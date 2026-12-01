@@ -307,16 +307,17 @@ describe('Metas do projeto (e2e)', () => {
     await nothingSaved();
   });
 
-  it('recusa meta sem requisito do instrumento, de qualquer origem', async () => {
+  it('aceita meta sem requisito do instrumento, de qualquer origem', async () => {
     for (const body of [
       { ...draft(), origem: 'EDITAL', requisitoIds: [] },
       { ...draft(), origem: 'PROJETO', requisitoIds: undefined },
       { ...draft(), origem: 'INSTITUTO', requisitoIds: [] },
     ]) {
-      const res = await post(body).expect(400);
-      expect((res.body as ErrorBody).code).toBe('GOAL_REQUIREMENT_REQUIRED');
+      const meta = await created(body);
+      expect(meta.requisitos).toEqual([]);
     }
-    await nothingSaved();
+    expect(await prisma.meta.count()).toBe(3);
+    expect(await prisma.metaRequisito.count()).toBe(0);
   });
 
   it('recusa requisito de outro instrumento ou inexistente, sem gravar nada', async () => {
@@ -443,14 +444,12 @@ describe('Metas do projeto (e2e)', () => {
     expect(await prisma.trilhaAuditoria.count({ where: { acao: 'GOAL_UPDATED' } })).toBe(1);
   });
 
-  it('na edicao, recusa requisito alheio, lista vazia e campo obrigatorio nulo, sem gravar', async () => {
+  it('na edicao, recusa requisito alheio e campo obrigatorio nulo, sem gravar', async () => {
     const meta = await created();
     const alheio = await requirement(await instrument(), 'Requisito de outro termo', null);
 
     const fora = await patch(meta.id, { versao: 1, requisitoIds: [alheio] }).expect(400);
     expect((fora.body as ErrorBody).code).toBe('REQUIREMENT_OUTSIDE_INSTRUMENT');
-    const vazia = await patch(meta.id, { versao: 1, requisitoIds: [] }).expect(400);
-    expect((vazia.body as ErrorBody).code).toBe('GOAL_REQUIREMENT_REQUIRED');
     await patch(meta.id, { versao: 1, objetivo: null }).expect(400);
     await patch(meta.id, { versao: 1, origem: null }).expect(400);
 
@@ -458,6 +457,15 @@ describe('Metas do projeto (e2e)', () => {
       versao: 1,
     });
     expect(await prisma.metaRequisito.count({ where: { metaId: meta.id } })).toBe(2);
+  });
+
+  it('na edicao, lista vazia de requisitos desfaz os vinculos', async () => {
+    const meta = await created();
+
+    const res = await patch(meta.id, { versao: 1, requisitoIds: [] }).expect(200);
+
+    expect(res.body).toMatchObject({ versao: 2, requisitos: [] });
+    expect(await prisma.metaRequisito.count({ where: { metaId: meta.id } })).toBe(0);
   });
 
   it('edicao sem mudanca, com os requisitos em outra ordem, nao sobe a versao', async () => {

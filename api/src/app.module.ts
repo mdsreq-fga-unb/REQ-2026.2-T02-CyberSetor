@@ -16,6 +16,7 @@ import { ModalitiesModule } from './modalities/modalities.module.js';
 import { NoticesModule } from './notices/notices.module.js';
 import { ParticipantsModule } from './participants/participants.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { ProjectFilesModule } from './project-files/project-files.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { PublicRegistrationsModule } from './public-registrations/public-registrations.module.js';
 import { RegistrationsModule } from './registrations/registrations.module.js';
@@ -43,6 +44,7 @@ import { StorageModule } from './storage/storage.module.js';
     InstrumentsModule,
     ModalitiesModule,
     ProjectsModule,
+    ProjectFilesModule,
     ActivitiesModule,
     RequirementsModule,
     GoalsModule,

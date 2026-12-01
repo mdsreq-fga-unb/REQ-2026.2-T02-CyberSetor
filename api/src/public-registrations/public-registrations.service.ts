@@ -2,7 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { hhmm } from '../activities/activities.service.js';
 import { AuditTrailService } from '../audit/audit-trail.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { AutorTipo, SituacaoInscricao } from '../generated/prisma/enums.js';
+import { AutorTipo } from '../generated/prisma/enums.js';
 import { todayInBrasilia } from '../goals/goal-deadline.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CAMPOS_MINIMOS } from '../registrations/registrations.dto.js';
@@ -17,7 +17,7 @@ import {
   guardianOf,
   invalid,
 } from '../registrations/enrollment.js';
-import { lockRegistration, nextSituation } from '../registrations/waitlist.js';
+import { lockRegistration } from '../registrations/waitlist.js';
 import { DATA_NOTICE } from './notice.js';
 import { isValidCpf } from './participant-data.js';
 import type {
@@ -75,12 +75,9 @@ export class PublicRegistrationsService {
 
   async form(codigo: string): Promise<PublicFormResponse> {
     const config = await this.findConfig(codigo);
-    const situacao = await nextSituation(this.prisma, config.atividadeId, config.vagas);
     return {
       atividade: publicActivity(config),
       aberta: isOpen(config),
-      vagasEsgotadas: situacao === SituacaoInscricao.LISTA_ESPERA,
-      listaEspera: config.listaEspera,
       camposMinimos: [...CAMPOS_MINIMOS],
       camposAdicionais: [...config.camposAdicionais].sort(),
       aviso: { versao: DATA_NOTICE.versao, texto: DATA_NOTICE.texto },
@@ -125,7 +122,7 @@ export class PublicRegistrationsService {
       return await this.prisma.$transaction(async (tx) => {
         const regras = await lockRegistration(tx, config.atividadeId);
         if (!regras) throw this.linkNotFound();
-        const { inscricao, posicaoEspera } = await enroll(tx, {
+        const { inscricao } = await enroll(tx, {
           atividadeId: config.atividadeId,
           regras,
           chave,
@@ -161,7 +158,6 @@ export class PublicRegistrationsService {
         );
         return {
           situacao: inscricao.situacao,
-          posicaoEspera,
           atividade: publicActivity(config),
           inscritoEm: inscricao.criadoEm.toISOString(),
         };

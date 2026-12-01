@@ -108,6 +108,7 @@ describe('Exclusão ou anonimização a pedido do titular (HU-15b, e2e)', () => 
       });
       await prisma.configuracaoInscricao.create({
         data: {
+          confirmacaoPelaEquipe: false,
           atividadeId: nova.id,
           vagas,
           camposAdicionais: [CampoInscricao.EMAIL],

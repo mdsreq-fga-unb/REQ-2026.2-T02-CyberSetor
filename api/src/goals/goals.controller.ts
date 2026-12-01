@@ -47,8 +47,7 @@ export class GoalsController {
   @Profiles(Perfil.PRESIDENCIA_GESTAO)
   @ApiCreatedResponse({ type: GoalResponse })
   @ApiBadRequestResponse({
-    description:
-      'Campo inválido, INVALID_PERIOD, GOAL_REQUIREMENT_REQUIRED ou REQUIREMENT_OUTSIDE_INSTRUMENT',
+    description: 'Campo inválido, INVALID_PERIOD ou REQUIREMENT_OUTSIDE_INSTRUMENT',
   })
   @ApiConflictResponse({ description: 'INSTRUMENT_INACTIVE' })
   create(
@@ -119,7 +118,7 @@ export class GoalsController {
   @ApiOkResponse({ type: GoalResponse })
   @ApiBadRequestResponse({
     description:
-      'Campo inválido, INVALID_PERIOD, INVALID_PLANNED_VALUE, GOAL_REQUIREMENT_REQUIRED ou REQUIREMENT_OUTSIDE_INSTRUMENT',
+      'Campo inválido, INVALID_PERIOD, INVALID_PLANNED_VALUE ou REQUIREMENT_OUTSIDE_INSTRUMENT',
   })
   @ApiConflictResponse({ description: 'VERSION_CONFLICT ou INSTRUMENT_INACTIVE' })
   update(

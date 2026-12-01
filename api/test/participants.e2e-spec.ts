@@ -133,6 +133,7 @@ describe('Participantes: busca, ficha e correção a pedido do titular (e2e)', (
       });
       await prisma.configuracaoInscricao.create({
         data: {
+          confirmacaoPelaEquipe: false,
           atividadeId: nova.id,
           vagas: 30,
           camposAdicionais: campos,

@@ -29,6 +29,7 @@ const FIELDS = [
   'campoDuplicidade',
   'listaEspera',
   'promocaoAutomatica',
+  'confirmacaoPelaEquipe',
   'termoCompromisso',
   'apresentacao',
   'prazoInscricao',
@@ -64,6 +65,7 @@ function toResponse(row: RegistrationRow): RegistrationResponse {
     campoDuplicidade: row.campoDuplicidade,
     listaEspera: row.listaEspera,
     promocaoAutomatica: row.promocaoAutomatica,
+    confirmacaoPelaEquipe: row.confirmacaoPelaEquipe,
     termoCompromisso: row.termoCompromisso,
     apresentacao: row.apresentacao,
     prazoInscricao: isoDate(row.prazoInscricao),
@@ -164,6 +166,7 @@ export class RegistrationsService {
           campoDuplicidade: data.campoDuplicidade,
           listaEspera: data.listaEspera ?? true,
           promocaoAutomatica: data.promocaoAutomatica ?? true,
+          confirmacaoPelaEquipe: data.confirmacaoPelaEquipe ?? true,
           termoCompromisso: data.termoCompromisso ?? null,
           apresentacao: data.apresentacao ?? null,
           prazoInscricao: toDate(data.prazoInscricao ?? null),
@@ -216,6 +219,7 @@ export class RegistrationsService {
         campoDuplicidade: changes.campoDuplicidade ?? before.campoDuplicidade,
         listaEspera: changes.listaEspera ?? before.listaEspera,
         promocaoAutomatica: changes.promocaoAutomatica ?? before.promocaoAutomatica,
+        confirmacaoPelaEquipe: changes.confirmacaoPelaEquipe ?? before.confirmacaoPelaEquipe,
         termoCompromisso:
           changes.termoCompromisso === undefined
             ? before.termoCompromisso
@@ -262,6 +266,7 @@ export class RegistrationsService {
           campoDuplicidade: next.campoDuplicidade,
           listaEspera: next.listaEspera,
           promocaoAutomatica: next.promocaoAutomatica,
+          confirmacaoPelaEquipe: next.confirmacaoPelaEquipe,
           termoCompromisso: next.termoCompromisso,
           apresentacao: next.apresentacao,
           prazoInscricao: toDate(next.prazoInscricao),
@@ -297,7 +302,10 @@ export class RegistrationsService {
       // registra a alteração antes das promoções que ela causou.
       if (
         next.promocaoAutomatica &&
-        (changed.includes('vagas') || changed.includes('promocaoAutomatica'))
+        !next.confirmacaoPelaEquipe &&
+        (changed.includes('vagas') ||
+          changed.includes('promocaoAutomatica') ||
+          changed.includes('confirmacaoPelaEquipe'))
       ) {
         await promoteWaitlist(tx, this.audit, atividadeId, next.vagas, actor);
       }

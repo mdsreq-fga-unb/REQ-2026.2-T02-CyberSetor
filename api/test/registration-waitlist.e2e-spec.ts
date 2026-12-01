@@ -21,7 +21,6 @@ const CODIGO = 'codigoPublicoV01';
 
 interface Submitted {
   situacao: string;
-  posicaoEspera: number | null;
 }
 
 interface ListBody {
@@ -124,6 +123,7 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
     outraAtividadeId = (await nova('Oficina de fotografia')).id;
     await prisma.configuracaoInscricao.create({
       data: {
+        confirmacaoPelaEquipe: false,
         atividadeId,
         vagas: 2,
         camposAdicionais: [CampoInscricao.EMAIL],
@@ -178,14 +178,24 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
       respostas.push((await enviar(n).expect(201)).body as Submitted);
     }
 
-    expect(respostas.map((r) => [r.situacao, r.posicaoEspera])).toEqual([
-      ['CONFIRMADA', null],
-      ['CONFIRMADA', null],
-      ['LISTA_ESPERA', 1],
-      ['LISTA_ESPERA', 2],
+    expect(respostas.map((r) => r.situacao)).toEqual([
+      'CONFIRMADA',
+      'CONFIRMADA',
+      'LISTA_ESPERA',
+      'LISTA_ESPERA',
+    ]);
+    expect(respostas.every((r) => !('posicaoEspera' in r))).toBe(true);
+    const lista = (await as(Perfil.NUCLEO_PEDAGOGICO).get(listPath()).expect(200)).body as ListBody;
+    expect(lista.inscricoes.map((i) => [i.nome, i.situacao, i.posicaoEspera])).toEqual([
+      ['Pessoa 1', 'CONFIRMADA', null],
+      ['Pessoa 2', 'CONFIRMADA', null],
+      ['Pessoa 3', 'LISTA_ESPERA', 1],
+      ['Pessoa 4', 'LISTA_ESPERA', 2],
     ]);
     const form = await server().get(`/v1/public/registrations/${CODIGO}`).expect(200);
-    expect(form.body).toMatchObject({ aberta: true, vagasEsgotadas: true });
+    expect(form.body).toMatchObject({ aberta: true });
+    expect(form.body).not.toHaveProperty('vagasEsgotadas');
+    expect(form.body).not.toHaveProperty('listaEspera');
     const trilha = await prisma.trilhaAuditoria.findMany({
       where: { acao: 'REGISTRATION_SUBMITTED' },
       orderBy: { criadoEm: 'asc' },
@@ -206,12 +216,10 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
     );
 
     expect(respostas.filter((r) => r.situacao === 'CONFIRMADA')).toHaveLength(1);
-    expect(
-      respostas
-        .map((r) => r.posicaoEspera)
-        .filter((p) => p !== null)
-        .sort(),
-    ).toEqual([1, 2, 3, 4, 5]);
+    const lista = (await as(Perfil.NUCLEO_PEDAGOGICO).get(listPath()).expect(200)).body as ListBody;
+    expect(lista.inscricoes.map((i) => i.posicaoEspera).filter((p) => p !== null)).toEqual([
+      1, 2, 3, 4, 5,
+    ]);
     expect(
       await prisma.inscricao.count({ where: { situacao: SituacaoInscricao.CONFIRMADA } }),
     ).toBe(1);
@@ -257,7 +265,7 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
     expect(lista).toMatchObject({ vagas: 1, confirmadas: 3, emEspera: 1 });
   });
 
-  it('sem lista de espera, o formulario avisa as vagas esgotadas e recusa o envio', async () => {
+  it('sem lista de espera, recusa o envio com as vagas esgotadas', async () => {
     await prisma.configuracaoInscricao.update({
       where: { atividadeId },
       data: { vagas: 1, listaEspera: false },
@@ -268,7 +276,7 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
 
     expect((recusa.body as { code: string }).code).toBe('REGISTRATION_FULL');
     const form = await server().get(`/v1/public/registrations/${CODIGO}`).expect(200);
-    expect(form.body).toMatchObject({ aberta: true, vagasEsgotadas: true, listaEspera: false });
+    expect(form.body).toMatchObject({ aberta: true });
     expect(await prisma.inscricao.count()).toBe(1);
   });
 
@@ -415,13 +423,17 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
 
       const volta = (await enviar(3).expect(201)).body as Submitted;
 
-      expect(volta).toMatchObject({ situacao: 'LISTA_ESPERA', posicaoEspera: 2 });
+      expect(volta).toMatchObject({ situacao: 'LISTA_ESPERA' });
       const lista = (await as(Perfil.NUCLEO_PEDAGOGICO).get(listPath()).expect(200))
         .body as ListBody & { canceladas: number };
       expect(lista).toMatchObject({ confirmadas: 2, emEspera: 2, canceladas: 1 });
-      expect(lista.inscricoes.filter((i) => i.nome === 'Pessoa 3').map((i) => i.situacao)).toEqual([
-        'LISTA_ESPERA',
-        'CANCELADA',
+      expect(
+        lista.inscricoes
+          .filter((i) => i.nome === 'Pessoa 3')
+          .map((i) => [i.situacao, i.posicaoEspera]),
+      ).toEqual([
+        ['LISTA_ESPERA', 2],
+        ['CANCELADA', null],
       ]);
       await enviar(3).expect(409);
     });
@@ -433,10 +445,11 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
       });
       await cancelar(Perfil.NUCLEO_PEDAGOGICO, await idDe(1), PEDIDO).expect(200);
 
-      const form = await server().get(`/v1/public/registrations/${CODIGO}`).expect(200);
-      expect(form.body).toMatchObject({ vagasEsgotadas: true, listaEspera: true });
       const nova = (await enviar(5).expect(201)).body as Submitted;
-      expect(nova).toMatchObject({ situacao: 'LISTA_ESPERA', posicaoEspera: 3 });
+      expect(nova).toMatchObject({ situacao: 'LISTA_ESPERA' });
+      const lista = (await as(Perfil.NUCLEO_PEDAGOGICO).get(listPath()).expect(200))
+        .body as ListBody;
+      expect(lista.inscricoes.find((i) => i.nome === 'Pessoa 5')?.posicaoEspera).toBe(3);
 
       const escolhida = await server()
         .post(`${listPath()}/${await idDe(4)}/confirmation`)
@@ -549,5 +562,156 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
     await as(Perfil.NUCLEO_PEDAGOGICO)
       .get('/v1/activities/00000000-0000-4000-8000-000000000000/registrations')
       .expect(404);
+  });
+
+  describe('vaga confirmada pela equipe', () => {
+    const idDe = async (n: number) =>
+      (
+        await prisma.inscricao.findFirstOrThrow({
+          where: { participante: { email: `pessoa${n}@exemplo.com` } },
+        })
+      ).id;
+    const acao = (metodo: 'post' | 'put' | 'delete', perfil: Perfil, id: string, rota: string) =>
+      server()
+        [metodo](`${listPath()}/${id}/${rota}`)
+        .set('Authorization', `Bearer ${tokens[perfil]}`);
+
+    beforeEach(async () => {
+      await prisma.configuracaoInscricao.update({
+        where: { atividadeId },
+        data: { confirmacaoPelaEquipe: true, listaEspera: false },
+      });
+    });
+
+    it('toda inscricao aguarda, mesmo com vaga livre e acima das vagas', async () => {
+      const comVagaLivre = (await enviar(1).expect(201)).body as Submitted;
+      await inscrever(2, SituacaoInscricao.CONFIRMADA);
+      await inscrever(3, SituacaoInscricao.CONFIRMADA);
+      const semVaga = (await enviar(4).expect(201)).body as Submitted;
+
+      expect([comVagaLivre.situacao, semVaga.situacao]).toEqual(['LISTA_ESPERA', 'LISTA_ESPERA']);
+      const lista = (await as(Perfil.NUCLEO_PEDAGOGICO).get(listPath()).expect(200)).body as object;
+      expect(lista).toMatchObject({ confirmacaoPelaEquipe: true, confirmadas: 2, emEspera: 2 });
+    });
+
+    it('a equipe confirma ate o numero de vagas e desfaz, voltando a ordem de chegada', async () => {
+      for (const n of [1, 2, 3]) await inscrever(n, SituacaoInscricao.LISTA_ESPERA);
+
+      await acao('post', Perfil.NUCLEO_PEDAGOGICO, await idDe(3), 'confirmation').expect(200);
+      await acao('post', Perfil.NUCLEO_PEDAGOGICO, await idDe(1), 'confirmation').expect(200);
+      const semVaga = await acao(
+        'post',
+        Perfil.NUCLEO_PEDAGOGICO,
+        await idDe(2),
+        'confirmation',
+      ).expect(409);
+      expect((semVaga.body as { code: string }).code).toBe('NO_VACANCY');
+
+      const desfeita = await acao(
+        'delete',
+        Perfil.NUCLEO_PEDAGOGICO,
+        await idDe(1),
+        'confirmation',
+      ).expect(200);
+      const lista = desfeita.body as ListBody;
+      expect(lista.inscricoes.map((i) => [i.nome, i.situacao, i.posicaoEspera])).toEqual([
+        ['Pessoa 3', 'CONFIRMADA', null],
+        ['Pessoa 1', 'LISTA_ESPERA', 1],
+        ['Pessoa 2', 'LISTA_ESPERA', 2],
+      ]);
+      expect(lista).toMatchObject({ confirmadas: 1, emEspera: 2 });
+      const trilha = await prisma.trilhaAuditoria.findFirstOrThrow({
+        where: { acao: 'REGISTRATION_UNCONFIRMED', entidadeId: await idDe(1) },
+      });
+      expect(trilha).toMatchObject({
+        usuarioId: ids[Perfil.NUCLEO_PEDAGOGICO],
+        antes: { situacao: 'CONFIRMADA' },
+        depois: { situacao: 'LISTA_ESPERA' },
+      });
+
+      const repetida = await acao(
+        'delete',
+        Perfil.NUCLEO_PEDAGOGICO,
+        await idDe(1),
+        'confirmation',
+      ).expect(409);
+      expect((repetida.body as { code: string }).code).toBe('NOT_CONFIRMED');
+      await acao('delete', Perfil.PRESIDENCIA_GESTAO, await idDe(3), 'confirmation').expect(403);
+    });
+
+    it('a vaga liberada nao anda a espera sozinha, e menos vagas nao tiram a confirmada', async () => {
+      await inscrever(1, SituacaoInscricao.CONFIRMADA);
+      await inscrever(2, SituacaoInscricao.CONFIRMADA);
+      await inscrever(3, SituacaoInscricao.LISTA_ESPERA);
+
+      await acao('post', Perfil.NUCLEO_PEDAGOGICO, await idDe(1), 'cancellation')
+        .send({ canal: 'WHATSAPP', pedidoEm: todayInBrasilia() })
+        .expect(200);
+      const { versao } = await prisma.configuracaoInscricao.findUniqueOrThrow({
+        where: { atividadeId },
+      });
+      await as(Perfil.NUCLEO_PEDAGOGICO)
+        .patch(`/v1/activities/${atividadeId}/registration`, { versao, vagas: 5 })
+        .expect(200);
+      expect(await prisma.inscricao.count({ where: { atividadeId, situacao: 'CONFIRMADA' } })).toBe(
+        1,
+      );
+
+      await as(Perfil.NUCLEO_PEDAGOGICO)
+        .patch(`/v1/activities/${atividadeId}/registration`, { versao: versao + 1, vagas: 1 })
+        .expect(200);
+      const lista = (await as(Perfil.NUCLEO_PEDAGOGICO).get(listPath()).expect(200)).body as object;
+      expect(lista).toMatchObject({ vagas: 1, confirmadas: 1, emEspera: 1 });
+      expect(await prisma.trilhaAuditoria.count({ where: { acao: 'REGISTRATION_PROMOTED' } })).toBe(
+        0,
+      );
+    });
+
+    it('desfazer recusa quando a inscricao nao e confirmada pela equipe', async () => {
+      await prisma.configuracaoInscricao.update({
+        where: { atividadeId },
+        data: { confirmacaoPelaEquipe: false },
+      });
+      await inscrever(1, SituacaoInscricao.CONFIRMADA);
+      const res = await acao(
+        'delete',
+        Perfil.NUCLEO_PEDAGOGICO,
+        await idDe(1),
+        'confirmation',
+      ).expect(409);
+      expect((res.body as { code: string }).code).toBe('TEAM_CONFIRMATION_OFF');
+    });
+
+    it('marca e limpa o contato feito, com trilha', async () => {
+      await inscrever(1, SituacaoInscricao.LISTA_ESPERA);
+      const id = await idDe(1);
+
+      const marcado = await acao('put', Perfil.NUCLEO_PEDAGOGICO, id, 'contact').expect(200);
+      const [comContato] = (marcado.body as { inscricoes: { contatoEm: string | null }[] })
+        .inscricoes;
+      expect(comContato.contatoEm).not.toBeNull();
+      expect(Math.abs(Date.parse(comContato.contatoEm ?? '') - Date.now())).toBeLessThan(60_000);
+
+      const limpo = await acao('delete', Perfil.NUCLEO_PEDAGOGICO, id, 'contact').expect(200);
+      const [semContato] = (limpo.body as { inscricoes: { contatoEm: string | null }[] })
+        .inscricoes;
+      expect(semContato.contatoEm).toBeNull();
+      const acoes = await prisma.trilhaAuditoria.findMany({
+        where: { entidadeId: id },
+        orderBy: { criadoEm: 'asc' },
+        select: { acao: true },
+      });
+      expect(acoes.map((a) => a.acao)).toEqual([
+        'REGISTRATION_CONTACTED',
+        'REGISTRATION_CONTACT_CLEARED',
+      ]);
+      await acao('put', Perfil.PRESIDENCIA_GESTAO, id, 'contact').expect(403);
+      await acao(
+        'put',
+        Perfil.NUCLEO_PEDAGOGICO,
+        '00000000-0000-4000-8000-000000000000',
+        'contact',
+      ).expect(404);
+    });
   });
 });
