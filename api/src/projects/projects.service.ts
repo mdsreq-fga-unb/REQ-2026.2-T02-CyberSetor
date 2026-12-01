@@ -7,17 +7,21 @@ import {
 import type { Actor } from '../accounts/accounts.service.js';
 import { AuditTrailService } from '../audit/audit-trail.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { AutorTipo, Perfil } from '../generated/prisma/enums.js';
+import { AutorTipo, Perfil, SituacaoInscricao, SituacaoMeta } from '../generated/prisma/enums.js';
 import { toDate } from '../instruments/instruments.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { missingFields } from '../goals/goal-completion.js';
-import { toResult, WITH_AUTHOR } from '../goals/goals.service.js';
+import { draftFields } from '../goals/goal-completion.js';
+import { todayInBrasilia } from '../goals/goal-deadline.js';
+import { goalNumber } from '../goals/goal-steps.js';
+import { toResult, treeOrder, WITH_AUTHOR } from '../goals/goals.service.js';
 import type {
   CoordinatorResponse,
   CreateProjectDto,
   ProjectResponse,
   UpdateProjectDto,
 } from './projects.dto.js';
+import { missingEvidence } from './project-overview.js';
+import type { ProjectOverviewResponse } from './project-overview.dto.js';
 import type { ReportPreviewQueryDto, ReportPreviewResponse } from './report-preview.dto.js';
 
 export const COORDINATOR_PROFILES = [Perfil.PRESIDENCIA_GESTAO, Perfil.NUCLEO_PEDAGOGICO];
@@ -118,6 +122,94 @@ export class ProjectsService {
     return toResponse(row);
   }
 
+  async overview(projectId: string, now: Date = new Date()): Promise<ProjectOverviewResponse> {
+    const today = todayInBrasilia(now);
+    const exists = await this.prisma.projeto.count({ where: { id: projectId } });
+    if (exists === 0) throw new NotFoundException('Projeto não encontrado.');
+
+    const [goals, activities] = await this.prisma.$transaction([
+      this.prisma.meta.findMany({
+        where: { projetoId: projectId, situacao: { not: SituacaoMeta.CONCLUIDA } },
+        orderBy: [{ ordem: 'asc' }, { criadoEm: 'asc' }],
+        select: {
+          id: true,
+          ordem: true,
+          objetivo: true,
+          situacao: true,
+          indicador: true,
+          modalidadeAfericao: true,
+          parametroPlanejado: true,
+          formaComprovacao: true,
+          periodoInicio: true,
+          periodoFim: true,
+          _count: { select: { etapas: true } },
+          atividades: {
+            where: { atividade: { data: { lt: toDate(today) } } },
+            select: { atividade: { select: { id: true, titulo: true, data: true } } },
+          },
+          arquivos: {
+            where: { arquivo: { removidoEm: null } },
+            select: { arquivo: { select: { dataReferencia: true } } },
+          },
+        },
+      }),
+      this.prisma.atividade.findMany({
+        where: {
+          projetoId: projectId,
+          inscricao: { isNot: null },
+          inscricoes: { some: { situacao: SituacaoInscricao.LISTA_ESPERA } },
+        },
+        orderBy: [{ data: 'asc' }, { titulo: 'asc' }],
+        select: {
+          id: true,
+          titulo: true,
+          data: true,
+          inscricao: { select: { vagas: true } },
+          inscricoes: {
+            where: {
+              situacao: { in: [SituacaoInscricao.LISTA_ESPERA, SituacaoInscricao.CONFIRMADA] },
+            },
+            select: { situacao: true },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      comprovacoesFaltando: missingEvidence(
+        // A comprovação é da folha: a meta com etapas não entra.
+        goals
+          .filter((goal) => goal._count.etapas === 0)
+          .map((goal) => ({
+            id: goal.id,
+            ordem: goal.ordem,
+            objetivo: goal.objetivo,
+            concluida: goal.situacao === SituacaoMeta.CONCLUIDA,
+            rascunho: draftFields({ ...goal, etapas: 0 }).length > 0,
+            atividades: goal.atividades.map(({ atividade }) => ({
+              id: atividade.id,
+              titulo: atividade.titulo,
+              data: isoDate(atividade.data),
+            })),
+            comprovacoes: goal.arquivos.map(({ arquivo }) => isoDate(arquivo.dataReferencia)),
+          })),
+        today,
+      ),
+      inscricoesAguardando: activities.map((activity) => ({
+        atividadeId: activity.id,
+        atividadeTitulo: activity.titulo,
+        atividadeData: isoDate(activity.data),
+        aguardando: activity.inscricoes.filter(
+          ({ situacao }) => situacao === SituacaoInscricao.LISTA_ESPERA,
+        ).length,
+        vagas: activity.inscricao?.vagas ?? null,
+        confirmadas: activity.inscricoes.filter(
+          ({ situacao }) => situacao === SituacaoInscricao.CONFIRMADA,
+        ).length,
+      })),
+    };
+  }
+
   async reportPreview(
     projectId: string,
     { from, to }: ReportPreviewQueryDto,
@@ -155,6 +247,8 @@ export class ProjectsService {
       },
       orderBy: [{ ordem: 'asc' }, { criadoEm: 'asc' }],
       include: {
+        metaPai: { select: { ordem: true } },
+        _count: { select: { etapas: true } },
         resultados: {
           // Meta quantitativa é cumulativa: vale o último resultado até o fim do período (CA-05a.1).
           where: { dataReferencia: { lte: toDateVal } },
@@ -165,16 +259,20 @@ export class ProjectsService {
       },
     });
 
-    const metas = goals.map((goal) => {
+    const metas = treeOrder(goals).map((goal) => {
       const periodoInicio = goal.periodoInicio ? isoDate(goal.periodoInicio) : null;
       const periodoFim = goal.periodoFim ? isoDate(goal.periodoFim) : null;
-      const rascunho = missingFields({ ...goal, periodoInicio, periodoFim }).length > 0;
+      const etapas = goal._count.etapas;
+      const rascunho = draftFields({ ...goal, periodoInicio, periodoFim, etapas }).length > 0;
       // Meta em rascunho não entra na apuração (RN-02).
       const latestResult = !rascunho && goal.resultados[0] ? toResult(goal.resultados[0]) : null;
 
       return {
         id: goal.id,
         ordem: goal.ordem,
+        metaPaiId: goal.metaPaiId,
+        numero: goalNumber(goal.ordem, goal.metaPai),
+        etapas,
         origem: goal.origem,
         objetivo: goal.objetivo,
         descricao: goal.descricao,
