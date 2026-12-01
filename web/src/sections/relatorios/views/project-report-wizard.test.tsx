@@ -1,0 +1,257 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { clearLocalSession, signIn } from '@/auth/session';
+import type { GoalReach } from '@/types/metas';
+import type { Report, ReportPreview, ReportPreviewGoal } from '@/types/relatorios';
+import { ProjectReportWizard } from './project-report-wizard';
+
+const PROJECT_ID = '00000000-0000-4000-8000-000000000010';
+
+function goal(
+  id: string,
+  ordem: number,
+  objetivo: string,
+  alcance: GoalReach | null,
+  rascunho = false,
+): ReportPreviewGoal {
+  return {
+    id,
+    ordem,
+    origem: 'PROJETO',
+    objetivo,
+    descricao: objetivo,
+    indicador: null,
+    modalidadeAfericao: 'QUANTITATIVA',
+    parametroPlanejado: '40',
+    unidade: 'jovens',
+    periodoInicio: '2026-02-01',
+    periodoFim: '2026-10-31',
+    situacao: 'EM_ANDAMENTO',
+    rascunho,
+    resultado: alcance
+      ? {
+          id: `resultado-${id}`,
+          dataReferencia: '2026-10-20',
+          descricao: 'Lista de presença',
+          valorAlcancado: alcance === 'CUMPRIDA' ? 40 : 20,
+          parametroPlanejado: 40,
+          percentual: alcance === 'CUMPRIDA' ? 100 : 50,
+          alcance,
+          registradoPor: { id: 'u1', nome: 'Maria Clara' },
+          registradoEm: '2026-10-21T12:00:00.000Z',
+        }
+      : null,
+    percentual: alcance ? (alcance === 'CUMPRIDA' ? 100 : 50) : null,
+    status: alcance,
+  } as ReportPreviewGoal;
+}
+
+const PREVIEW: ReportPreview = {
+  projeto: {
+    id: PROJECT_ID,
+    codigo: 'PRJ-01',
+    titulo: 'Escola Carnavalesca',
+    instrumentoId: 'i1',
+    inicio: '2026-02-01',
+    fim: '2026-12-31',
+  },
+  periodo: { from: '2026-10-01', to: '2026-10-31' },
+  metas: [
+    goal('m1', 1, 'Formar 40 jovens em percussão', 'CUMPRIDA'),
+    goal('m2', 2, 'Realizar 40 ensaios abertos', 'PARCIALMENTE_CUMPRIDA'),
+    goal('m3', 3, 'Gravar um disco', null, true),
+  ],
+};
+
+const REPORT = {
+  id: 'r1',
+  projetoId: PROJECT_ID,
+  versao: 1,
+  periodoInicio: '2026-10-01',
+  periodoFim: '2026-10-31',
+  relatorioAnteriorId: null,
+  motivoRetificacao: null,
+  emitidoPor: { id: 'u1', nome: 'Júlia Castro' },
+  criadoEm: '2026-11-30T15:00:00.000Z',
+  metas: [],
+  pdf: null,
+} as Report;
+
+type Route = (body: unknown) => { status: number; body?: unknown };
+
+function json(status: number, body?: unknown): Response {
+  return new Response(body === undefined ? null : JSON.stringify(body), { status });
+}
+
+async function signedInAs(perfil: string, routes: Record<string, Route>) {
+  const calls: { key: string; search: string; body: unknown }[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit = {}) => {
+      const parsed = new URL(url);
+      const key = `${init.method ?? 'GET'} ${parsed.pathname.replace(/^\/v1/, '')}`;
+      const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
+      calls.push({ key, search: parsed.search, body });
+      if (key === 'POST /auth/login') {
+        return json(200, { accessToken: 't', perfil, deveTrocarSenha: false });
+      }
+      const route = routes[key];
+      if (!route) return json(404, { code: 'NOT_FOUND', message: key });
+      const result = route(body);
+      return json(result.status, result.body);
+    }),
+  );
+  await signIn('teste@instituto.org.br', 'senha-de-teste-longa');
+  return calls;
+}
+
+const PREVIEW_ROUTE = {
+  [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({ status: 200, body: PREVIEW }),
+};
+
+function renderWizard() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <ProjectReportWizard
+        projectId={PROJECT_ID}
+        projectStart="2026-02-01"
+        projectEnd="2026-12-31"
+      />
+    </QueryClientProvider>,
+  );
+}
+
+function chooseOctober() {
+  fireEvent.click(screen.getByRole('radio', { name: 'Outras datas' }));
+  fireEvent.change(screen.getByLabelText('Data inicial'), { target: { value: '2026-10-01' } });
+  fireEvent.change(screen.getByLabelText('Data final'), { target: { value: '2026-10-31' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Conferir o período' }));
+}
+
+function step(name: string) {
+  const steps = screen.getByRole('list', { name: 'Passos do relatório' });
+  return within(steps).getByRole('button', { name: new RegExp(name) });
+}
+
+describe('ProjectReportWizard', () => {
+  afterEach(() => {
+    cleanup();
+    clearLocalSession();
+    vi.unstubAllGlobals();
+  });
+
+  it('confere, justifica e emite o relatorio do periodo escolhido', async () => {
+    const calls = await signedInAs('PRESIDENCIA_GESTAO', {
+      ...PREVIEW_ROUTE,
+      [`POST /projects/${PROJECT_ID}/reports/finalize`]: () => ({ status: 201, body: REPORT }),
+    });
+    renderWizard();
+
+    expect(screen.getByText(/O relatório oficial é o apresentado ao financiador/)).toBeVisible();
+    chooseOctober();
+
+    expect(await screen.findByText('Meta 1 · Formar 40 jovens em percussão')).toBeInTheDocument();
+    expect(
+      screen.getByText('Planejado: 40 jovens · Resultado: 20 jovens em 20/10/2026'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Fora do relatório, em rascunho: meta 3.')).toBeInTheDocument();
+    expect(calls.find((call) => call.key.endsWith('/report-preview'))?.search).toBe(
+      '?from=2026-10-01&to=2026-10-31',
+    );
+
+    fireEvent.click(step('Emitir'));
+    expect(
+      screen.getByText('meta não atingida integralmente sem justificativa registrada', {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Emitir relatório' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Justificar' }));
+    fireEvent.change(screen.getByLabelText('Justificativa da meta 2'), {
+      target: { value: 'Chuvas cancelaram dez ensaios.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir para a emissão' }));
+    expect(screen.getByText('Nada pendente. O relatório pode ser emitido.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir relatório' }));
+
+    expect(await screen.findByText('Relatório emitido · versão 1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Baixar PDF' })).toBeInTheDocument();
+    expect(calls.find((call) => call.key.endsWith('/finalize'))?.body).toEqual({
+      from: '2026-10-01',
+      to: '2026-10-31',
+      justificativas: [{ metaId: 'm2', texto: 'Chuvas cancelaram dez ensaios.' }],
+    });
+  });
+
+  it('mostra o bloqueio devolvido pela API e mantem a emissao travada', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({
+        status: 200,
+        body: { ...PREVIEW, metas: [PREVIEW.metas[0]] },
+      }),
+      [`POST /projects/${PROJECT_ID}/reports/finalize`]: () => ({
+        status: 422,
+        body: {
+          code: 'REPORT_FINALIZATION_BLOCKED',
+          message: 'Há metas pendentes.',
+          details: {
+            pendencias: [
+              {
+                metaId: 'm9',
+                ordem: 9,
+                descricao: 'Meta fora da prévia',
+                motivo: 'SEM_RESULTADO_REGISTRADO',
+              },
+            ],
+          },
+        },
+      }),
+    });
+    renderWizard();
+    chooseOctober();
+    await screen.findByText('Meta 1 · Formar 40 jovens em percussão');
+
+    fireEvent.click(step('Emitir'));
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir relatório' }));
+
+    expect(
+      await screen.findByText('sem resultado registrado no período', { exact: false }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Meta 9')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Emitir relatório' })).toBeDisabled();
+  });
+
+  it('quem nao e da gestao confere o periodo sem emitir', async () => {
+    await signedInAs('NUCLEO_PEDAGOGICO', PREVIEW_ROUTE);
+    renderWizard();
+    chooseOctober();
+    await screen.findByText('Meta 1 · Formar 40 jovens em percussão');
+
+    fireEvent.click(step('Justificar'));
+    expect(screen.queryByLabelText('Justificativa da meta 2')).not.toBeInTheDocument();
+    expect(
+      screen.getByText('A emissão e as justificativas são da Presidência e Gestão.'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(step('Emitir'));
+    expect(screen.queryByRole('button', { name: 'Emitir relatório' })).not.toBeInTheDocument();
+    expect(screen.getByText(/A emissão é da Presidência e Gestão/)).toBeInTheDocument();
+  });
+
+  it('periodo invertido nao avanca', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', PREVIEW_ROUTE);
+    renderWizard();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Outras datas' }));
+    fireEvent.change(screen.getByLabelText('Data inicial'), { target: { value: '2026-10-31' } });
+    fireEvent.change(screen.getByLabelText('Data final'), { target: { value: '2026-10-01' } });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'A data inicial não pode ser posterior à data final.',
+    );
+    expect(screen.getByRole('button', { name: 'Conferir o período' })).toBeDisabled();
+    expect(within(screen.getByRole('list')).queryByRole('button', { name: /Emitir/ })).toBeNull();
+  });
+});
