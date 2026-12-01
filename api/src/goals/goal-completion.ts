@@ -22,3 +22,8 @@ export function missingFields(goal: GoalCompletion): CompletionField[] {
       : goal[field] === null,
   );
 }
+
+/** RN-02 vale na folha: a meta com etapas não fica em rascunho pelos campos dela. */
+export function draftFields(goal: GoalCompletion & { etapas: number }): CompletionField[] {
+  return goal.etapas > 0 ? [] : missingFields(goal);
+}

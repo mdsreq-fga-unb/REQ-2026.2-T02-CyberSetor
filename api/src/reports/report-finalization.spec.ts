@@ -20,6 +20,9 @@ function makeGoal(overrides: Partial<ReportPreviewGoalResponse> = {}): ReportPre
   return {
     id: overrides.id ?? '11111111-1111-4111-8111-111111111111',
     ordem: overrides.ordem ?? 1,
+    metaPaiId: overrides.metaPaiId ?? null,
+    numero: overrides.numero ?? String(overrides.ordem ?? 1),
+    etapas: overrides.etapas ?? 0,
     origem: overrides.origem ?? OrigemMeta.EDITAL,
     objetivo: overrides.objetivo ?? 'Formar jovens em oficinas culturais',
     descricao: overrides.descricao ?? 'Realizar oficinas com 100 participantes',
@@ -95,6 +98,26 @@ describe('report-finalization (RN-02, RN-11, CA-05a.2, CA-05a.7)', () => {
       expect(evalResult.metas).toHaveLength(1);
       expect(evalResult.metas[0]?.goal.id).toBe('meta-1');
     }
+  });
+
+  it('apura as etapas e deixa de fora a meta que tem etapas, sem pedir resultado dela', () => {
+    const mae = makeGoal({ id: 'meta-1', etapas: 2, resultado: null, status: null });
+    const etapa = makeGoal({
+      id: 'etapa-1',
+      metaPaiId: 'meta-1',
+      numero: '1.1',
+      status: AlcanceMeta.CUMPRIDA,
+    });
+
+    const evalResult = evaluateReportGoals([mae, etapa]);
+    expect(evalResult.kind).toBe('ready');
+    if (evalResult.kind === 'ready') {
+      expect(evalResult.metas.map(({ goal }) => goal.id)).toEqual(['etapa-1']);
+    }
+    expect(evaluateReportGoals([mae], [{ metaId: 'meta-1', texto: 'Atraso' }])).toEqual({
+      kind: 'invalid_goal',
+      metaId: 'meta-1',
+    });
   });
 
   it('bloqueia quando há meta ativa sem resultado registrado (CA-05a.7)', () => {

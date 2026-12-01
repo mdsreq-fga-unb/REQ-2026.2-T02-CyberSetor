@@ -54,8 +54,9 @@ export function evaluateReportGoals(
   justificativas: readonly JustificativaInput[] = [],
   previousJustifications: ReadonlyMap<string, PreviousGoalJustification> = new Map(),
 ): ReportEvaluationResult {
-  // RN-02: metas em rascunho ficam fora da apuração e nunca travam a finalização.
-  const activeGoals = metas.filter((meta) => !meta.rascunho);
+  // RN-02: metas em rascunho ficam fora da apuração e nunca travam a finalização;
+  // a meta com etapas também, porque o resultado é de cada etapa.
+  const activeGoals = metas.filter((meta) => !meta.rascunho && meta.etapas === 0);
   const activeById = new Map(activeGoals.map((meta) => [meta.id, meta]));
 
   const explicitJustifications = new Map<string, string>();

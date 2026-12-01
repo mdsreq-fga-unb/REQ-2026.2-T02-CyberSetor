@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { missingFields } from '../goals/goal-completion.js';
+import { draftFields } from '../goals/goal-completion.js';
 import { deadlineAlert, todayInBrasilia } from '../goals/goal-deadline.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { SituacaoMeta } from '../generated/prisma/enums.js';
@@ -18,6 +18,7 @@ const COMPLETION = {
   periodoInicio: true,
   periodoFim: true,
   modalidadeAfericao: true,
+  _count: { select: { etapas: true } },
 } satisfies Prisma.MetaSelect;
 
 function isoDate(date: Date): string {
@@ -25,7 +26,7 @@ function isoDate(date: Date): string {
 }
 
 function isDraft(goal: Prisma.MetaGetPayload<{ select: typeof COMPLETION }>): boolean {
-  return missingFields(goal).length > 0;
+  return draftFields({ ...goal, etapas: goal._count.etapas }).length > 0;
 }
 
 function pending(goals: TimelineGoalResponse[]): TimelinePendingResponse {
