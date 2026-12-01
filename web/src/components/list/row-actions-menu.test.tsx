@@ -32,6 +32,16 @@ describe('menu de acoes da linha', () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
+  it('a acao com endereco vira link para a outra pagina', async () => {
+    render(<RowActionsMenu label="Ações" actions={[{ label: 'Inscrição', href: '/inscricao' }]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ações' }));
+
+    const item = await screen.findByRole('menuitem', { name: 'Inscrição' });
+    expect(item.tagName).toBe('A');
+    expect(item).toHaveAttribute('href', '/inscricao');
+  });
+
   it('sem acao destrutiva nao desenha separador', async () => {
     render(<RowActionsMenu label="Ações" actions={[{ label: 'Editar', onSelect: vi.fn() }]} />);
 
