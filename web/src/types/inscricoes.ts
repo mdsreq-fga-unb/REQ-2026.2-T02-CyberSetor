@@ -1,4 +1,5 @@
 import type { CanalPedido } from './participantes';
+import type { RespostaInscricao, RespostaValor } from './perguntas';
 
 export const CAMPOS_MINIMOS = ['NOME', 'TELEFONE', 'DATA_NASCIMENTO', 'CONSENTIMENTOS'] as const;
 
@@ -96,6 +97,8 @@ export interface RegisteredPerson {
   cadastroExistente: CadastroExistente | null;
   /** Último contato feito pelo Núcleo (data e hora). */
   contatoEm: string | null;
+  /** Respostas às perguntas próprias, na ordem das perguntas; só as respondidas. */
+  respostas?: RespostaInscricao[];
 }
 
 export type CadastroExistente = 'REAPROVEITADO' | 'EMAIL' | 'CPF';
@@ -131,6 +134,7 @@ export interface CreateAssistedRegistrationInput {
   autorizaImagem: boolean;
   responsavelNome?: string;
   responsavelTelefone?: string;
+  respostas?: Record<string, RespostaValor>;
 }
 
 export interface AssistedRegistrationResponse {

@@ -4,6 +4,7 @@ import { ageOn, isValidPhone, todayInBrasilia } from '@/lib/br';
 import { cpfSchema, ISO_DATE, phoneSchema } from '@/lib/schemas';
 import type { PublicForm, PublicSubmission } from '@/types/inscricao-publica';
 import type { CampoInscricao } from '@/types/inscricoes';
+import { answersOf, type AnswerDrafts } from './question-fields';
 
 /**
  * Campos e regras da inscrição, comuns ao formulário público (HU-07a) e à inscrição presencial
@@ -33,6 +34,7 @@ export interface RegistrationFormValues {
   autorizaImagem: boolean;
   responsavelNome: string;
   responsavelTelefone: string;
+  respostas: AnswerDrafts;
 }
 
 export const EMPTY_REGISTRATION: RegistrationFormValues = {
@@ -49,6 +51,7 @@ export const EMPTY_REGISTRATION: RegistrationFormValues = {
   autorizaImagem: false,
   responsavelNome: '',
   responsavelTelefone: '',
+  respostas: {},
 };
 
 export function isMinor(birthDate: string): boolean {
@@ -94,6 +97,7 @@ export function registrationShape(
     autorizaImagem: z.boolean(),
     responsavelNome: optional,
     responsavelTelefone: optional,
+    respostas: z.record(z.string(), z.any()),
   };
 }
 
@@ -134,6 +138,8 @@ export function submissionOf(values: RegistrationFormValues, form: PublicForm): 
     body.responsavelNome = values.responsavelNome.trim();
     body.responsavelTelefone = values.responsavelTelefone;
   }
+  const respostas = answersOf(form.perguntas, values.respostas);
+  if (respostas) body.respostas = respostas;
   return body;
 }
 

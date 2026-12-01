@@ -22,6 +22,7 @@ import {
   submissionOf,
   type RegistrationFormValues,
 } from '../registration-form';
+import { answersRule, QuestionFields } from '../question-fields';
 import { CpfField, DateField, PhoneField, TextField } from '@/components/form/fields';
 import { deadlinePassed, formatActivityWhen, formatDeadline, formatPhone } from '@/lib/br';
 
@@ -137,8 +138,12 @@ function RegistrationForm({
   const [failure, setFailure] = useState<string | null>(null);
   const hasTerm = form.termo !== null;
   const schema = useMemo(
-    () => z.object(registrationShape(form.camposAdicionais, hasTerm)).superRefine(guardianRule),
-    [form.camposAdicionais, hasTerm],
+    () =>
+      z
+        .object(registrationShape(form.camposAdicionais, hasTerm))
+        .superRefine(guardianRule)
+        .superRefine(answersRule(form.perguntas ?? [])),
+    [form.camposAdicionais, hasTerm, form.perguntas],
   );
   const methods = useForm<RegistrationFormValues>({
     resolver: zodResolver(schema),
@@ -158,6 +163,13 @@ function RegistrationForm({
         (error.code === 'NOTICE_OUTDATED' || error.code === 'TERM_OUTDATED')
       ) {
         methods.setValue('aceiteTermo', false);
+        onNoticeChanged();
+      }
+      // As perguntas mudaram desde que a página abriu: a recarga traz as atuais.
+      if (
+        error instanceof ApiError &&
+        (error.code === 'QUESTION_NOT_ASKED' || error.code === 'MISSING_ANSWERS')
+      ) {
         onNoticeChanged();
       }
       setFailure(failureOf(error));
@@ -232,6 +244,8 @@ function RegistrationForm({
               </div>
             )}
 
+            <QuestionFields perguntas={form.perguntas} control={control} />
+
             {form.termo && (
               <section aria-labelledby="termo-titulo" className="flex flex-col gap-2">
                 <h2 id="termo-titulo" className="text-sm font-medium">
@@ -297,6 +311,40 @@ function RegistrationForm({
   );
 }
 
+function ClosedMessage({ form }: { form: PublicForm }) {
+  const { prazoInscricao, prazoHora } = form;
+  return (
+    <Message
+      title="Inscrições encerradas"
+      text={
+        prazoInscricao && deadlinePassed(prazoInscricao, prazoHora)
+          ? `O prazo de inscrição terminou em ${formatDeadline(prazoInscricao, prazoHora)}.`
+          : 'Esta atividade não está recebendo inscrições no momento. Fale com a equipe do Instituto.'
+      }
+      activity={form.atividade}
+      contact={form.contatoWhatsapp}
+    />
+  );
+}
+
+const ignore = () => undefined;
+
+/** A mesma página, montada com os dados que a equipe está configurando, sem envio. */
+export function PublicRegistrationPreview({ form }: { form: PublicForm }) {
+  if (!form.aberta || deadlinePassed(form.prazoInscricao, form.prazoHora)) {
+    return <ClosedMessage form={form} />;
+  }
+  return (
+    <RegistrationForm
+      form={form}
+      codigo=""
+      onSubmitted={ignore}
+      onClosed={ignore}
+      onNoticeChanged={ignore}
+    />
+  );
+}
+
 export function PublicRegistrationView({ codigo }: { codigo: string }) {
   const form = usePublicForm(codigo);
   const [submitted, setSubmitted] = useState<SubmittedRegistration | null>(null);
@@ -359,21 +407,7 @@ export function PublicRegistrationView({ codigo }: { codigo: string }) {
     );
   }
 
-  if (closed || !form.data.aberta) {
-    const { prazoInscricao, prazoHora } = form.data;
-    return (
-      <Message
-        title="Inscrições encerradas"
-        text={
-          prazoInscricao && deadlinePassed(prazoInscricao, prazoHora)
-            ? `O prazo de inscrição terminou em ${formatDeadline(prazoInscricao, prazoHora)}.`
-            : 'Esta atividade não está recebendo inscrições no momento. Fale com a equipe do Instituto.'
-        }
-        activity={form.data.atividade}
-        contact={form.data.contatoWhatsapp}
-      />
-    );
-  }
+  if (closed || !form.data.aberta) return <ClosedMessage form={form.data} />;
 
   return (
     <RegistrationForm

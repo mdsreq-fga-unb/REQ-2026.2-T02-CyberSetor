@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { PublicForm } from '@/types/inscricao-publica';
-import { PublicRegistrationView } from './public-registration-view';
+import { PublicRegistrationPreview, PublicRegistrationView } from './public-registration-view';
 
 const CODIGO = 'codigoPublicoA01';
 
@@ -487,5 +487,123 @@ describe('formulario publico de inscricao', () => {
     expect(
       await screen.findByRole('heading', { name: 'Link de inscrição inválido' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('PublicRegistrationPreview', () => {
+  afterEach(cleanup);
+
+  function renderPreview(form: PublicForm) {
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <PublicRegistrationPreview form={form} />
+      </QueryClientProvider>,
+    );
+  }
+
+  it('monta a mesma pagina com os dados recebidos, sem chamar a API', () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    renderPreview({ ...FORM, apresentacao: 'Traga uma camiseta.', termo: TERMO });
+
+    expect(
+      screen.getByRole('heading', { name: 'Inscrição: Oficina de serigrafia' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Traga uma camiseta.')).toBeInTheDocument();
+    expect(screen.getByLabelText('CPF')).toBeInTheDocument();
+    expect(screen.getByText('Li os compromissos acima e concordo com todos')).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('com o prazo vencido mostra as inscricoes encerradas', () => {
+    renderPreview({ ...FORM, prazoInscricao: '2020-01-10', prazoHora: null });
+
+    expect(screen.getByRole('heading', { name: 'Inscrições encerradas' })).toBeInTheDocument();
+    expect(screen.getByText(/O prazo de inscrição terminou em 10\/01\/2020/)).toBeInTheDocument();
+  });
+});
+
+const PERGUNTAS = [
+  {
+    id: 'pergunta-nivel',
+    tipo: 'ESCOLHA_UNICA' as const,
+    texto: 'Você já tocou algum instrumento?',
+    finalidade: 'Para montar a turma por nível',
+    obrigatoria: true,
+    opcoes: ['Nunca toquei', 'Já toquei'],
+  },
+  {
+    id: 'pergunta-dias',
+    tipo: 'MULTIPLA' as const,
+    texto: 'Quais dias você pode vir?',
+    finalidade: 'Para montar a agenda',
+    obrigatoria: false,
+    opcoes: ['Sábado', 'Domingo'],
+  },
+  {
+    id: 'pergunta-carona',
+    tipo: 'SIM_NAO' as const,
+    texto: 'Precisa de carona?',
+    finalidade: 'Para organizar a carona',
+    obrigatoria: true,
+    opcoes: [],
+  },
+  {
+    id: 'pergunta-camiseta',
+    tipo: 'TEXTO_CURTO' as const,
+    texto: 'Tamanho da camiseta',
+    finalidade: 'Para a camiseta da turma',
+    obrigatoria: false,
+    opcoes: [],
+  },
+];
+
+describe('perguntas proprias no formulario publico', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('mostra a finalidade, cobra as obrigatorias e envia so as respondidas', async () => {
+    const calls = stubApi({
+      [GET]: () => ({ status: 200, body: { ...FORM, perguntas: PERGUNTAS } }),
+      [POST]: () => ({
+        status: 201,
+        body: {
+          situacao: 'LISTA_ESPERA',
+          atividade: FORM.atividade,
+          inscritoEm: '2026-10-28T13:00:00.000Z',
+        },
+      }),
+    });
+    renderView();
+
+    const nivel = await screen.findByRole('group', { name: 'Você já tocou algum instrumento?' });
+    expect(nivel).toHaveAccessibleDescription('Para montar a turma por nível');
+    expect(screen.getByLabelText('Tamanho da camiseta (opcional)')).toHaveAccessibleDescription(
+      'Para a camiseta da turma',
+    );
+    fillAdult();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar inscrição' }));
+
+    expect(await within(nivel).findByText('Escolha uma opção.')).toBeInTheDocument();
+    expect(screen.getByText('Responda sim ou não.')).toBeInTheDocument();
+    expect(calls.some((call) => call.key === POST)).toBe(false);
+
+    fireEvent.click(within(nivel).getByLabelText('Já toquei'));
+    fireEvent.click(screen.getByLabelText('Domingo'));
+    const carona = screen.getByRole('group', { name: 'Precisa de carona?' });
+    fireEvent.click(within(carona).getByLabelText('Não'));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar inscrição' }));
+
+    await waitFor(() => expect(calls.some((call) => call.key === POST)).toBe(true));
+    const body = calls.find((call) => call.key === POST)?.body as { respostas: object };
+    expect(body.respostas).toEqual({
+      'pergunta-nivel': 'Já toquei',
+      'pergunta-dias': ['Domingo'],
+      'pergunta-carona': false,
+    });
   });
 });

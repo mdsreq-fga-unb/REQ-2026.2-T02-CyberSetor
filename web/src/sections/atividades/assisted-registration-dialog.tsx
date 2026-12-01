@@ -41,15 +41,19 @@ import {
   submissionOf,
   type RegistrationFormValues,
 } from '../inscricao-publica/registration-form';
+import { answersOf, answersRule, QuestionFields } from '../inscricao-publica/question-fields';
+import type { PerguntaPublica } from '@/types/perguntas';
 
 type FormValues = RegistrationFormValues & { avisoLido: boolean };
 
 const NOTHING_ASKED: CampoInscricao[] = [];
+const NO_QUESTIONS: PerguntaPublica[] = [];
 
 function schemaFor(
   asked: readonly CampoInscricao[],
   hasTerm: boolean,
   reusing: DuplicateCheckParticipant | null,
+  perguntas: readonly PerguntaPublica[],
 ) {
   return z
     .object({
@@ -58,7 +62,8 @@ function schemaFor(
         .boolean()
         .refine(Boolean, 'Confirme que leu o aviso de tratamento de dados para a pessoa.'),
     })
-    .superRefine(guardianRule);
+    .superRefine(guardianRule)
+    .superRefine(answersRule(perguntas));
 }
 
 const DEFAULT_VALUES: FormValues = { ...EMPTY_REGISTRATION, avisoLido: false };
@@ -96,6 +101,8 @@ function reuseSubmission(
     body.responsavelNome = values.responsavelNome.trim();
     body.responsavelTelefone = values.responsavelTelefone;
   }
+  const respostas = answersOf(form.perguntas, values.respostas);
+  if (respostas) body.respostas = respostas;
   return body;
 }
 
@@ -153,7 +160,11 @@ export function AssistedRegistrationDialog({
   const [failure, setFailure] = useState<string | null>(null);
 
   const termo = Boolean(form?.termo);
-  const schema = useMemo(() => schemaFor(asked, termo, reusing), [asked, termo, reusing]);
+  const perguntas = form?.perguntas ?? NO_QUESTIONS;
+  const schema = useMemo(
+    () => schemaFor(asked, termo, reusing, perguntas),
+    [asked, termo, reusing, perguntas],
+  );
   // O useForm relê as opções a cada render: o resolver acompanha o esquema atual.
   const methods = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -200,6 +211,12 @@ export function AssistedRegistrationDialog({
       ) {
         methods.setValue('avisoLido', false);
         methods.setValue('aceiteTermo', false);
+        void publicForm.refetch();
+      }
+      if (
+        error instanceof ApiError &&
+        (error.code === 'QUESTION_NOT_ASKED' || error.code === 'MISSING_ANSWERS')
+      ) {
         void publicForm.refetch();
       }
       setFailure(failureOf(error));
@@ -329,6 +346,8 @@ export function AssistedRegistrationDialog({
                 </div>
               )}
             </FieldGroup>
+
+            <QuestionFields perguntas={perguntas} control={control} />
 
             <section aria-labelledby="aviso-presencial" className="flex flex-col gap-2">
               <h3 id="aviso-presencial" className="text-sm font-medium">

@@ -226,6 +226,42 @@ describe('AssistedRegistrationDialog (HU-08)', () => {
     await waitFor(() => expect(submitted(calls)).toMatchObject({ versaoTermo: 'termo-v1' }));
   });
 
+  it('pede as perguntas proprias da atividade e envia as respostas', async () => {
+    const calls = await signedInAs('NUCLEO_PEDAGOGICO', {
+      [FORM_PATH]: () => ({
+        status: 200,
+        body: {
+          ...PUBLIC_FORM,
+          perguntas: [
+            {
+              id: 'pergunta-camiseta',
+              tipo: 'TEXTO_CURTO',
+              texto: 'Tamanho da camiseta',
+              finalidade: 'Para a camiseta da turma',
+              obrigatoria: true,
+              opcoes: [],
+            },
+          ],
+        },
+      }),
+      [SUBMIT_PATH]: () => CREATED,
+    });
+    renderDialog();
+
+    await fillAdult();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li o aviso para a pessoa/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir inscrição' }));
+    expect(await screen.findByText('Responda a esta pergunta.')).toBeInTheDocument();
+    expect(submitted(calls)).toBeUndefined();
+
+    fireEvent.change(screen.getByLabelText('Tamanho da camiseta'), { target: { value: 'M' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir inscrição' }));
+
+    await waitFor(() =>
+      expect(submitted(calls)).toMatchObject({ respostas: { 'pergunta-camiseta': 'M' } }),
+    );
+  });
+
   it('pede o responsavel legal quando a pessoa e menor de 18 anos', async () => {
     await signedInAs('NUCLEO_PEDAGOGICO', {});
     renderDialog();
