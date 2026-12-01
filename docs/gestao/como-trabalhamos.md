@@ -7,6 +7,7 @@
 | 25/11/2026 | 1.2 | Mapa de fontes vigentes, fechamento da Sprint 5, abertura da Sprint 6 e regra de revisão aprovada em 22/11/2026 | Rodrigo Henrique |
 | 26/11/2026 | 1.3 | Ajuste do período de duas aprovações (Sprint 5) e redação da proposta apresentada na Sprint 6 | Rodrigo Henrique |
 | 30/11/2026 | 1.4 | Ata de 22/11/2026 e resultado da Sprint 5 ligados nas abas das Sprints 5 e 6 | Vinicius Vieira |
+| 01/12/2026 | 1.5 | Registro do encerramento da Sprint 6 na entrega final da Unidade 4 (01/12/2026) | Rodrigo Henrique |
 
 A equipe adota o **ScrumXP**: Scrum para gerenciar o trabalho e práticas do eXtreme Programming para a engenharia. A fundamentação da escolha está na [seção 4](../visao/4-estrategia-esw.md); papéis, frequência e duração dos ritos, na [seção 7](../visao/7-equipe-e-cliente.md#72-comunicacao).
 
@@ -86,9 +87,9 @@ Cada sprint numa aba, com a situação e os atalhos para o plano, as tarefas e a
 
 === "Sprint 6"
 
-    **Em andamento** · 22/11 a 01/12/2026 — remodelação do front a partir da proposta apresentada ao Instituto, fechamento dos critérios e medições pendentes do MVP, validação final, manual de utilização e estabilização ([Planning de 22/11/2026](atas/2026-11-22-sprint-review-retrospectiva-planning.md))
+    **Encerrada** · 22/11 a 01/12/2026 — entrega final da Unidade 4 consolidada, validação final do MVP realizada com o Instituto em 30/11/2026, medições de requisitos não funcionais registradas e ajustes de homologação integrados ([Entrega da Unidade 4](../entregas/unidade-4.md) · [Planning de 22/11/2026](atas/2026-11-22-sprint-review-retrospectiva-planning.md))
 
-    [Tarefas](sprints/tarefas-sprint-6.md) · [Calendário](../visao/6-cronograma.md#61-calendario-vigente) · [Planning 6](atas/2026-11-22-sprint-review-retrospectiva-planning.md)
+    [Entrega da Unidade 4](../entregas/unidade-4.md) · [Tarefas](sprints/tarefas-sprint-6.md) · [Calendário](../visao/6-cronograma.md#61-calendario-vigente) · [Planning 6](atas/2026-11-22-sprint-review-retrospectiva-planning.md)
 
 === "Sprint 5"
 
