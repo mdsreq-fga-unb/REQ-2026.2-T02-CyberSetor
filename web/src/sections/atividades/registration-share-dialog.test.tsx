@@ -38,6 +38,7 @@ const REGISTRATION_OPEN: Registration = {
   camposMinimos: ['NOME', 'TELEFONE', 'DATA_NASCIMENTO', 'CONSENTIMENTOS'],
   camposAdicionais: ['CPF', 'EMAIL'],
   campoDuplicidade: 'CPF',
+  confirmacaoPelaEquipe: false,
   listaEspera: true,
   promocaoAutomatica: true,
   termoCompromisso: null,

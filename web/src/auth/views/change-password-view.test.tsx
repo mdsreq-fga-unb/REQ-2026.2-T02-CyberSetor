@@ -103,6 +103,21 @@ describe('troca de senha obrigatoria', () => {
     expect(await screen.findByText('As senhas não conferem.')).toBeInTheDocument();
   });
 
+  it('recusa nova senha com espaco no inicio ou no fim, com a mensagem no campo', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<ChangePasswordView />);
+
+    fill('senha-temporaria-longa', ` ${NEW_PASSWORD}`, ` ${NEW_PASSWORD}`);
+    const message = 'A nova senha não pode começar nem terminar com espaço.';
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByLabelText('Nova senha')).toHaveAccessibleDescription(message);
+
+    fill('senha-temporaria-longa', `${NEW_PASSWORD} `, `${NEW_PASSWORD} `);
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('recusa nova senha com 14 caracteres e aceita os limites de 15 e 64', async () => {
     const fetchMock = await signedIn(response(400, { code: 'X', message: 'a' }));
     fetchMock.mockResolvedValue(response(400, { code: 'X', message: 'b' }));

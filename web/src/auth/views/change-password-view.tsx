@@ -17,12 +17,16 @@ const schema = z
   .object({
     senhaAtual: z
       .string()
+      .trim()
       .min(1, 'Informe a senha atual.')
       .max(64, 'A senha atual tem no máximo 64 caracteres.'),
     novaSenha: z
       .string()
       .min(15, 'A nova senha precisa ter pelo menos 15 caracteres.')
-      .max(64, 'A nova senha tem no máximo 64 caracteres.'),
+      .max(64, 'A nova senha tem no máximo 64 caracteres.')
+      .refine((value) => value === value.trim(), {
+        message: 'A nova senha não pode começar nem terminar com espaço.',
+      }),
     confirmacao: z.string().min(1, 'Repita a nova senha.'),
   })
   .refine((values) => values.confirmacao === '' || values.confirmacao === values.novaSenha, {

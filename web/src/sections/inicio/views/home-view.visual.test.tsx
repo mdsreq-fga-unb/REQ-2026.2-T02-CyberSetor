@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { clearLocalSession, signIn } from '@/auth/session';
-import { NUCLEO } from './home-fixtures';
+import { INSTRUMENTS, NUCLEO } from './home-fixtures';
 import { HomeView } from './home-view';
 
 function json(body: unknown): Response {
@@ -16,12 +16,16 @@ describe.each([
 ])('tela inicial no %s', (device, width, height) => {
   beforeEach(async () => {
     await page.viewport(width, height);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 28, 9, 0));
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) =>
         url.endsWith('/auth/login')
           ? json({ accessToken: 't', perfil: 'NUCLEO_PEDAGOGICO', deveTrocarSenha: false })
-          : json(NUCLEO),
+          : url.endsWith('/instruments')
+            ? json(INSTRUMENTS)
+            : json(NUCLEO),
       ),
     );
     await signIn('nucleo@instituto.org.br', 'senha-de-teste-longa');
@@ -30,9 +34,10 @@ describe.each([
   afterEach(() => {
     clearLocalSession();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
-  it('painel com prazos, inscricoes, atividades e vigencias', async () => {
+  it('painel com prazos, inscricoes, atividades e projetos', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const screen = await render(
       <QueryClientProvider client={client}>

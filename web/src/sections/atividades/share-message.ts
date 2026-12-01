@@ -17,3 +17,14 @@ export function shareMessage(
 export function whatsappShareUrl(message: string): string {
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }
+
+export function confirmationMessage(nome: string, activity: { titulo: string; data: string }) {
+  return `Olá, ${nome}! Aqui é do Instituto No Setor. Você se inscreveu em ${activity.titulo}${activity.data ? `, dia ${formatDate(activity.data)}` : ''}. Você confirma a participação?`;
+}
+
+/** Conversa no WhatsApp com o número da pessoa; o telefone guardado vem só com DDD. */
+export function whatsappChatUrl(phone: string, message: string): string {
+  const digits = phone.replace(/\D/g, '');
+  const withCountry = /^55\d{10,11}$/.test(digits) ? digits : `55${digits}`;
+  return `https://wa.me/${withCountry}?text=${encodeURIComponent(message)}`;
+}

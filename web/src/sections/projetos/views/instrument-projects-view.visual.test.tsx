@@ -21,6 +21,13 @@ const INSTRUMENT: Instrument = {
   vigenciaFim: '2027-03-31',
   ativo: true,
   documentoFormalEm: null,
+  nome: null,
+  codigo: null,
+  numeroInstrumento: null,
+  situacao: 'EM_EXECUCAO',
+  situacaoObservacao: null,
+  situacaoPrevisao: null,
+  situacaoDesde: '2026-11-10T15:00:00.000Z',
 };
 
 const PROJECTS: Project[] = Array.from({ length: 12 }, (_, index) => ({

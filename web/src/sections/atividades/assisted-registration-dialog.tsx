@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircleIcon, CheckCircle2Icon, RotateCcwIcon, UserPlusIcon } from 'lucide-react';
+import { CheckCircle2Icon, RotateCcwIcon, UserPlusIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -164,7 +164,6 @@ export function AssistedRegistrationDialog({
   const keyValue = useWatch({ control, name: key === 'CPF' ? 'cpf' : 'email' });
   const [duplicate, setDuplicate] = useDuplicate(open && !reusing, key, keyValue ?? '');
 
-  const nextPosition = (activity?.inscricao?.emEspera ?? 0) + 1;
   const showsField = (campo: CampoInscricao) =>
     asked.includes(campo) && !reusing?.camposDisponiveis.includes(FIELD_OF[campo]);
 
@@ -238,22 +237,6 @@ export function AssistedRegistrationDialog({
           )
         ) : (
           <form noValidate onSubmit={methods.handleSubmit(onValid)} className="flex flex-col gap-5">
-            {form.vagasEsgotadas && (
-              <div role="status" className={`flex items-start gap-2 ${WARNING_BOX}`}>
-                <AlertCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                <p>
-                  {form.listaEspera ? (
-                    <>
-                      Vagas esgotadas: esta inscrição entra na lista de espera, na{' '}
-                      <strong>{nextPosition}ª posição</strong>.
-                    </>
-                  ) : (
-                    'Vagas esgotadas, e a atividade não tem lista de espera: a inscrição será recusada.'
-                  )}
-                </p>
-              </div>
-            )}
-
             <FieldGroup>
               {reusing ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/60 p-3 text-sm">

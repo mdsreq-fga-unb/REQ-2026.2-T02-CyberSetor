@@ -94,7 +94,8 @@ function valuesOf(project: Project | null): FormValues {
 function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
   if (error.status === 409 || error.status === 400) return error.message;
-  if (error.status === 403) return 'Só a Presidência e Gestão de Projetos cadastra projetos.';
+  if (error.status === 403)
+    return 'Só a Presidência e Gestão de Projetos cadastra partes do projeto.';
   return 'Não foi possível salvar. Tente de novo.';
 }
 
@@ -143,13 +144,13 @@ export function ProjectFormDialog({
   async function reloadAfterConflict(id: string) {
     const fresh = await freshProject(id).catch(() => null);
     if (!fresh) {
-      setFailure('O projeto não foi encontrado. Feche e confira a lista.');
+      setFailure('A parte não foi encontrada. Feche e confira a lista.');
       return;
     }
     setCurrent(fresh);
     form.reset(valuesOf(fresh));
     setFailure(
-      'Outra pessoa alterou este projeto. Os campos mostram a versão atual: refaça a sua alteração e salve de novo.',
+      'Outra pessoa alterou esta parte. Os campos mostram a versão atual: refaça a sua alteração e salve de novo.',
     );
   }
 
@@ -186,9 +187,9 @@ export function ProjectFormDialog({
     <Dialog open={open} onOpenChange={(next) => !next && !form.formState.isSubmitting && close()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{project ? 'Editar projeto' : 'Novo projeto'}</DialogTitle>
+          <DialogTitle>{project ? 'Editar parte do projeto' : 'Nova parte do projeto'}</DialogTitle>
           <DialogDescription>
-            Projeto do instrumento do processo {instrument.numeroProcesso}.
+            Parte do projeto do processo SEI {instrument.numeroProcesso}.
           </DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={onSubmit}>
@@ -197,7 +198,7 @@ export function ProjectFormDialog({
               control={form.control}
               name="codigo"
               label="Código"
-              description="Único neste instrumento."
+              description="Único neste projeto."
               autoComplete="off"
             />
             <TextField control={form.control} name="titulo" label="Título" autoComplete="off" />
@@ -255,7 +256,7 @@ export function ProjectFormDialog({
             )}
             <DialogFooter>
               <Button type="submit" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? 'Salvando…' : 'Salvar projeto'}
+                {form.formState.isSubmitting ? 'Salvando…' : 'Salvar parte'}
               </Button>
             </DialogFooter>
           </FieldGroup>

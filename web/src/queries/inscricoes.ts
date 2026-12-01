@@ -138,6 +138,37 @@ export function useConfirmFromWaitlist(activityId: string) {
   });
 }
 
+function registrationPath(activityId: string, inscricaoId: string, action: string) {
+  return `/activities/${encodeURIComponent(activityId)}/registrations/${encodeURIComponent(
+    inscricaoId,
+  )}/${action}`;
+}
+
+/** Desfaz a confirmação: a pessoa volta a aguardar, na ordem de chegada. */
+export function useUndoConfirmation(activityId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (inscricaoId: string) =>
+      authorizedRequest<RegistrationList>(
+        registrationPath(activityId, inscricaoId, 'confirmation'),
+        { method: 'DELETE' },
+      ),
+    onSuccess: (list) => refreshAfterChange(queryClient, activityId, list),
+  });
+}
+
+/** Marca (feito = true) ou limpa o contato feito com a pessoa. */
+export function useRegistrationContact(activityId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ inscricaoId, feito }: { inscricaoId: string; feito: boolean }) =>
+      authorizedRequest<RegistrationList>(registrationPath(activityId, inscricaoId, 'contact'), {
+        method: feito ? 'PUT' : 'DELETE',
+      }),
+    onSuccess: (list) => refreshAfterChange(queryClient, activityId, list),
+  });
+}
+
 /** Cancelamento ou desistência registrado pelo Núcleo; a vaga liberada anda a espera. */
 export function useCancelRegistration(activityId: string) {
   const queryClient = useQueryClient();

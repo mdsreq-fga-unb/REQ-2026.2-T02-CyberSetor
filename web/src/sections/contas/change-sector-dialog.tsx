@@ -86,15 +86,15 @@ export function ChangeSectorDialog({
     <Dialog open={open} onOpenChange={(next) => !next && !changeSector.isPending && close()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Mudar setor</DialogTitle>
+          <DialogTitle>Mudar equipe</DialogTitle>
           <DialogDescription>
-            Setor de {shown?.nome} na equipe. Não muda o que a pessoa pode fazer.
+            Equipe de {shown?.nome}. Não muda o que a pessoa pode fazer.
           </DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={onSubmit}>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="novo-setor">Setor</FieldLabel>
+              <FieldLabel htmlFor="novo-setor">Equipe</FieldLabel>
               <NativeSelect
                 id="novo-setor"
                 value={setorId}
@@ -102,7 +102,7 @@ export function ChangeSectorDialog({
                 onChange={(event) => setChosen(event.target.value)}
               >
                 <NativeSelectOption value="">
-                  {sectors.isPending ? 'Carregando…' : 'Sem setor'}
+                  {sectors.isPending ? 'Carregando…' : 'Sem equipe'}
                 </NativeSelectOption>
                 {options.map((sector) => (
                   <NativeSelectOption key={sector.id} value={sector.id} disabled={!sector.ativo}>
@@ -114,7 +114,7 @@ export function ChangeSectorDialog({
             </Field>
             {sectors.isError && (
               <p role="alert" className="text-sm text-destructive">
-                Não foi possível carregar os setores. Feche e tente de novo.
+                Não foi possível carregar as equipes. Feche e tente de novo.
               </p>
             )}
             {failure && (
@@ -124,7 +124,7 @@ export function ChangeSectorDialog({
             )}
             <DialogFooter>
               <Button type="submit" disabled={changeSector.isPending || !sectors.isSuccess}>
-                {changeSector.isPending ? 'Salvando…' : 'Salvar setor'}
+                {changeSector.isPending ? 'Salvando…' : 'Salvar equipe'}
               </Button>
             </DialogFooter>
           </FieldGroup>

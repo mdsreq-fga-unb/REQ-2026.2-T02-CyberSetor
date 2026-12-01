@@ -40,7 +40,7 @@ import { TemporaryPasswordDialog } from '../temporary-password-dialog';
 
 const TITLE = 'Contas';
 const DESCRIPTION =
-  'Contas da equipe do Instituto, com o perfil de acesso e o setor de cada pessoa.';
+  'Contas da equipe do Instituto, com o perfil de acesso e a equipe de cada pessoa.';
 const COLUMNS = 4;
 
 function StatusTags({ account, className }: { account: Account; className?: string }) {
@@ -113,7 +113,7 @@ export function AccountsView() {
     return [
       { label: 'Mudar perfil', onSelect: () => editing.show(account) },
       ...(hasSector(account.perfil) || account.setor
-        ? [{ label: 'Mudar setor', onSelect: () => relocating.show(account) }]
+        ? [{ label: 'Mudar equipe', onSelect: () => relocating.show(account) }]
         : []),
       { label: 'Redefinir senha', onSelect: () => confirming.show({ account, action: 'reset' }) },
       {
@@ -236,8 +236,8 @@ export function AccountsView() {
           toast.add({
             type: 'success',
             title: account.setor
-              ? `Setor de ${account.nome}: ${account.setor.nome}`
-              : `${account.nome} sem setor`,
+              ? `Equipe de ${account.nome}: ${account.setor.nome}`
+              : `${account.nome} sem equipe`,
           })
         }
       />

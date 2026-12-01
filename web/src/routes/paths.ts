@@ -13,5 +13,7 @@ export const paths = {
     modalities: '/modalidades',
     participants: '/participantes',
     sectors: '/setores',
+    attendanceSheet: (projectId: string, activityId: string) =>
+      `/folha-de-presenca/${encodeURIComponent(projectId)}/${encodeURIComponent(activityId)}`,
   },
 } as const;

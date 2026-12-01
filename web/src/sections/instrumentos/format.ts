@@ -1,10 +1,40 @@
-import type { InstrumentType } from '@/types/instrumentos';
+import { formatDate, formatDayMonth } from '@/lib/br';
+import type { Instrument, InstrumentSituation, InstrumentType } from '@/types/instrumentos';
 
 export const INSTRUMENT_TYPES: Record<InstrumentType, string> = {
+  TERMO_FOMENTO: 'Termo de fomento',
+  TERMO_COLABORACAO: 'Termo de colaboração',
+  CONVENIO: 'Convênio',
   EDITAL: 'Edital',
   EMENDA: 'Emenda parlamentar',
   PARCERIA: 'Parceria',
 };
+
+export const INSTRUMENT_SITUATIONS: Record<InstrumentSituation, string> = {
+  EM_EXECUCAO: 'Em execução',
+  AGUARDANDO_RECURSO: 'Aguardando recurso',
+  TRAVADO: 'Travado',
+};
+
+export function situationVariant(situacao: InstrumentSituation): 'secondary' | 'warning' {
+  return situacao === 'TRAVADO' ? 'warning' : 'secondary';
+}
+
+export function situationDetail(instrument: Instrument): string {
+  const parts = [
+    instrument.situacaoDesde && `desde ${formatDayMonth(instrument.situacaoDesde)}`,
+    instrument.situacaoPrevisao && `previsão ${formatDate(instrument.situacaoPrevisao)}`,
+  ];
+  return parts.filter(Boolean).join(' · ');
+}
+
+export function instrumentName(instrument: Instrument, firstPartTitle?: string): string {
+  return (
+    instrument.nome ??
+    firstPartTitle ??
+    `${INSTRUMENT_TYPES[instrument.tipo]} · ${instrument.orgaoConcedente}`
+  );
+}
 
 /** Tamanho máximo do documento formal, o mesmo da API (20 MB). */
 export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;

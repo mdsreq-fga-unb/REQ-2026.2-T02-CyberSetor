@@ -78,6 +78,8 @@ export interface Goal {
   camposFaltantes: CompletionField[];
   responsavel: GoalOwner | null;
   setor: GoalSector | null;
+  /** Arquivos ativos do projeto ligados à meta, de qualquer pasta. */
+  comprovacoes: number;
   situacao: GoalSituation;
   alertaPrazo: DeadlineAlert | null;
   resultado: GoalResult | null;

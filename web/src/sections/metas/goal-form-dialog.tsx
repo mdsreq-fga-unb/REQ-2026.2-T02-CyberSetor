@@ -74,7 +74,7 @@ const schemaFor = (execution: Execution) => {
       origem: z.enum(['EDITAL', 'PROJETO', 'INSTITUTO'], { error: 'Escolha a origem da meta.' }),
       objetivo: text(500).min(1, 'Informe o objetivo.'),
       descricao: text(2000).min(1, 'Descreva a meta.'),
-      requisitoIds: z.array(z.string()).max(50, 'Selecione no máximo 50 requisitos.'),
+      requisitoIds: z.array(z.string()).max(50, 'Selecione no máximo 50 exigências.'),
       indicador: text(500),
       modalidadeAfericao: z
         .enum(['', 'QUANTITATIVA', 'QUALITATIVA'])
@@ -302,8 +302,8 @@ export function GoalFormDialog({
         <DialogHeader>
           <DialogTitle>{goal ? `Editar meta ${goal.ordem}` : 'Nova meta'}</DialogTitle>
           <DialogDescription>
-            Sem indicador, forma de comprovação, início e fim do período e, na meta quantitativa,
-            sem parâmetro planejado, a meta fica como rascunho e não entra na apuração.
+            Sem indicador, meios de aferição, início e fim do período e, na meta quantitativa, sem
+            parâmetro planejado, a meta fica como rascunho e não entra na apuração.
           </DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={onSubmit}>
@@ -324,50 +324,52 @@ export function GoalFormDialog({
             </FormField>
             {input('objetivo', 'Objetivo')}
             {area('descricao', 'Descrição')}
-            <Controller
-              name="requisitoIds"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <FieldSet
-                  data-invalid={fieldState.invalid}
-                  aria-describedby={fieldState.invalid ? 'requisitoIds-error' : undefined}
-                >
-                  <FieldLegend variant="label">Requisitos do instrumento atendidos</FieldLegend>
-                  {requirements.map((requirement, index) => (
-                    <label
-                      key={requirement.id}
-                      className="flex min-h-12 items-center gap-3 rounded-lg border px-3 py-2"
-                    >
-                      <input
-                        ref={index === 0 ? field.ref : undefined}
-                        type="checkbox"
-                        className="size-5 shrink-0 accent-primary"
-                        checked={field.value.includes(requirement.id)}
-                        onChange={(event) =>
-                          field.onChange(
-                            event.target.checked
-                              ? [...field.value, requirement.id]
-                              : field.value.filter((id) => id !== requirement.id),
-                          )
-                        }
-                      />
-                      <span className="text-sm">
-                        {requirement.referencia && (
-                          <span className="font-medium">{requirement.referencia} · </span>
-                        )}
-                        {requirement.descricao}
-                      </span>
-                    </label>
-                  ))}
-                  {fieldState.invalid && (
-                    <FieldError id="requisitoIds-error" errors={[fieldState.error]} />
-                  )}
-                </FieldSet>
-              )}
-            />
+            {requirements.length > 0 && (
+              <Controller
+                name="requisitoIds"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <FieldSet
+                    data-invalid={fieldState.invalid}
+                    aria-describedby={fieldState.invalid ? 'requisitoIds-error' : undefined}
+                  >
+                    <FieldLegend variant="label">Exigências do instrumento atendidas</FieldLegend>
+                    {requirements.map((requirement, index) => (
+                      <label
+                        key={requirement.id}
+                        className="flex min-h-12 items-center gap-3 rounded-lg border px-3 py-2"
+                      >
+                        <input
+                          ref={index === 0 ? field.ref : undefined}
+                          type="checkbox"
+                          className="size-5 shrink-0 accent-primary"
+                          checked={field.value.includes(requirement.id)}
+                          onChange={(event) =>
+                            field.onChange(
+                              event.target.checked
+                                ? [...field.value, requirement.id]
+                                : field.value.filter((id) => id !== requirement.id),
+                            )
+                          }
+                        />
+                        <span className="text-sm">
+                          {requirement.referencia && (
+                            <span className="font-medium">{requirement.referencia} · </span>
+                          )}
+                          {requirement.descricao}
+                        </span>
+                      </label>
+                    ))}
+                    {fieldState.invalid && (
+                      <FieldError id="requisitoIds-error" errors={[fieldState.error]} />
+                    )}
+                  </FieldSet>
+                )}
+              />
+            )}
             <Section title="Aferição">
               {input('indicador', 'Indicador')}
-              <FormField name="modalidadeAfericao" label="Modalidade" control={form.control}>
+              <FormField name="modalidadeAfericao" label="Tipo de aferição" control={form.control}>
                 {(props) => (
                   <NativeSelect {...props}>
                     <NativeSelectOption value="">A definir</NativeSelectOption>
@@ -399,9 +401,9 @@ export function GoalFormDialog({
                 {input('unidade', 'Unidade')}
               </div>
               {input('frequenciaApuracao', 'Frequência de apuração')}
-              {area('formaComprovacao', 'Forma de comprovação')}
+              {area('formaComprovacao', 'Meios de aferição')}
             </Section>
-            <Section title="Responsável e setor">
+            <Section title="Responsável e equipe">
               <FormField name="responsavelId" label="Responsável" control={form.control}>
                 {(props) => (
                   <NativeSelect
@@ -434,11 +436,11 @@ export function GoalFormDialog({
                   </NativeSelect>
                 )}
               </FormField>
-              <FormField name="setorId" label="Setor executor" control={form.control}>
+              <FormField name="setorId" label="Equipe executora" control={form.control}>
                 {(props) => (
                   <NativeSelect {...props} disabled={!sectors.isSuccess}>
                     <NativeSelectOption value="">
-                      {sectors.isPending ? 'Carregando…' : 'Sem setor'}
+                      {sectors.isPending ? 'Carregando…' : 'Sem equipe'}
                     </NativeSelectOption>
                     {sectors.data
                       ?.filter((sector) => sector.ativo || sector.id === editing?.setor?.id)

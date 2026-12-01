@@ -24,7 +24,7 @@ const schema = z.object({
   nome: z
     .string()
     .trim()
-    .min(1, 'Informe o nome do setor.')
+    .min(1, 'Informe o nome da equipe.')
     .max(120, 'O nome tem no máximo 120 caracteres.'),
 });
 
@@ -33,7 +33,7 @@ type FormValues = z.input<typeof schema>;
 export function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
   if (error.status === 409 || error.status === 400 || error.status === 404) return error.message;
-  if (error.status === 403) return 'Só a Presidência e Gestão de Projetos cadastra setores.';
+  if (error.status === 403) return 'Só a Presidência e Gestão de Projetos cadastra equipes.';
   return 'Não foi possível salvar. Tente de novo.';
 }
 
@@ -71,13 +71,13 @@ export function SectorFormDialog({
   async function reloadAfterConflict(id: string) {
     const fresh = await freshSector(id).catch(() => null);
     if (!fresh) {
-      setFailure('O setor não foi encontrado. Feche e confira a lista.');
+      setFailure('A equipe não foi encontrada. Feche e confira a lista.');
       return;
     }
     setCurrent(fresh);
     form.reset({ nome: fresh.nome });
     setFailure(
-      'Outra pessoa alterou este setor. O campo mostra a versão atual: refaça a sua alteração e salve de novo.',
+      'Outra pessoa alterou esta equipe. O campo mostra a versão atual: refaça a sua alteração e salve de novo.',
     );
   }
 
@@ -112,10 +112,10 @@ export function SectorFormDialog({
     <Dialog open={open} onOpenChange={(next) => !next && !form.formState.isSubmitting && close()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{sector ? 'Editar setor' : 'Novo setor'}</DialogTitle>
+          <DialogTitle>{sector ? 'Editar equipe' : 'Nova equipe'}</DialogTitle>
           <DialogDescription>
-            Setor do Instituto, como uma coordenação ou diretoria. Cada pessoa da equipe fica lotada
-            em um setor, e cada meta tem um setor executor.
+            Equipe do Instituto, como uma coordenação ou diretoria. Cada pessoa fica lotada em uma
+            equipe, e cada meta tem uma equipe executora.
           </DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={onSubmit}>
@@ -130,7 +130,7 @@ export function SectorFormDialog({
             )}
             <DialogFooter>
               <Button type="submit" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? 'Salvando…' : 'Salvar setor'}
+                {form.formState.isSubmitting ? 'Salvando…' : 'Salvar equipe'}
               </Button>
             </DialogFooter>
           </FieldGroup>

@@ -25,18 +25,21 @@ import { toast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
 import { useInstruments } from '@/queries/instrumentos';
 import { paths } from '@/routes/paths';
+import { SITUATION_EDITORS } from '@/auth/profiles';
 import type { Instrument, SavedInstrument } from '@/types/instrumentos';
 import { formatDate, formatMoney } from '@/lib/br';
-import { INSTRUMENT_TYPES } from '../format';
+import { INSTRUMENT_TYPES, instrumentName } from '../format';
 import { InstrumentFormDialog } from '../instrument-form-dialog';
+import { InstrumentSituationBadge } from '../instrument-situation-badge';
+import { InstrumentSituationDialog } from '../instrument-situation-dialog';
 
-const DESCRIPTION = 'Editais, emendas e parcerias que financiam os projetos do Instituto.';
+const DESCRIPTION = 'Projetos financiados do Instituto e os instrumentos que os celebram.';
 
 function loadFailure(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) {
-    return 'O seu perfil não consulta instrumentos.';
+    return 'O seu perfil não consulta projetos.';
   }
-  return 'Não foi possível carregar os instrumentos. Tente de novo.';
+  return 'Não foi possível carregar os projetos. Tente de novo.';
 }
 
 function term(instrument: Instrument): string {
@@ -45,10 +48,9 @@ function term(instrument: Instrument): string {
 
 function StatusBadges({ instrument }: { instrument: Instrument }) {
   return (
-    <span className="flex flex-wrap gap-1.5">
-      <Badge variant={instrument.ativo ? 'secondary' : 'outline'}>
-        {instrument.ativo ? 'Ativo' : 'Inativo'}
-      </Badge>
+    <span className="flex flex-wrap items-center gap-1.5">
+      <InstrumentSituationBadge instrument={instrument} />
+      {!instrument.ativo && <Badge variant="outline">Inativo</Badge>}
       {instrument.documentoFormalEm === null && (
         <Badge variant="outline">Sem documento formal</Badge>
       )}
@@ -62,7 +64,9 @@ export function InstrumentsView() {
   const canEdit = session?.perfil === 'PRESIDENCIA_GESTAO';
   const instruments = useInstruments();
   const pagination = usePagination(instruments.data);
+  const canChangeSituation = !!session && SITUATION_EDITORS.includes(session.perfil);
   const form = useDialogState<{ instrument: Instrument | null }>();
+  const situation = useDialogState<Instrument>();
 
   function saved({ instrumento, numeroProcessoRepetido }: SavedInstrument) {
     const created = !form.value?.instrument;
@@ -71,15 +75,15 @@ export function InstrumentsView() {
       numeroProcessoRepetido
         ? {
             type: 'warning',
-            title: 'Instrumento salvo',
+            title: 'Projeto salvo',
             description: [
-              `Outro instrumento já usa o processo ${instrumento.numeroProcesso}.`,
+              `Outro projeto já usa o processo SEI ${instrumento.numeroProcesso}.`,
               next,
             ]
               .filter(Boolean)
               .join(' '),
           }
-        : { type: 'success', title: 'Instrumento salvo', description: next },
+        : { type: 'success', title: 'Projeto salvo', description: next },
     );
     if (created) router.push(paths.dashboard.instrument(instrumento.id));
   }
@@ -87,21 +91,21 @@ export function InstrumentsView() {
   const createButton = canEdit && (
     <Button onClick={() => form.show({ instrument: null })}>
       <PlusIcon data-icon="inline-start" />
-      Novo instrumento
+      Novo projeto
     </Button>
   );
 
   return (
     <>
-      <PageHeader title="Instrumentos" description={DESCRIPTION} action={createButton} />
+      <PageHeader title="Projetos" description={DESCRIPTION} action={createButton} />
 
       {instruments.error && !instruments.data ? (
         <ListError message={loadFailure(instruments.error)} />
       ) : instruments.data?.length === 0 ? (
         <ListEmpty
           icon={FileTextIcon}
-          title="Nenhum instrumento cadastrado"
-          description="Cadastre o edital, a emenda ou a parceria que financia cada projeto."
+          title="Nenhum projeto cadastrado"
+          description="Cadastre cada projeto com o termo, o edital ou a emenda que o financia."
           action={createButton || undefined}
         />
       ) : (
@@ -111,7 +115,7 @@ export function InstrumentsView() {
             <TableHeader>
               <TableRow>
                 <TableHead scope="col" className="px-4">
-                  Instrumento
+                  Projeto
                 </TableHead>
                 <TableHead scope="col" className="hidden px-4 text-right md:table-cell">
                   Valor global
@@ -139,10 +143,19 @@ export function InstrumentsView() {
                           href={paths.dashboard.instrument(instrument.id)}
                           className="font-medium underline-offset-4 hover:underline"
                         >
-                          {INSTRUMENT_TYPES[instrument.tipo]} · {instrument.orgaoConcedente}
+                          {instrumentName(instrument)}
                         </Link>
+                        <span className="text-muted-foreground">
+                          {[
+                            instrument.codigo,
+                            INSTRUMENT_TYPES[instrument.tipo],
+                            instrument.orgaoConcedente,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
                         <span className="break-all text-muted-foreground">
-                          Processo {instrument.numeroProcesso}
+                          Processo SEI {instrument.numeroProcesso}
                         </span>
                         <span className="md:hidden">
                           {formatMoney(instrument.valorGlobal)} · {term(instrument)}
@@ -161,17 +174,25 @@ export function InstrumentsView() {
                     </TableCell>
                     <TableCell className="px-4 text-right">
                       <RowActionsMenu
-                        label={`Ações do instrumento do processo ${instrument.numeroProcesso}`}
+                        label={`Ações do projeto ${instrumentName(instrument)}`}
                         actions={[
                           {
-                            label: 'Projetos',
+                            label: 'Abrir projeto',
                             onSelect: () => router.push(paths.dashboard.instrument(instrument.id)),
                           },
                           ...(canEdit
                             ? [
                                 {
-                                  label: 'Editar instrumento',
+                                  label: 'Editar projeto',
                                   onSelect: () => form.show({ instrument }),
+                                },
+                              ]
+                            : []),
+                          ...(canChangeSituation
+                            ? [
+                                {
+                                  label: 'Mudar situação',
+                                  onSelect: () => situation.show(instrument),
                                 },
                               ]
                             : []),
@@ -183,7 +204,7 @@ export function InstrumentsView() {
               )}
             </TableBody>
           </Table>
-          <ListPagination pagination={pagination} label="Paginação dos instrumentos" />
+          <ListPagination pagination={pagination} label="Paginação dos projetos" />
         </ListCard>
       )}
 
@@ -192,6 +213,12 @@ export function InstrumentsView() {
         instrument={form.value?.instrument ?? null}
         onClose={form.close}
         onSaved={saved}
+      />
+      <InstrumentSituationDialog
+        open={situation.open}
+        instrument={situation.value}
+        onClose={situation.close}
+        onChanged={() => toast.add({ type: 'success', title: 'Situação atualizada' })}
       />
     </>
   );

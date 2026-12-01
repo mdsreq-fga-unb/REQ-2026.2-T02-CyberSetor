@@ -177,10 +177,10 @@ export function CreateAccountDialog({
                 control={form.control}
                 render={({ field }) => (
                   <Field>
-                    <FieldLabel htmlFor="setorId">Setor (opcional)</FieldLabel>
+                    <FieldLabel htmlFor="setorId">Equipe (opcional)</FieldLabel>
                     <NativeSelect {...field} id="setorId" disabled={!sectors.isSuccess}>
                       <NativeSelectOption value="">
-                        {sectors.isPending ? 'Carregando…' : 'Sem setor'}
+                        {sectors.isPending ? 'Carregando…' : 'Sem equipe'}
                       </NativeSelectOption>
                       {sectors.data
                         ?.filter((sector) => sector.ativo)
@@ -196,7 +196,7 @@ export function CreateAccountDialog({
             )}
             {sectorsFailed && (
               <p role="alert" className="text-sm text-destructive">
-                Não foi possível carregar os setores. Feche e tente de novo.
+                Não foi possível carregar as equipes. Feche e tente de novo.
               </p>
             )}
             {failure && (

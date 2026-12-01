@@ -16,6 +16,9 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from '@/components/ui/toast';
 import { paths } from '@/routes/paths';
+import { InstrumentSituationBadge } from '@/sections/instrumentos/instrument-situation-badge';
+import { instrumentName } from '@/sections/instrumentos/format';
+import type { Instrument } from '@/types/instrumentos';
 import type { InstrumentTerm, OpenRegistration, PanelGoal, UpcomingActivity } from '@/types/painel';
 import { formatDate } from '@/lib/br';
 
@@ -39,11 +42,13 @@ export function deadlineText(periodoFim: string, hoje: string): string {
 
 /** Cartão de boas-vindas, com o resumo do dia e a ação principal do perfil. */
 export function WelcomeCard({
+  greeting = 'Olá',
   name,
   subtitle,
   summary,
   action,
 }: {
+  greeting?: string;
   name: string;
   subtitle: string;
   summary: string;
@@ -69,7 +74,7 @@ export function WelcomeCard({
       <div className="relative flex max-w-xl flex-col gap-2">
         <p className="text-sm text-surface-inverse-foreground/70">{subtitle}</p>
         <h1 id="boas-vindas" className="text-2xl font-semibold md:text-3xl">
-          Olá, {name}
+          {greeting}, {name}
         </h1>
         <p className="text-sm text-surface-inverse-foreground/80 md:text-base">{summary}</p>
       </div>
@@ -197,7 +202,7 @@ export function GoalOwner({
           Sem responsável
         </span>
       )}
-      {setor && <span className="text-muted-foreground"> · Setor: {setor.nome}</span>}
+      {setor && <span className="text-muted-foreground"> · Equipe: {setor.nome}</span>}
     </p>
   );
 }
@@ -349,7 +354,7 @@ export function TermList({ terms, hoje }: { terms: InstrumentTerm[]; hoje: strin
             </div>
             <Progress
               value={total > 0 ? (elapsed / total) * 100 : 100}
-              label={`Vigência decorrida do processo ${term.numeroProcesso}`}
+              label={`Vigência decorrida do processo SEI ${term.numeroProcesso}`}
             />
             <p className="break-words text-xs text-muted-foreground">{term.orgaoConcedente}</p>
             <p className="text-xs text-muted-foreground">
@@ -543,5 +548,33 @@ export function OpenRegistrations({
         </a>
       </div>
     </section>
+  );
+}
+
+/** Projetos do Instituto com o nome, o código e a situação de cada um. */
+export function ProjectList({ projects }: { projects: Instrument[] }) {
+  return (
+    <ul className="flex flex-col divide-y">
+      {projects.map((project) => (
+        <li
+          key={project.id}
+          className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+        >
+          <Link
+            href={paths.dashboard.instrument(project.id)}
+            className={cn(ITEM_LINK, 'min-w-0 text-sm')}
+          >
+            <span className="break-words">{instrumentName(project)}</span>
+            {project.codigo && (
+              <span className="font-mono text-xs font-normal text-muted-foreground">
+                {project.codigo}
+              </span>
+            )}
+            <ItemArrow />
+          </Link>
+          <InstrumentSituationBadge instrument={project} />
+        </li>
+      ))}
+    </ul>
   );
 }

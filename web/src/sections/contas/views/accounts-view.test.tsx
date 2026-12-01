@@ -100,7 +100,7 @@ describe('administracao de contas', () => {
 
     await screen.findAllByText('Bia Educadora');
     const table = screen.getByRole('table', {
-      name: 'Contas da equipe do Instituto, com o perfil de acesso e o setor de cada pessoa.',
+      name: 'Contas da equipe do Instituto, com o perfil de acesso e a equipe de cada pessoa.',
     });
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(3);
@@ -164,7 +164,7 @@ describe('administracao de contas', () => {
     fireEvent.change(screen.getByLabelText('Perfil'), { target: { value: 'NUCLEO_PEDAGOGICO' } });
     await screen.findByRole('option', { name: 'Comunicação' });
     expect(screen.queryByRole('option', { name: 'Antigo' })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Setor (opcional)'), {
+    fireEvent.change(screen.getByLabelText('Equipe (opcional)'), {
       target: { value: SECTORS[0].id },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
@@ -196,19 +196,19 @@ describe('administracao de contas', () => {
     renderView();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ações de Bia Educadora' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mudar setor' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mudar equipe' }));
     await screen.findByRole('option', { name: 'Comunicação' });
-    expect(screen.getByLabelText('Setor')).toHaveValue(SECTORS[0].id);
-    fireEvent.change(screen.getByLabelText('Setor'), { target: { value: SECTORS[1].id } });
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar setor' }));
-    expect(await screen.findByText('Setor de Bia Educadora: Comunicação')).toBeInTheDocument();
+    expect(screen.getByLabelText('Equipe')).toHaveValue(SECTORS[0].id);
+    fireEvent.change(screen.getByLabelText('Equipe'), { target: { value: SECTORS[1].id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar equipe' }));
+    expect(await screen.findByText('Equipe de Bia Educadora: Comunicação')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Ações de Bia Educadora' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mudar setor' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mudar equipe' }));
     await screen.findByRole('option', { name: 'Comunicação' });
-    fireEvent.change(screen.getByLabelText('Setor'), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar setor' }));
-    expect(await screen.findByText('Bia Educadora sem setor')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Equipe'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar equipe' }));
+    expect(await screen.findByText('Bia Educadora sem equipe')).toBeInTheDocument();
 
     expect(calls.filter((call) => call.key.endsWith('/sector')).map((call) => call.body)).toEqual([
       { setorId: SECTORS[1].id, versao: 1 },
@@ -272,10 +272,10 @@ describe('administracao de contas', () => {
     renderView();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ações de Bia Educadora' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mudar setor' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mudar equipe' }));
     await screen.findByRole('option', { name: 'Comunicação' });
-    fireEvent.change(screen.getByLabelText('Setor'), { target: { value: SECTORS[1].id } });
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar setor' }));
+    fireEvent.change(screen.getByLabelText('Equipe'), { target: { value: SECTORS[1].id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar equipe' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Setor inexistente ou inativo.');
   });
@@ -290,9 +290,9 @@ describe('administracao de contas', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Nova conta' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Não foi possível carregar os setores.',
+      'Não foi possível carregar as equipes.',
     );
-    expect(screen.getByLabelText('Setor (opcional)')).toBeDisabled();
+    expect(screen.getByLabelText('Equipe (opcional)')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Criar conta' })).toBeDisabled();
   });
 
@@ -312,7 +312,7 @@ describe('administracao de contas', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Administradora' }));
     expect(await screen.findByRole('menuitem', { name: 'Mudar perfil' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Mudar setor' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Mudar equipe' })).not.toBeInTheDocument();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Nova conta' }));
@@ -324,13 +324,13 @@ describe('administracao de contas', () => {
     });
     fireEvent.change(screen.getByLabelText('Perfil'), { target: { value: 'NUCLEO_PEDAGOGICO' } });
     await screen.findByRole('option', { name: 'Comunicação' });
-    fireEvent.change(screen.getByLabelText('Setor (opcional)'), {
+    fireEvent.change(screen.getByLabelText('Equipe (opcional)'), {
       target: { value: SECTORS[0].id },
     });
     fireEvent.change(screen.getByLabelText('Perfil'), {
       target: { value: 'CONCEDENTE_AUDITORIA' },
     });
-    expect(screen.queryByLabelText('Setor (opcional)')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Equipe (opcional)')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
 
     expect(await screen.findByLabelText('Senha temporária')).toBeInTheDocument();

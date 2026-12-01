@@ -83,6 +83,53 @@ describe('tela de entrada', () => {
     expect(screen.queryByText('E-mail ou senha incorretos.')).not.toBeInTheDocument();
   });
 
+  it('envia a senha sem os espacos das pontas', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        response(200, { accessToken: 't', perfil: 'NUCLEO_PEDAGOGICO', deveTrocarSenha: false }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    render(<SignInView />);
+
+    fill('pessoa@instituto.org.br', '  senha de teste longa ');
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({
+      email: 'pessoa@instituto.org.br',
+      senha: 'senha de teste longa',
+    });
+  });
+
+  it('senha so com espacos conta como vazia', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<SignInView />);
+
+    fill('pessoa@instituto.org.br', '   ');
+
+    expect(await screen.findByText('Informe a senha.')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('mostra e esconde a senha pelo botao, que indica o estado', () => {
+    render(<SignInView />);
+    const senha = screen.getByLabelText('Senha');
+    const toggle = screen.getByRole('button', { name: 'Mostrar senha' });
+
+    expect(senha).toHaveAttribute('type', 'password');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(toggle).toHaveAttribute('type', 'button');
+
+    fireEvent.click(toggle);
+    expect(senha).toHaveAttribute('type', 'text');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(toggle);
+    expect(senha).toHaveAttribute('type', 'password');
+  });
+
   it('recusa e-mail fora do formato', async () => {
     vi.stubGlobal('fetch', vi.fn());
     render(<SignInView />);

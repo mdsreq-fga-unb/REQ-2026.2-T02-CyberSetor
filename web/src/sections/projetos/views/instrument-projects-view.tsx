@@ -3,7 +3,9 @@
 import { ArrowLeftIcon, ChevronRightIcon, FolderKanbanIcon, PlusIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useSession } from '@/auth/hooks/use-session';
+import { SITUATION_EDITORS } from '@/auth/profiles';
 import { ListPagination } from '@/components/list/list-pagination';
 import { ListCard, ListEmpty, ListError, TableSkeleton } from '@/components/list/list-states';
 import { RowActionsMenu } from '@/components/list/row-actions-menu';
@@ -32,15 +34,17 @@ import type { Instrument } from '@/types/instrumentos';
 import type { Project } from '@/types/projetos';
 import { InstrumentRequirements } from '../../requisitos/instrument-requirements';
 import { formatDate } from '@/lib/br';
-import { INSTRUMENT_TYPES } from '../../instrumentos/format';
+import { INSTRUMENT_TYPES, instrumentName } from '../../instrumentos/format';
+import { InstrumentSituationBadge } from '../../instrumentos/instrument-situation-badge';
+import { InstrumentSituationDialog } from '../../instrumentos/instrument-situation-dialog';
 import { InstrumentDocument } from '../../instrumentos/instrument-document';
 import { ProjectFormDialog } from '../project-form-dialog';
 
 function loadFailure(error: unknown, subject: string): string {
   if (error instanceof ApiError && error.status === 403) {
-    return 'O seu perfil não consulta instrumentos nem projetos.';
+    return 'O seu perfil não consulta projetos.';
   }
-  if (error instanceof ApiError && error.status === 404) return 'Instrumento não encontrado.';
+  if (error instanceof ApiError && error.status === 404) return 'Projeto não encontrado.';
   return `Não foi possível carregar ${subject}. Tente de novo.`;
 }
 
@@ -60,16 +64,27 @@ function Coordinator({ project }: { project: Project }) {
 function InstrumentSummary({ instrument }: { instrument: Instrument }) {
   return (
     <div className="flex flex-col gap-1 text-muted-foreground">
-      <span className="break-all">Processo {instrument.numeroProcesso}</span>
-      <span>Vigência {period(instrument.vigenciaInicio, instrument.vigenciaFim)}</span>
       <span>
-        <Badge variant={instrument.ativo ? 'secondary' : 'outline'}>
-          {instrument.ativo ? 'Ativo' : 'Inativo'}
-        </Badge>
+        {[instrument.codigo, INSTRUMENT_TYPES[instrument.tipo], instrument.orgaoConcedente]
+          .filter(Boolean)
+          .join(' · ')}
       </span>
+      {instrument.numeroInstrumento && <span>Instrumento nº {instrument.numeroInstrumento}</span>}
+      <span className="break-all">Processo SEI {instrument.numeroProcesso}</span>
+      <span>Vigência {period(instrument.vigenciaInicio, instrument.vigenciaFim)}</span>
+      <span className="flex flex-wrap items-center gap-1.5">
+        <InstrumentSituationBadge instrument={instrument} />
+        {!instrument.ativo && <Badge variant="outline">Inativo</Badge>}
+      </span>
+      {instrument.situacaoObservacao && <span>{instrument.situacaoObservacao}</span>}
     </div>
   );
 }
+
+/** Com este parâmetro a página lista a parte única em vez de abrir direto a página dela. */
+export const PARTS_PARAM = 'partes';
+
+const noSubscription = () => () => {};
 
 export function InstrumentProjectsView({ instrumentId }: { instrumentId: string }) {
   const { session } = useSession();
@@ -77,17 +92,31 @@ export function InstrumentProjectsView({ instrumentId }: { instrumentId: string 
   const instrument = useInstrument(instrumentId);
   const projects = useProjects(instrumentId);
   const pagination = usePagination(projects.data);
+  const listParts = useSyncExternalStore(
+    noSubscription,
+    () => new URLSearchParams(window.location.search).has(PARTS_PARAM),
+    () => true,
+  );
+  const single = projects.data?.length === 1 ? projects.data[0] : undefined;
+  const redirecting = !!single && !listParts;
   const form = useDialogState<{ project: Project | null }>();
+  const situation = useDialogState<Instrument>();
+  const canChangeSituation = !!session && SITUATION_EDITORS.includes(session.perfil);
   const canEdit = session?.perfil === 'PRESIDENCIA_GESTAO' && instrument.data?.ativo === true;
-  const description = instrument.data
-    ? `Projetos do instrumento do processo ${instrument.data.numeroProcesso}.`
-    : 'Projetos do instrumento.';
+  const description = 'Partes do projeto.';
+  const title = instrument.data
+    ? instrumentName(instrument.data, projects.data?.[0]?.titulo)
+    : 'Projeto';
 
   useBreadcrumbs([
     { label: 'Início', href: paths.dashboard.root },
-    { label: 'Instrumentos', href: paths.dashboard.instruments },
-    { label: instrument.data?.numeroProcesso ?? 'Instrumento' },
+    { label: 'Projetos', href: paths.dashboard.instruments },
+    { label: title },
   ]);
+
+  useEffect(() => {
+    if (single && !listParts) router.replace(paths.dashboard.project(instrumentId, single.id));
+  }, [single, listParts, router, instrumentId]);
 
   const back = (
     <Link
@@ -95,7 +124,7 @@ export function InstrumentProjectsView({ instrumentId }: { instrumentId: string 
       className={buttonVariants({ variant: 'ghost', className: 'self-start' })}
     >
       <ArrowLeftIcon data-icon="inline-start" />
-      Instrumentos
+      Projetos
     </Link>
   );
 
@@ -103,7 +132,7 @@ export function InstrumentProjectsView({ instrumentId }: { instrumentId: string 
     return (
       <>
         {back}
-        <ListError message={loadFailure(instrument.error, 'o instrumento')} />
+        <ListError message={loadFailure(instrument.error, 'o projeto')} />
       </>
     );
   }
@@ -111,18 +140,35 @@ export function InstrumentProjectsView({ instrumentId }: { instrumentId: string 
   const createButton = canEdit && (
     <Button onClick={() => form.show({ project: null })}>
       <PlusIcon data-icon="inline-start" />
-      Novo projeto
+      Nova parte
     </Button>
   );
+
+  const headerActions = (canEdit || canChangeSituation) && instrument.data && (
+    <div className="flex flex-wrap gap-2">
+      {canChangeSituation && (
+        <Button variant="outline" onClick={() => situation.show(instrument.data)}>
+          Mudar situação
+        </Button>
+      )}
+      {createButton}
+    </div>
+  );
+
+  if (redirecting) {
+    return (
+      <div className="flex flex-col gap-3" aria-busy="true">
+        <Skeleton className="h-8 w-full max-w-md" />
+        <Skeleton className="h-4 w-full max-w-xs" />
+      </div>
+    );
+  }
 
   return (
     <>
       {instrument.data ? (
         <div className="flex flex-col gap-3">
-          <PageHeader
-            title={`${INSTRUMENT_TYPES[instrument.data.tipo]} · ${instrument.data.orgaoConcedente}`}
-            action={createButton}
-          />
+          <PageHeader title={title} action={headerActions} />
           <InstrumentSummary instrument={instrument.data} />
         </div>
       ) : (
@@ -134,18 +180,18 @@ export function InstrumentProjectsView({ instrumentId }: { instrumentId: string 
 
       {instrument.data && !instrument.data.ativo && (
         <p className="text-muted-foreground">
-          Instrumento inativo: não recebe nem altera requisitos nem projetos.
+          Projeto inativo: não recebe nem altera exigências nem partes.
         </p>
       )}
-      <h2 className="text-lg font-semibold">Projetos</h2>
+      <h2 className="text-lg font-semibold">Partes do projeto</h2>
 
       {projects.error && !projects.data ? (
-        <ListError message={loadFailure(projects.error, 'os projetos')} />
+        <ListError message={loadFailure(projects.error, 'as partes do projeto')} />
       ) : projects.data?.length === 0 ? (
         <ListEmpty
           icon={FolderKanbanIcon}
-          title="Nenhum projeto neste instrumento"
-          description="Cadastre cada projeto com código, título, coordenação e período de execução."
+          title="Nenhuma parte neste projeto"
+          description="Cadastre cada parte com código, título, coordenação e período de execução."
           action={createButton || undefined}
         />
       ) : (
@@ -155,7 +201,7 @@ export function InstrumentProjectsView({ instrumentId }: { instrumentId: string 
             <TableHeader>
               <TableRow>
                 <TableHead scope="col" className="px-4">
-                  Projeto
+                  Parte
                 </TableHead>
                 <TableHead scope="col" className="hidden md:table-cell">
                   Coordenação
@@ -208,14 +254,14 @@ export function InstrumentProjectsView({ instrumentId }: { instrumentId: string 
                     {canEdit && (
                       <TableCell className="relative z-10 px-4 text-right">
                         <RowActionsMenu
-                          label={`Ações do projeto ${project.codigo}`}
+                          label={`Ações da parte ${project.codigo}`}
                           actions={[
                             {
-                              label: 'Abrir projeto',
+                              label: 'Abrir parte',
                               onSelect: () =>
                                 router.push(paths.dashboard.project(instrumentId, project.id)),
                             },
-                            { label: 'Editar projeto', onSelect: () => form.show({ project }) },
+                            { label: 'Editar parte', onSelect: () => form.show({ project }) },
                           ]}
                         />
                       </TableCell>
@@ -225,7 +271,7 @@ export function InstrumentProjectsView({ instrumentId }: { instrumentId: string 
               )}
             </TableBody>
           </Table>
-          <ListPagination pagination={pagination} label="Paginação dos projetos" />
+          <ListPagination pagination={pagination} label="Paginação das partes do projeto" />
         </ListCard>
       )}
 
@@ -239,10 +285,16 @@ export function InstrumentProjectsView({ instrumentId }: { instrumentId: string 
           project={form.value?.project ?? null}
           onClose={form.close}
           onSaved={(project) =>
-            toast.add({ type: 'success', title: `Projeto ${project.codigo} salvo` })
+            toast.add({ type: 'success', title: `Parte ${project.codigo} salva` })
           }
         />
       )}
+      <InstrumentSituationDialog
+        open={situation.open}
+        instrument={situation.value}
+        onClose={situation.close}
+        onChanged={() => toast.add({ type: 'success', title: 'Situação atualizada' })}
+      />
     </>
   );
 }

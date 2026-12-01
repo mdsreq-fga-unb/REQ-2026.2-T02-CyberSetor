@@ -3,6 +3,7 @@ import {
   formatCpf,
   formatDate,
   formatDateTime,
+  formatDayMonth,
   formatDuration,
   formatPhone,
   deadlinePassed,
@@ -53,6 +54,11 @@ describe('formatos brasileiros', () => {
 
   it('data e hora de Brasilia', () => {
     expect(formatDateTime('2026-10-27T13:05:00.000Z')).toBe('27/10/2026, 10:05');
+  });
+
+  it('dia e mes no horario de Brasilia', () => {
+    expect(formatDayMonth('2026-11-30T13:05:00.000Z')).toBe('30/11');
+    expect(formatDayMonth('2026-12-01T01:30:00.000Z')).toBe('30/11');
   });
 
   it('hora, duracao e horario com carga horaria', () => {

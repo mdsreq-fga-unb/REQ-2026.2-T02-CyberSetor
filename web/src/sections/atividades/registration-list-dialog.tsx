@@ -1,10 +1,11 @@
 'use client';
 
 import { useDeferredValue, useState } from 'react';
-import { SearchIcon } from 'lucide-react';
+import { PrinterIcon, SearchIcon } from 'lucide-react';
 import { ListError, TableSkeleton } from '@/components/list/list-states';
 import { RowActionsMenu, type RowAction } from '@/components/list/row-actions-menu';
 import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -24,14 +25,23 @@ import {
 } from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
-import { formatDate, formatDateTime, formatPhone } from '@/lib/br';
-import { useConfirmFromWaitlist, useRegistration, useRegistrationList } from '@/queries/inscricoes';
+import { formatDate, formatDateTime, formatDayMonth, formatPhone } from '@/lib/br';
+import {
+  useConfirmFromWaitlist,
+  useRegistration,
+  useRegistrationContact,
+  useRegistrationList,
+  useUndoConfirmation,
+} from '@/queries/inscricoes';
 import type { Activity } from '@/types/atividades';
 import type { CadastroExistente, RegisteredPerson, SituacaoInscricao } from '@/types/inscricoes';
 import { CANAL_LABEL } from '../participantes/format';
 import { useDialogState } from '@/hooks/use-dialog-state';
+import { paths } from '@/routes/paths';
 import { ParticipantRecord } from '../participantes/participant-record';
 import { CancelRegistrationDialog } from './cancel-registration-dialog';
+import { UndoConfirmationDialog } from './undo-confirmation-dialog';
+import { confirmationMessage, whatsappChatUrl } from './share-message';
 
 /** Selo do cadastro que já existia antes da inscrição (RF22; D2 do checkpoint de 29/10). */
 const CADASTRO_LABEL: Record<CadastroExistente, string> = {
@@ -63,18 +73,50 @@ function Authorizations({ person }: { person: RegisteredPerson }) {
   return given.length > 0 ? `Autoriza ${given.join(' e ')}` : 'Sem autorizações';
 }
 
+function PhoneLink({
+  person,
+  activity,
+  onContact,
+}: {
+  person: RegisteredPerson;
+  activity: { titulo: string; data: string } | null;
+  onContact?: (person: RegisteredPerson) => void;
+}) {
+  const phone = formatPhone(person.telefone);
+  if (!activity) return <span className="whitespace-nowrap">{phone}</span>;
+  return (
+    <a
+      href={whatsappChatUrl(person.telefone, confirmationMessage(person.nome, activity))}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={onContact && (() => onContact(person))}
+      aria-label={`${phone}: confirmar a participação de ${person.nome} pelo WhatsApp (abre em nova aba)`}
+      className="font-medium whitespace-nowrap text-primary underline-offset-4 hover:underline"
+    >
+      {phone}
+    </a>
+  );
+}
+
 function PeopleTable({
   situacao,
   people,
+  activity,
   loading,
   actionsFor,
+  onContact,
+  showPosition = true,
 }: {
   situacao: SituacaoInscricao;
+  activity: { titulo: string; data: string } | null;
   people: RegisteredPerson[];
   loading: boolean;
   actionsFor?: (person: RegisteredPerson) => RowAction[];
+  onContact?: (person: RegisteredPerson) => void;
+  showPosition?: boolean;
 }) {
-  const waiting = situacao === 'LISTA_ESPERA';
+  const waiting = situacao === 'LISTA_ESPERA' && showPosition;
+  const contact = situacao === 'CANCELADA' ? undefined : onContact;
   return (
     <Table aria-busy={loading}>
       <TableCaption className="sr-only">{CAPTION[situacao]}</TableCaption>
@@ -134,12 +176,20 @@ function PeopleTable({
                       {CANAL_LABEL[person.cancelamento.canal]}
                     </span>
                   )}
+                  {person.contatoEm && (
+                    <span className="text-sm text-muted-foreground">
+                      Contato em {formatDayMonth(person.contatoEm)}
+                    </span>
+                  )}
                   <span className="text-sm text-muted-foreground md:hidden">
-                    {formatPhone(person.telefone)} · {formatDateTime(person.inscritoEm)}
+                    <PhoneLink person={person} activity={activity} onContact={contact} /> ·{' '}
+                    {formatDateTime(person.inscritoEm)}
                   </span>
                 </div>
               </TableCell>
-              <TableCell className="hidden md:table-cell">{formatPhone(person.telefone)}</TableCell>
+              <TableCell className="hidden md:table-cell">
+                <PhoneLink person={person} activity={activity} onContact={contact} />
+              </TableCell>
               <TableCell className="hidden md:table-cell">
                 {formatDateTime(person.inscritoEm)}
               </TableCell>
@@ -167,6 +217,11 @@ function confirmFailure(error: unknown): string {
   return 'Não foi possível confirmar a vaga. Tente de novo.';
 }
 
+function contactFailure(error: unknown): string {
+  if (error instanceof ApiError && [403, 404, 409].includes(error.status)) return error.message;
+  return 'Não foi possível registrar o contato. Tente de novo.';
+}
+
 /**
  * Inscritos da atividade, para o Núcleo (HU-07c, RNF04): vagas confirmadas, lista de espera e
  * canceladas, com a confirmação da vaga de quem espera e o cancelamento a pedido da pessoa.
@@ -188,12 +243,26 @@ export function RegistrationListDialog({
   const list = useRegistrationList(activity?.id, deferred, open);
   const registration = useRegistration(activity?.id, open && editable);
   const confirm = useConfirmFromWaitlist(activity?.id ?? '');
+  const undo = useUndoConfirmation(activity?.id ?? '');
+  const contact = useRegistrationContact(activity?.id ?? '');
   const [cancelling, setCancelling] = useState<RegisteredPerson | null>(null);
+  const undoing = useDialogState<RegisteredPerson>();
   const record = useDialogState<string>();
 
+  const teamConfirms = list.data?.confirmacaoPelaEquipe === true;
   const hasFreeVacancy = list.data ? list.data.confirmadas < list.data.vagas : false;
   // A regra vem da configuração da inscrição; enquanto ela carrega, a confirmação manual espera.
-  const canManuallyConfirm = hasFreeVacancy && registration.data?.promocaoAutomatica === false;
+  const canManuallyConfirm =
+    hasFreeVacancy && (teamConfirms || registration.data?.promocaoAutomatica === false);
+
+  async function setContact(person: RegisteredPerson, feito: boolean) {
+    try {
+      await contact.mutateAsync({ inscricaoId: person.id, feito });
+      if (!feito) toast.add({ type: 'success', title: `Contato de ${person.nome} limpo` });
+    } catch (error) {
+      toast.add({ type: 'error', title: contactFailure(error) });
+    }
+  }
 
   async function confirmVacancy(person: RegisteredPerson) {
     try {
@@ -210,13 +279,29 @@ export function RegistrationListDialog({
       { label: 'Ver ficha', onSelect: () => record.show(person.participanteId) },
     ];
     if (!editable || person.situacao === 'CANCELADA') return actions;
-    if (person.situacao === 'LISTA_ESPERA' && canManuallyConfirm) {
+    if (person.situacao === 'LISTA_ESPERA' && (canManuallyConfirm || teamConfirms)) {
       actions.push({
         label: 'Confirmar vaga',
-        disabled: confirm.isPending,
+        disabled: confirm.isPending || !hasFreeVacancy,
         onSelect: () => void confirmVacancy(person),
       });
     }
+    if (person.situacao === 'CONFIRMADA' && teamConfirms) {
+      actions.push({ label: 'Desfazer confirmação', onSelect: () => undoing.show(person) });
+    }
+    actions.push(
+      person.contatoEm
+        ? {
+            label: 'Limpar contato',
+            disabled: contact.isPending,
+            onSelect: () => void setContact(person, false),
+          }
+        : {
+            label: 'Marcar contato feito',
+            disabled: contact.isPending,
+            onSelect: () => void setContact(person, true),
+          },
+    );
     actions.push({
       label: 'Cancelar inscrição',
       destructive: true,
@@ -245,9 +330,11 @@ export function RegistrationListDialog({
           <DialogHeader>
             <DialogTitle>Inscritos: {activity?.titulo}</DialogTitle>
             <DialogDescription>
-              {list.data
-                ? `${list.data.confirmadas} de ${list.data.vagas} vagas confirmadas · ${list.data.emEspera} na lista de espera`
-                : 'Vagas confirmadas e lista de espera, pela ordem de chegada.'}
+              {!list.data
+                ? 'Vagas confirmadas e lista de espera, pela ordem de chegada.'
+                : teamConfirms
+                  ? `Confirmadas ${list.data.confirmadas} de ${list.data.vagas} · Aguardando ${list.data.emEspera}`
+                  : `${list.data.confirmadas} de ${list.data.vagas} vagas confirmadas · ${list.data.emEspera} na lista de espera`}
             </DialogDescription>
           </DialogHeader>
 
@@ -255,6 +342,18 @@ export function RegistrationListDialog({
             <ListError message={loadFailure(list.error)} />
           ) : (
             <div className="flex flex-col gap-4">
+              {activity && (list.data?.confirmadas ?? 0) > 0 && (
+                <a
+                  href={paths.dashboard.attendanceSheet(activity.projetoId, activity.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ variant: 'outline', className: 'self-start' })}
+                >
+                  <PrinterIcon data-icon="inline-start" />
+                  Imprimir folha de presença
+                  <span className="sr-only"> (abre em nova aba)</span>
+                </a>
+              )}
               <div className="relative">
                 <SearchIcon
                   aria-hidden
@@ -283,9 +382,11 @@ export function RegistrationListDialog({
                 ) : (
                   <PeopleTable
                     situacao="CONFIRMADA"
+                    activity={activity}
                     people={of('CONFIRMADA')}
                     loading={list.isPending}
                     actionsFor={actionsFor}
+                    onContact={editable ? (person) => void setContact(person, true) : undefined}
                   />
                 )}
               </section>
@@ -294,7 +395,7 @@ export function RegistrationListDialog({
                 <section aria-labelledby="inscritos-espera" className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 id="inscritos-espera" className="text-sm font-medium">
-                      Lista de espera ({list.data?.emEspera})
+                      {`${teamConfirms ? 'Aguardando confirmação' : 'Lista de espera'} (${list.data?.emEspera})`}
                     </h3>
                     {canManuallyConfirm && (
                       <Badge variant="outline" className="text-xs">
@@ -304,14 +405,19 @@ export function RegistrationListDialog({
                   </div>
                   {of('LISTA_ESPERA').length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      Ninguém encontrado na lista de espera.
+                      {teamConfirms
+                        ? 'Ninguém encontrado aguardando confirmação.'
+                        : 'Ninguém encontrado na lista de espera.'}
                     </p>
                   ) : (
                     <PeopleTable
                       situacao="LISTA_ESPERA"
+                      activity={activity}
                       people={of('LISTA_ESPERA')}
                       loading={false}
                       actionsFor={actionsFor}
+                      showPosition={!teamConfirms}
+                      onContact={editable ? (person) => void setContact(person, true) : undefined}
                     />
                   )}
                 </section>
@@ -329,6 +435,7 @@ export function RegistrationListDialog({
                   ) : (
                     <PeopleTable
                       situacao="CANCELADA"
+                      activity={activity}
                       people={of('CANCELADA')}
                       loading={false}
                       actionsFor={actionsFor}
@@ -347,7 +454,7 @@ export function RegistrationListDialog({
         vacancyGoesTo={
           (list.data?.emEspera ?? 0) === 0
             ? 'livre'
-            : registration.data?.promocaoAutomatica
+            : !teamConfirms && registration.data?.promocaoAutomatica
               ? 'espera'
               : 'escolha'
         }
@@ -355,6 +462,17 @@ export function RegistrationListDialog({
         onCancelled={(person) =>
           toast.add({ type: 'success', title: `Inscrição de ${person.nome} cancelada` })
         }
+      />
+
+      <UndoConfirmationDialog
+        open={undoing.open}
+        person={undoing.value}
+        onConfirm={async (person) => {
+          await undo.mutateAsync(person.id);
+          undoing.close();
+          toast.add({ type: 'success', title: `${person.nome} voltou a aguardar confirmação` });
+        }}
+        onClose={undoing.close}
       />
 
       <ParticipantRecord open={record.open} participantId={record.value} onClose={record.close} />
