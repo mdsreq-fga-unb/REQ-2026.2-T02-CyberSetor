@@ -1,7 +1,8 @@
 export type InstrumentType =
   'TERMO_FOMENTO' | 'TERMO_COLABORACAO' | 'CONVENIO' | 'EDITAL' | 'EMENDA' | 'PARCERIA';
 
-export type InstrumentSituation = 'AGUARDANDO_RECURSO' | 'EM_EXECUCAO' | 'TRAVADO';
+export type InstrumentSituation =
+  'APLICADO' | 'APROVADO' | 'CONTA_ABERTA' | 'AGUARDANDO_RECURSO' | 'EM_EXECUCAO' | 'TRAVADO';
 
 export interface Instrument {
   id: string;

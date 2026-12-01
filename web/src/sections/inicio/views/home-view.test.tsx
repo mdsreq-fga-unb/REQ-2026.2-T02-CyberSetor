@@ -280,4 +280,36 @@ describe('tela inicial', () => {
       panelSummary({ ...PANEL, resumo: { ...PANEL.resumo, metasVencidas: 0, minhasMetas: 0 } }),
     ).toBe('Há 2 metas com prazo nos próximos 30 dias e 1 meta sem responsável.');
   });
+
+  it('a captacao ve os projetos em captacao, os que aguardam recurso e a contagem por situacao', async () => {
+    await signedInWith('CAPTACAO', () => ({
+      status: 200,
+      body: {
+        usuario: { nome: 'Lívia Prado', perfil: 'CAPTACAO', setor: null },
+        painel: null,
+        contas: null,
+      },
+    }));
+    renderView();
+
+    expect(
+      await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), Lívia$/ }),
+    ).toBeInTheDocument();
+    const waiting = await screen.findByRole('region', { name: 'Aprovados aguardando recurso' });
+    expect(within(waiting).getByText('Oficinas de verão')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Em captação' })).getByText(
+        'Nenhum projeto em captação.',
+      ),
+    ).toBeInTheDocument();
+    const counts = within(screen.getByRole('region', { name: 'Projetos por situação' }));
+    expect(counts.getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Aguardando recurso',
+      'Em execução',
+    ]);
+    expect(counts.getAllByRole('definition').map((value) => value.textContent)).toEqual(['1', '2']);
+    expect(screen.queryByRole('link', { name: /Oficinas de verão/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Novo projeto' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
 });

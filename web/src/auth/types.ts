@@ -3,7 +3,8 @@ export type Perfil =
   | 'NUCLEO_PEDAGOGICO'
   | 'ADMINISTRATIVO_FINANCEIRO'
   | 'CONCEDENTE_AUDITORIA'
-  | 'ADMINISTRACAO_SISTEMA';
+  | 'ADMINISTRACAO_SISTEMA'
+  | 'CAPTACAO';
 
 export interface Session {
   accessToken: string;
