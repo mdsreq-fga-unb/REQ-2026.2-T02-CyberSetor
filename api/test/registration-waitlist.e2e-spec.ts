@@ -491,7 +491,7 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
     });
   });
 
-  it('lista os inscritos ao Nucleo, com busca, menor e responsavel; os demais veem so os totais', async () => {
+  it('lista os inscritos ao Nucleo e a gestao, com busca, menor e responsavel; os demais veem so os totais', async () => {
     await inscrever(1, SituacaoInscricao.CONFIRMADA);
     await inscrever(2, SituacaoInscricao.CONFIRMADA, true);
     await inscrever(3, SituacaoInscricao.LISTA_ESPERA);
@@ -524,11 +524,14 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
       ['Pessoa 3', 0],
     ]);
 
+    const daGestao = (await as(Perfil.PRESIDENCIA_GESTAO).get(listPath()).expect(200))
+      .body as ListBody;
+    expect(daGestao.inscricoes.map((i) => i.nome)).toEqual(lista.inscricoes.map((i) => i.nome));
     for (const perfil of [
-      Perfil.PRESIDENCIA_GESTAO,
       Perfil.ADMINISTRATIVO_FINANCEIRO,
       Perfil.CONCEDENTE_AUDITORIA,
       Perfil.ADMINISTRACAO_SISTEMA,
+      Perfil.CAPTACAO,
     ]) {
       await as(perfil).get(listPath()).expect(403);
     }
