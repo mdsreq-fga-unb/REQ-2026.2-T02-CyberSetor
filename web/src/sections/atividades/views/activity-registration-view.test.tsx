@@ -1,0 +1,335 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { clearLocalSession, signIn } from '@/auth/session';
+import type { Activity } from '@/types/atividades';
+import type { PublicForm } from '@/types/inscricao-publica';
+import type { Registration, RegistrationList } from '@/types/inscricoes';
+import type { Instrument } from '@/types/instrumentos';
+import type { Project } from '@/types/projetos';
+import { ActivityRegistrationView } from './activity-registration-view';
+
+const INSTRUMENT = {
+  id: '00000000-0000-4000-8000-000000000001',
+  tipo: 'PARCERIA',
+  orgaoConcedente: 'Ministério da Cultura',
+  nome: null,
+  ativo: true,
+} as Instrument;
+
+const PROJECT = {
+  id: '00000000-0000-4000-8000-000000000010',
+  instrumentoId: INSTRUMENT.id,
+  codigo: 'PRJ-01',
+  titulo: 'Escola Carnavalesca',
+  inicio: '2026-02-01',
+  fim: '2026-12-31',
+} as Project;
+
+const ACTIVITY: Activity = {
+  id: '00000000-0000-4000-8000-000000000061',
+  versao: 1,
+  projetoId: PROJECT.id,
+  titulo: 'Oficina de percussão',
+  modalidade: { id: 'm1', nome: 'Oficina Formativa', ativo: true },
+  responsavel: { id: 'r1', nome: 'Carlos Instrutor', ativo: true },
+  data: '2026-12-10',
+  horaInicio: '09:00',
+  horaFim: '12:00',
+  cargaHorariaMinutos: 180,
+  local: 'Galpão SCS',
+  inscricao: null,
+  metas: [],
+};
+
+const OPEN = { ...ACTIVITY, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 1 } };
+
+const REGISTRATION: Registration = {
+  atividadeId: ACTIVITY.id,
+  versao: 3,
+  aberta: true,
+  vagas: 2,
+  camposMinimos: ['NOME', 'TELEFONE', 'DATA_NASCIMENTO', 'CONSENTIMENTOS'],
+  camposAdicionais: ['EMAIL'],
+  campoDuplicidade: 'EMAIL',
+  confirmacaoPelaEquipe: true,
+  listaEspera: true,
+  promocaoAutomatica: true,
+  termoCompromisso: null,
+  apresentacao: 'Traga uma garrafa de água.',
+  prazoInscricao: null,
+  prazoHora: null,
+  contatoWhatsapp: null,
+  codigoPublico: 'codigoA01',
+  linkPublico: '/inscrever/codigoA01',
+};
+
+const PUBLISHED: PublicForm = {
+  atividade: {
+    titulo: ACTIVITY.titulo,
+    data: ACTIVITY.data,
+    horaInicio: ACTIVITY.horaInicio,
+    horaFim: ACTIVITY.horaFim,
+    cargaHorariaMinutos: ACTIVITY.cargaHorariaMinutos,
+    local: ACTIVITY.local,
+  },
+  aberta: true,
+  camposMinimos: REGISTRATION.camposMinimos,
+  camposAdicionais: ['EMAIL'],
+  aviso: { versao: 'v1', texto: 'O Instituto usa os dados só para a inscrição.' },
+  termo: null,
+  apresentacao: 'Traga uma garrafa de água.',
+  prazoInscricao: null,
+  prazoHora: null,
+  contatoWhatsapp: null,
+};
+
+const PEOPLE: RegistrationList = {
+  confirmacaoPelaEquipe: true,
+  vagas: 2,
+  confirmadas: 1,
+  emEspera: 1,
+  canceladas: 0,
+  inscricoes: [
+    {
+      id: 'i1',
+      participanteId: 'p1',
+      nome: 'Ana Souza',
+      idade: 30,
+      menor: false,
+      telefone: '61999998888',
+      email: null,
+      situacao: 'CONFIRMADA',
+      posicaoEspera: null,
+      inscritoEm: '2026-11-20T13:00:00.000Z',
+      autorizaComunicados: true,
+      autorizaImagem: false,
+      responsavelNome: null,
+      responsavelTelefone: null,
+      cancelamento: null,
+      cadastroExistente: null,
+      contatoEm: null,
+    },
+  ],
+};
+
+type Route = (body: unknown) => { status: number; body?: unknown };
+
+function json(status: number, body?: unknown): Response {
+  return new Response(body === undefined ? null : JSON.stringify(body), { status });
+}
+
+async function signedInAs(perfil: string, activity: Activity, routes: Record<string, Route> = {}) {
+  const calls: { key: string; body: unknown }[] = [];
+  const all: Record<string, Route> = {
+    [`GET /instruments/${INSTRUMENT.id}`]: () => ({ status: 200, body: INSTRUMENT }),
+    [`GET /instruments/${INSTRUMENT.id}/projects`]: () => ({ status: 200, body: [PROJECT] }),
+    [`GET /projects/${PROJECT.id}`]: () => ({ status: 200, body: PROJECT }),
+    [`GET /projects/${PROJECT.id}/activities`]: () => ({ status: 200, body: [activity] }),
+    ...routes,
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit = {}) => {
+      const key = `${init.method ?? 'GET'} ${new URL(url).pathname.replace(/^\/v1/, '')}`;
+      const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
+      calls.push({ key, body });
+      if (key === 'POST /auth/login') {
+        return json(200, { accessToken: 't', perfil, deveTrocarSenha: false });
+      }
+      const route = all[key];
+      if (!route) return json(404, { code: 'NOT_FOUND', message: key });
+      const result = route(body);
+      return json(result.status, result.body);
+    }),
+  );
+  await signIn('teste@instituto.org.br', 'senha-de-teste-longa');
+  return calls;
+}
+
+function renderView(activityId = ACTIVITY.id) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <ActivityRegistrationView
+        instrumentId={INSTRUMENT.id}
+        projectId={PROJECT.id}
+        activityId={activityId}
+      />
+    </QueryClientProvider>,
+  );
+}
+
+describe('ActivityRegistrationView', () => {
+  afterEach(() => {
+    cleanup();
+    clearLocalSession();
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('abre a inscricao pela aba Configurar, com a previa acompanhando o que se digita', async () => {
+    const calls = await signedInAs('PRESIDENCIA_GESTAO', ACTIVITY, {
+      [`GET /activities/${ACTIVITY.id}/registration`]: () => ({
+        status: 404,
+        body: { code: 'REGISTRATION_NOT_OPENED', message: 'Inscrição não aberta.' },
+      }),
+      [`POST /activities/${ACTIVITY.id}/registration`]: () => ({
+        status: 201,
+        body: REGISTRATION,
+      }),
+    });
+    renderView();
+
+    expect(await screen.findByRole('heading', { name: ACTIVITY.titulo })).toBeInTheDocument();
+    expect(screen.getByText('Inscrição não aberta')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Configurar inscrição' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const preview = screen.getByRole('region', { name: /Prévia da página pública/ });
+    expect(within(preview).getByText(/Aqui aparece o aviso sobre o uso dos dados/)).toBeVisible();
+
+    fireEvent.change(await screen.findByLabelText('Texto de apresentação'), {
+      target: { value: 'Traga uma garrafa de água.' },
+    });
+    expect(await within(preview).findByText('Traga uma garrafa de água.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir inscrição' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Divulgar inscrição da atividade' }),
+    ).toBeInTheDocument();
+    expect(calls.find((call) => call.key.startsWith('POST /activities'))?.body).toMatchObject({
+      vagas: 30,
+      apresentacao: 'Traga uma garrafa de água.',
+    });
+  });
+
+  it('antes da abertura, a pagina publica e os inscritos apontam para a configuracao', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', ACTIVITY);
+    renderView();
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Página pública' }));
+    expect(await screen.findByText('Inscrição ainda não aberta')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Configurar inscrição' }));
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: 'Configurar inscrição' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      ),
+    );
+  });
+
+  it('o Nucleo ve os totais, os inscritos e a pagina publica ja publicada', async () => {
+    await signedInAs('NUCLEO_PEDAGOGICO', OPEN, {
+      [`GET /activities/${ACTIVITY.id}/registration`]: () => ({
+        status: 200,
+        body: REGISTRATION,
+      }),
+      [`GET /activities/${ACTIVITY.id}/registrations`]: () => ({ status: 200, body: PEOPLE }),
+      [`GET /public/registrations/${REGISTRATION.codigoPublico}`]: () => ({
+        status: 200,
+        body: PUBLISHED,
+      }),
+    });
+    window.history.replaceState(null, '', '/#inscritos');
+    renderView();
+
+    expect(await screen.findByText('Ana Souza')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '1 de 2 vagas confirmadas' })).toBeInTheDocument();
+    expect(screen.getByText('1 vaga livre.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nova inscrição presencial' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Link e QR Code' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Encerrar inscrições' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Página pública' }));
+    const page = await screen.findByRole('region', {
+      name: 'Página pública da inscrição, só para leitura',
+    });
+    expect(
+      await within(page).findByText('O Instituto usa os dados só para a inscrição.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Abrir a página pública/ })).toHaveAttribute(
+      'href',
+      REGISTRATION.linkPublico,
+    );
+  });
+
+  it('o perfil de consulta ve so os totais, sem configurar nem ver nomes', async () => {
+    const calls = await signedInAs('ADMINISTRATIVO_FINANCEIRO', OPEN);
+    window.history.replaceState(null, '', '/#inscritos');
+    renderView();
+
+    expect(await screen.findByText(/Os nomes de quem se inscreveu ficam só/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '1 de 2 vagas confirmadas' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Link e QR Code' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Configurar inscrição' }));
+    expect(
+      await screen.findByText(/A configuração da inscrição é da Presidência e Gestão/),
+    ).toBeInTheDocument();
+    expect(calls.filter((call) => call.key.includes('/registration'))).toEqual([]);
+  });
+
+  it('inclui pergunta propria, que ja aparece na previa da pagina publica', async () => {
+    let perguntas: unknown[] = [];
+    const calls = await signedInAs('PRESIDENCIA_GESTAO', OPEN, {
+      [`GET /activities/${ACTIVITY.id}/registration`]: () => ({ status: 200, body: REGISTRATION }),
+      [`GET /public/registrations/${REGISTRATION.codigoPublico}`]: () => ({
+        status: 200,
+        body: PUBLISHED,
+      }),
+      [`GET /activities/${ACTIVITY.id}/registration/questions`]: () => ({
+        status: 200,
+        body: perguntas,
+      }),
+      [`POST /activities/${ACTIVITY.id}/registration/questions`]: (body) => {
+        const created = {
+          id: 'pergunta-1',
+          atividadeId: ACTIVITY.id,
+          versao: 1,
+          ordem: 1,
+          ativa: true,
+          congelada: false,
+          ...(body as object),
+        };
+        perguntas = [created];
+        return { status: 201, body: created };
+      },
+    });
+    renderView();
+
+    const block = await screen.findByRole('region', { name: 'Perguntas desta atividade' });
+    expect(await within(block).findByText('Nenhuma pergunta própria ainda')).toBeInTheDocument();
+    fireEvent.click(within(block).getByRole('button', { name: 'Adicionar pergunta' }));
+    fireEvent.change(within(block).getByLabelText('Pergunta'), {
+      target: { value: 'Tamanho da camiseta' },
+    });
+    fireEvent.change(within(block).getByLabelText('Para que serve esta pergunta'), {
+      target: { value: 'Para a camiseta da turma' },
+    });
+    fireEvent.click(within(block).getByRole('button', { name: 'Incluir pergunta' }));
+
+    expect(await within(block).findByText('Tamanho da camiseta')).toBeInTheDocument();
+    expect(
+      calls.find((call) => call.key === `POST /activities/${ACTIVITY.id}/registration/questions`)
+        ?.body,
+    ).toEqual({
+      tipo: 'TEXTO_CURTO',
+      texto: 'Tamanho da camiseta',
+      finalidade: 'Para a camiseta da turma',
+      obrigatoria: false,
+      opcoes: [],
+    });
+    const preview = screen.getByRole('region', { name: /Prévia da página pública/ });
+    expect(
+      await within(preview).findByLabelText('Tamanho da camiseta (opcional)'),
+    ).toBeInTheDocument();
+  });
+
+  it('atividade de outro projeto nao abre', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', ACTIVITY);
+    renderView('outra-atividade');
+
+    expect(await screen.findByText('Atividade não encontrada neste projeto.')).toBeInTheDocument();
+  });
+});

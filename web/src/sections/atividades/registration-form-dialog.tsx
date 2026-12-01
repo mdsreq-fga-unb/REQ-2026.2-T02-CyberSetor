@@ -1,13 +1,15 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { cn } from 'cn';
 import { ShieldCheckIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { DateField, PhoneField, TimeField } from '@/components/form/fields';
 import { FormField } from '@/components/form-field';
 import { ListError } from '@/components/list/list-states';
+import { Switch } from '@/components/switch';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -104,6 +106,7 @@ const registrationSchemaFor = (prazoSalvo: string | null) =>
 
 type RegistrationSchema = ReturnType<typeof registrationSchemaFor>;
 type FormValues = z.input<RegistrationSchema>;
+export type RegistrationConfigValues = FormValues;
 type SchemaOutput = z.output<RegistrationSchema>;
 
 // O formulário do Instituto pede o e-mail e não pede CPF; o repetido sai pelo e-mail.
@@ -140,6 +143,10 @@ function valuesFromRegistration(reg: Registration | null): FormValues {
   };
 }
 
+function PageFooter({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cn('border-t pt-4', className)}>{children}</div>;
+}
+
 function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
   if (error.status === 409 || error.status === 400 || error.status === 422) return error.message;
@@ -149,20 +156,69 @@ function failureOf(error: unknown): string {
   return 'Não foi possível salvar a configuração da inscrição. Tente de novo.';
 }
 
-export function RegistrationFormDialog({
-  open,
-  activity,
-  instrumentAtivo = true,
-  onClose,
-  onSaved,
-  onOpenShare,
-}: {
+export function RegistrationFormDialog(props: {
   open: boolean;
   activity: Activity | null;
   instrumentAtivo?: boolean;
   onClose: () => void;
   onSaved: (registration: Registration) => void;
   onOpenShare?: (registration: Registration) => void;
+}) {
+  return <RegistrationConfig variant="dialog" {...props} />;
+}
+
+/**
+ * O mesmo formulário na página da inscrição: continua aberto depois de salvar e mostra ao lado a
+ * prévia montada com o que está sendo digitado.
+ */
+export function RegistrationConfigForm({
+  activity,
+  instrumentAtivo,
+  onSaved,
+  preview,
+  after,
+}: {
+  activity: Activity;
+  instrumentAtivo?: boolean;
+  onSaved: (registration: Registration) => void;
+  preview?: (values: RegistrationConfigValues, saved: Registration | null) => ReactNode;
+  /** Bloco abaixo do formulário, na mesma coluna, ao lado da prévia. */
+  after?: ReactNode;
+}) {
+  return (
+    <RegistrationConfig
+      variant="page"
+      open
+      activity={activity}
+      instrumentAtivo={instrumentAtivo}
+      onClose={() => undefined}
+      onSaved={onSaved}
+      preview={preview}
+      after={after}
+    />
+  );
+}
+
+function RegistrationConfig({
+  variant,
+  open,
+  activity,
+  instrumentAtivo = true,
+  onClose,
+  onSaved,
+  onOpenShare,
+  preview,
+  after,
+}: {
+  variant: 'dialog' | 'page';
+  open: boolean;
+  activity: Activity | null;
+  instrumentAtivo?: boolean;
+  onClose: () => void;
+  onSaved: (registration: Registration) => void;
+  onOpenShare?: (registration: Registration) => void;
+  preview?: (values: RegistrationConfigValues, saved: Registration | null) => ReactNode;
+  after?: ReactNode;
 }) {
   const activityId = activity?.id ?? '';
   const registrationQuery = useRegistration(activityId, open);
@@ -250,7 +306,12 @@ export function RegistrationFormDialog({
           ...(data.contatoWhatsapp && { contatoWhatsapp: data.contatoWhatsapp }),
         });
       }
-      close();
+      if (variant === 'dialog') {
+        close();
+      } else {
+        setCurrentRegistration(saved);
+        form.reset(valuesFromRegistration(saved));
+      }
       onSaved(saved);
     } catch (error) {
       if (existing && error instanceof ApiError && error.code === 'VERSION_CONFLICT') {
@@ -319,6 +380,7 @@ export function RegistrationFormDialog({
     name: 'promocaoAutomatica',
     defaultValue: DEFAULT_VALUES.promocaoAutomatica,
   });
+  const allValues = useWatch({ control: form.control }) as FormValues;
 
   function handleChaveDuplicidadeChange(chave: CampoDuplicidade) {
     form.setValue('campoDuplicidade', chave, { shouldValidate: true });
@@ -344,6 +406,357 @@ export function RegistrationFormDialog({
     }
   }
 
+  const Footer = variant === 'dialog' ? DialogFooter : PageFooter;
+  const body = registrationQuery.isPending ? (
+    <div className="py-8 text-center text-sm text-muted-foreground">
+      Carregando configuração da inscrição…
+    </div>
+  ) : registrationQuery.isError ? (
+    <div className="flex flex-col gap-3 py-2">
+      <ListError message={registrationLoadFailure(registrationQuery.error)} />
+      <Button
+        variant="outline"
+        onClick={() => void registrationQuery.refetch()}
+        className="h-12 min-h-12 self-start"
+      >
+        Tentar de novo
+      </Button>
+    </div>
+  ) : (
+    <form noValidate onSubmit={onSubmit}>
+      <FieldGroup>
+        {!instrumentAtivo && (
+          <div
+            role="alert"
+            className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+          >
+            O instrumento está inativo e não abre nem altera inscrições.
+          </div>
+        )}
+
+        {/* Só na edição: a abertura já cria a inscrição aberta */}
+        {isEditing && (
+          <Switch
+            label="Situação da inscrição"
+            description={
+              abertaValue
+                ? 'Formulário público aceitando novas inscrições'
+                : 'Inscrições encerradas (formulário não aceita novos envios)'
+            }
+            checked={abertaValue}
+            disabled={!instrumentAtivo}
+            onWord="Aberta"
+            offWord="Encerrada"
+            onCheckedChange={(next) => form.setValue('aberta', next, { shouldDirty: true })}
+          />
+        )}
+
+        {/* Vagas */}
+        <FormField
+          name="vagas"
+          label="Número de vagas *"
+          description="Limite máximo de participantes confirmados nesta atividade (1 a 10.000)."
+          control={form.control}
+        >
+          {(props) => (
+            <Input
+              type="number"
+              min={1}
+              max={MAX_VAGAS}
+              disabled={!instrumentAtivo}
+              {...props}
+              value={props.value === undefined ? '' : String(props.value)}
+              onChange={(e) => props.onChange(e.target.value)}
+            />
+          )}
+        </FormField>
+
+        <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border border-border p-4">
+          <input
+            type="checkbox"
+            checked={equipeConfirmaValue}
+            disabled={!instrumentAtivo}
+            onChange={(e) => form.setValue('confirmacaoPelaEquipe', e.target.checked)}
+            className="mt-1 size-4 accent-primary"
+          />
+          <span className="flex flex-col">
+            <span>A vaga é confirmada pela equipe</span>
+            <span className="text-sm text-muted-foreground">
+              {equipeConfirmaValue
+                ? 'Toda inscrição entra como aguardando confirmação; o Núcleo confirma a vaga depois do contato.'
+                : 'A vaga é confirmada na hora, pela ordem de chegada, até acabarem as vagas.'}
+            </span>
+          </span>
+        </label>
+
+        <fieldset
+          hidden={equipeConfirmaValue}
+          className="flex flex-col gap-3 rounded-lg border border-border p-4"
+        >
+          <legend className="px-1 text-sm font-medium">Quando as vagas acabarem</legend>
+          <label className="flex min-h-12 cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={listaEsperaValue}
+              disabled={!instrumentAtivo}
+              onChange={(e) => form.setValue('listaEspera', e.target.checked)}
+              className="mt-1 size-4 accent-primary"
+            />
+            <span className="flex flex-col">
+              <span>Abrir lista de espera</span>
+              <span className="text-sm text-muted-foreground">
+                {listaEsperaValue
+                  ? 'Quem se inscrever depois entra na espera, pela ordem de chegada.'
+                  : 'O formulário avisa que as vagas acabaram e não aceita novas inscrições.'}
+              </span>
+            </span>
+          </label>
+          <label className="flex min-h-12 cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={listaEsperaValue && promocaoValue}
+              disabled={!instrumentAtivo || !listaEsperaValue}
+              onChange={(e) => form.setValue('promocaoAutomatica', e.target.checked)}
+              className="mt-1 size-4 accent-primary"
+            />
+            <span className="flex flex-col">
+              <span>Confirmar a espera sozinha quando houver vaga</span>
+              <span className="text-sm text-muted-foreground">
+                {listaEsperaValue && promocaoValue
+                  ? 'Ao aumentar as vagas, as primeiras da espera passam a confirmadas.'
+                  : 'O Núcleo escolhe quem confirmar, na lista de inscritos.'}
+              </span>
+            </span>
+          </label>
+        </fieldset>
+
+        {/* Campos mínimos informativos */}
+        <div className="flex flex-col gap-2 rounded-lg border border-muted bg-muted/30 p-4">
+          <span className="text-sm font-semibold">Sempre pedidos no formulário</span>
+          <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <li className="flex items-center gap-2">
+              <input type="checkbox" checked disabled className="size-4" />
+              <span>Nome completo, nome de preferência (opcional) e telefone</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <input type="checkbox" checked disabled className="size-4" />
+              <span>Data de nascimento e, para menor de 18 anos, o responsável legal</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <input type="checkbox" checked disabled className="size-4" />
+              <span>
+                Aviso sobre o uso dos dados e as autorizações de comunicados e de imagem e voz
+              </span>
+            </li>
+          </ul>
+        </div>
+
+        {/* Campos adicionais */}
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">Dados a mais que esta atividade pede</span>
+          <p className="text-xs text-muted-foreground">Peça só o que a atividade precisa.</p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {CAMPOS_ADICIONAIS.map((campo) => {
+              const isChecked = camposAdicionaisValue.includes(campo);
+              return (
+                <label
+                  key={campo}
+                  className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-input p-3 text-sm hover:bg-muted/50"
+                >
+                  <input
+                    type="checkbox"
+                    value={campo}
+                    checked={isChecked}
+                    disabled={!instrumentAtivo}
+                    onChange={(e) => handleCampoAdicionalToggle(campo, e.target.checked)}
+                    className="size-5 rounded border-input text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                  <span>{LABELS_ADICIONAIS[campo]}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Campo que identifica cadastro repetido */}
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">Como evitar inscrição em dobro *</span>
+          <p className="text-xs text-muted-foreground">
+            O sistema não aceita duas inscrições com o mesmo dado nesta atividade. O dado escolhido
+            passa a ser pedido no formulário.
+          </p>
+          <div
+            className="flex flex-wrap gap-4"
+            role="radiogroup"
+            aria-label="Como evitar inscrição em dobro"
+          >
+            {(['CPF', 'EMAIL'] as const).map((chave) => (
+              <label
+                key={chave}
+                className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-input p-3 text-sm hover:bg-muted/50"
+              >
+                <input
+                  type="radio"
+                  name="campoDuplicidade"
+                  value={chave}
+                  checked={campoDuplicidadeValue === chave}
+                  disabled={!instrumentAtivo}
+                  onChange={() => handleChaveDuplicidadeChange(chave)}
+                  className="size-5 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+                <span>{chave === 'CPF' ? 'Pelo CPF' : 'Pelo e-mail'}</span>
+              </label>
+            ))}
+          </div>
+          {form.formState.errors.campoDuplicidade && (
+            <p role="alert" className="text-xs text-destructive">
+              {form.formState.errors.campoDuplicidade.message}
+            </p>
+          )}
+        </div>
+
+        <FormField
+          name="termoCompromisso"
+          label="Compromissos da turma (opcional)"
+          description="Com texto, o formulário mostra os compromissos e só aceita a inscrição de quem marcar que concorda. A inscrição guarda o texto aceito."
+          control={form.control}
+        >
+          {(props) => (
+            <Textarea {...props} rows={4} disabled={!instrumentAtivo} value={props.value ?? ''} />
+          )}
+        </FormField>
+
+        <fieldset className="flex flex-col gap-5 rounded-lg border border-border p-4">
+          <legend className="px-1 text-sm font-semibold">
+            Apresentação na página de inscrição
+          </legend>
+          <p className="-mt-3 text-xs text-muted-foreground">
+            {activity
+              ? `A página já mostra o título, a data (${formatDate(activity.data)}) e o local. Tudo aqui é opcional.`
+              : 'A página já mostra o título, a data e o local. Tudo aqui é opcional.'}
+          </p>
+          <FormField
+            name="apresentacao"
+            label="Texto de apresentação"
+            description="O que é a atividade, para quem é, o que se aprende e o que levar."
+            control={form.control}
+          >
+            {(props) => (
+              <Textarea {...props} rows={5} disabled={!instrumentAtivo} value={props.value ?? ''} />
+            )}
+          </FormField>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <DateField
+              control={form.control}
+              name="prazoInscricao"
+              label="Inscrições até"
+              description="Depois disso, o link mostra que as inscrições terminaram."
+              min={todayInBrasilia()}
+              max={activity?.data}
+              disabled={!instrumentAtivo}
+            />
+            <TimeField
+              control={form.control}
+              name="prazoHora"
+              label="Hora do prazo"
+              description="Sem hora, as inscrições vão até as 23h59."
+              disabled={!instrumentAtivo}
+            />
+          </div>
+          <PhoneField
+            control={form.control}
+            name="contatoWhatsapp"
+            label="WhatsApp do Instituto para dúvidas"
+            description="Use um número do Instituto, não um número pessoal."
+            disabled={!instrumentAtivo}
+          />
+        </fieldset>
+
+        {/* Aviso LGPD / RNF05 */}
+        <div className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4 text-xs text-muted-foreground">
+          <ShieldCheckIcon className="size-5 shrink-0 text-primary" aria-hidden="true" />
+          <div>
+            <strong className="block font-medium text-foreground">Proteção de dados</strong>O
+            formulário não pede raça, religião, saúde, filiação partidária nem outros dados
+            sensíveis. Só os dados da lista acima podem ser pedidos.
+          </div>
+        </div>
+
+        {failure && (
+          <p role="alert" className="text-sm text-destructive">
+            {failure}
+          </p>
+        )}
+      </FieldGroup>
+
+      <Footer className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        {existing && onOpenShare && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              close();
+              onOpenShare(existing);
+            }}
+            className="h-12 min-h-12"
+          >
+            Link e QR Code
+          </Button>
+        )}
+        {variant === 'dialog' ? (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={close}
+            disabled={isSubmitting}
+            className="h-12 min-h-12"
+          >
+            Cancelar
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => form.reset(valuesFromRegistration(existing))}
+            disabled={isSubmitting || !form.formState.isDirty}
+            className="h-12 min-h-12"
+          >
+            Descartar alterações
+          </Button>
+        )}
+        <Button type="submit" disabled={!canSave} className="h-12 min-h-12">
+          {isSubmitting ? 'Salvando…' : isEditing ? 'Salvar alterações' : 'Abrir inscrição'}
+        </Button>
+      </Footer>
+    </form>
+  );
+
+  if (variant === 'page') {
+    return preview ? (
+      <div className="grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-w-0 flex-col gap-6">
+          {body}
+          {after}
+        </div>
+        <aside
+          aria-label="Prévia da página pública"
+          className="hidden flex-col gap-2 min-[900px]:sticky min-[900px]:top-4 min-[900px]:flex"
+        >
+          <p className="text-sm font-medium">
+            Prévia da página pública{' '}
+            <span className="font-normal text-muted-foreground">· atualiza a cada mudança</span>
+          </p>
+          {preview(allValues, existing)}
+        </aside>
+      </div>
+    ) : (
+      <div className="flex flex-col gap-6">
+        {body}
+        {after}
+      </div>
+    );
+  }
+
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !isSubmitting && close()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
@@ -358,335 +771,7 @@ export function RegistrationFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {registrationQuery.isPending ? (
-          <div className="py-8 text-center text-sm text-muted-foreground">
-            Carregando configuração da inscrição…
-          </div>
-        ) : registrationQuery.isError ? (
-          <div className="flex flex-col gap-3 py-2">
-            <ListError message={registrationLoadFailure(registrationQuery.error)} />
-            <Button
-              variant="outline"
-              onClick={() => void registrationQuery.refetch()}
-              className="h-12 min-h-12 self-start"
-            >
-              Tentar de novo
-            </Button>
-          </div>
-        ) : (
-          <form noValidate onSubmit={onSubmit}>
-            <FieldGroup>
-              {!instrumentAtivo && (
-                <div
-                  role="alert"
-                  className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-                >
-                  O instrumento está inativo e não abre nem altera inscrições.
-                </div>
-              )}
-
-              {/* Só na edição: a abertura já cria a inscrição aberta */}
-              {isEditing && (
-                <div className="rounded-lg border border-border p-4">
-                  <label className="flex min-h-12 cursor-pointer items-center justify-between gap-4">
-                    <div className="flex flex-col">
-                      <span className="font-medium">Situação da inscrição</span>
-                      <span className="text-sm text-muted-foreground">
-                        {abertaValue
-                          ? 'Formulário público aceitando novas inscrições'
-                          : 'Inscrições encerradas (formulário não aceita novos envios)'}
-                      </span>
-                    </div>
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      aria-checked={abertaValue}
-                      checked={abertaValue}
-                      disabled={!instrumentAtivo}
-                      onChange={(e) => form.setValue('aberta', e.target.checked)}
-                      className="size-6 accent-primary"
-                    />
-                  </label>
-                </div>
-              )}
-
-              {/* Vagas */}
-              <FormField
-                name="vagas"
-                label="Número de vagas *"
-                description="Limite máximo de participantes confirmados nesta atividade (1 a 10.000)."
-                control={form.control}
-              >
-                {(props) => (
-                  <Input
-                    type="number"
-                    min={1}
-                    max={MAX_VAGAS}
-                    disabled={!instrumentAtivo}
-                    {...props}
-                    value={props.value === undefined ? '' : String(props.value)}
-                    onChange={(e) => props.onChange(e.target.value)}
-                  />
-                )}
-              </FormField>
-
-              <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border border-border p-4">
-                <input
-                  type="checkbox"
-                  checked={equipeConfirmaValue}
-                  disabled={!instrumentAtivo}
-                  onChange={(e) => form.setValue('confirmacaoPelaEquipe', e.target.checked)}
-                  className="mt-1 size-4 accent-primary"
-                />
-                <span className="flex flex-col">
-                  <span>A vaga é confirmada pela equipe</span>
-                  <span className="text-sm text-muted-foreground">
-                    {equipeConfirmaValue
-                      ? 'Toda inscrição entra como aguardando confirmação; o Núcleo confirma a vaga depois do contato.'
-                      : 'A vaga é confirmada na hora, pela ordem de chegada, até acabarem as vagas.'}
-                  </span>
-                </span>
-              </label>
-
-              <fieldset
-                hidden={equipeConfirmaValue}
-                className="flex flex-col gap-3 rounded-lg border border-border p-4"
-              >
-                <legend className="px-1 text-sm font-medium">Quando as vagas acabarem</legend>
-                <label className="flex min-h-12 cursor-pointer items-start gap-3">
-                  <input
-                    type="checkbox"
-                    checked={listaEsperaValue}
-                    disabled={!instrumentAtivo}
-                    onChange={(e) => form.setValue('listaEspera', e.target.checked)}
-                    className="mt-1 size-4 accent-primary"
-                  />
-                  <span className="flex flex-col">
-                    <span>Abrir lista de espera</span>
-                    <span className="text-sm text-muted-foreground">
-                      {listaEsperaValue
-                        ? 'Quem se inscrever depois entra na espera, pela ordem de chegada.'
-                        : 'O formulário avisa que as vagas acabaram e não aceita novas inscrições.'}
-                    </span>
-                  </span>
-                </label>
-                <label className="flex min-h-12 cursor-pointer items-start gap-3">
-                  <input
-                    type="checkbox"
-                    checked={listaEsperaValue && promocaoValue}
-                    disabled={!instrumentAtivo || !listaEsperaValue}
-                    onChange={(e) => form.setValue('promocaoAutomatica', e.target.checked)}
-                    className="mt-1 size-4 accent-primary"
-                  />
-                  <span className="flex flex-col">
-                    <span>Confirmar a espera sozinha quando houver vaga</span>
-                    <span className="text-sm text-muted-foreground">
-                      {listaEsperaValue && promocaoValue
-                        ? 'Ao aumentar as vagas, as primeiras da espera passam a confirmadas.'
-                        : 'O Núcleo escolhe quem confirmar, na lista de inscritos.'}
-                    </span>
-                  </span>
-                </label>
-              </fieldset>
-
-              {/* Campos mínimos informativos */}
-              <div className="flex flex-col gap-2 rounded-lg border border-muted bg-muted/30 p-4">
-                <span className="text-sm font-semibold">Sempre pedidos no formulário</span>
-                <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
-                  <li className="flex items-center gap-2">
-                    <input type="checkbox" checked disabled className="size-4" />
-                    <span>Nome completo, nome de preferência (opcional) e telefone</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <input type="checkbox" checked disabled className="size-4" />
-                    <span>Data de nascimento e, para menor de 18 anos, o responsável legal</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <input type="checkbox" checked disabled className="size-4" />
-                    <span>
-                      Aviso sobre o uso dos dados e as autorizações de comunicados e de imagem e voz
-                    </span>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Campos adicionais */}
-              <div className="flex flex-col gap-2">
-                <span className="text-sm font-semibold">Dados a mais que esta atividade pede</span>
-                <p className="text-xs text-muted-foreground">Peça só o que a atividade precisa.</p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {CAMPOS_ADICIONAIS.map((campo) => {
-                    const isChecked = camposAdicionaisValue.includes(campo);
-                    return (
-                      <label
-                        key={campo}
-                        className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-input p-3 text-sm hover:bg-muted/50"
-                      >
-                        <input
-                          type="checkbox"
-                          value={campo}
-                          checked={isChecked}
-                          disabled={!instrumentAtivo}
-                          onChange={(e) => handleCampoAdicionalToggle(campo, e.target.checked)}
-                          className="size-5 rounded border-input text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        />
-                        <span>{LABELS_ADICIONAIS[campo]}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Campo que identifica cadastro repetido */}
-              <div className="flex flex-col gap-2">
-                <span className="text-sm font-semibold">Como evitar inscrição em dobro *</span>
-                <p className="text-xs text-muted-foreground">
-                  O sistema não aceita duas inscrições com o mesmo dado nesta atividade. O dado
-                  escolhido passa a ser pedido no formulário.
-                </p>
-                <div
-                  className="flex flex-wrap gap-4"
-                  role="radiogroup"
-                  aria-label="Como evitar inscrição em dobro"
-                >
-                  {(['CPF', 'EMAIL'] as const).map((chave) => (
-                    <label
-                      key={chave}
-                      className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-input p-3 text-sm hover:bg-muted/50"
-                    >
-                      <input
-                        type="radio"
-                        name="campoDuplicidade"
-                        value={chave}
-                        checked={campoDuplicidadeValue === chave}
-                        disabled={!instrumentAtivo}
-                        onChange={() => handleChaveDuplicidadeChange(chave)}
-                        className="size-5 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      />
-                      <span>{chave === 'CPF' ? 'Pelo CPF' : 'Pelo e-mail'}</span>
-                    </label>
-                  ))}
-                </div>
-                {form.formState.errors.campoDuplicidade && (
-                  <p role="alert" className="text-xs text-destructive">
-                    {form.formState.errors.campoDuplicidade.message}
-                  </p>
-                )}
-              </div>
-
-              <FormField
-                name="termoCompromisso"
-                label="Compromissos da turma (opcional)"
-                description="Com texto, o formulário mostra os compromissos e só aceita a inscrição de quem marcar que concorda. A inscrição guarda o texto aceito."
-                control={form.control}
-              >
-                {(props) => (
-                  <Textarea
-                    {...props}
-                    rows={4}
-                    disabled={!instrumentAtivo}
-                    value={props.value ?? ''}
-                  />
-                )}
-              </FormField>
-
-              <fieldset className="flex flex-col gap-5 rounded-lg border border-border p-4">
-                <legend className="px-1 text-sm font-semibold">
-                  Apresentação na página de inscrição
-                </legend>
-                <p className="-mt-3 text-xs text-muted-foreground">
-                  {activity
-                    ? `A página já mostra o título, a data (${formatDate(activity.data)}) e o local. Tudo aqui é opcional.`
-                    : 'A página já mostra o título, a data e o local. Tudo aqui é opcional.'}
-                </p>
-                <FormField
-                  name="apresentacao"
-                  label="Texto de apresentação"
-                  description="O que é a atividade, para quem é, o que se aprende e o que levar."
-                  control={form.control}
-                >
-                  {(props) => (
-                    <Textarea
-                      {...props}
-                      rows={5}
-                      disabled={!instrumentAtivo}
-                      value={props.value ?? ''}
-                    />
-                  )}
-                </FormField>
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                  <DateField
-                    control={form.control}
-                    name="prazoInscricao"
-                    label="Inscrições até"
-                    description="Depois disso, o link mostra que as inscrições terminaram."
-                    min={todayInBrasilia()}
-                    max={activity?.data}
-                    disabled={!instrumentAtivo}
-                  />
-                  <TimeField
-                    control={form.control}
-                    name="prazoHora"
-                    label="Hora do prazo"
-                    description="Sem hora, as inscrições vão até as 23h59."
-                    disabled={!instrumentAtivo}
-                  />
-                </div>
-                <PhoneField
-                  control={form.control}
-                  name="contatoWhatsapp"
-                  label="WhatsApp do Instituto para dúvidas"
-                  description="Use um número do Instituto, não um número pessoal."
-                  disabled={!instrumentAtivo}
-                />
-              </fieldset>
-
-              {/* Aviso LGPD / RNF05 */}
-              <div className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4 text-xs text-muted-foreground">
-                <ShieldCheckIcon className="size-5 shrink-0 text-primary" aria-hidden="true" />
-                <div>
-                  <strong className="block font-medium text-foreground">Proteção de dados</strong>O
-                  formulário não pede raça, religião, saúde, filiação partidária nem outros dados
-                  sensíveis. Só os dados da lista acima podem ser pedidos.
-                </div>
-              </div>
-
-              {failure && (
-                <p role="alert" className="text-sm text-destructive">
-                  {failure}
-                </p>
-              )}
-            </FieldGroup>
-
-            <DialogFooter className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              {existing && onOpenShare && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    close();
-                    onOpenShare(existing);
-                  }}
-                  className="h-12 min-h-12"
-                >
-                  Link e QR Code
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={close}
-                disabled={isSubmitting}
-                className="h-12 min-h-12"
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={!canSave} className="h-12 min-h-12">
-                {isSubmitting ? 'Salvando…' : isEditing ? 'Salvar alterações' : 'Abrir inscrição'}
-              </Button>
-            </DialogFooter>
-          </form>
-        )}
+        {body}
       </DialogContent>
     </Dialog>
   );

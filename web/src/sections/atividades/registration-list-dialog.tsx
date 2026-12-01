@@ -1,7 +1,7 @@
 'use client';
 
-import { useDeferredValue, useState } from 'react';
-import { PrinterIcon, SearchIcon } from 'lucide-react';
+import { useDeferredValue, useId, useState } from 'react';
+import { ChevronDownIcon, PrinterIcon, SearchIcon } from 'lucide-react';
 import { ListError, TableSkeleton } from '@/components/list/list-states';
 import { RowActionsMenu, type RowAction } from '@/components/list/row-actions-menu';
 import { Badge } from '@/components/ui/badge';
@@ -35,6 +35,7 @@ import {
 } from '@/queries/inscricoes';
 import type { Activity } from '@/types/atividades';
 import type { CadastroExistente, RegisteredPerson, SituacaoInscricao } from '@/types/inscricoes';
+import type { RespostaInscricao } from '@/types/perguntas';
 import { CANAL_LABEL } from '../participantes/format';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import { paths } from '@/routes/paths';
@@ -71,6 +72,50 @@ function Authorizations({ person }: { person: RegisteredPerson }) {
     person.autorizaImagem && 'imagem',
   ].filter(Boolean);
   return given.length > 0 ? `Autoriza ${given.join(' e ')}` : 'Sem autorizações';
+}
+
+export function answerText(answer: RespostaInscricao): string {
+  const { valor } = answer;
+  if (typeof valor === 'boolean') return valor ? 'Sim' : 'Não';
+  if (Array.isArray(valor)) return valor.join(', ');
+  if (answer.tipo === 'DATA') return formatDate(valor);
+  return valor;
+}
+
+/** Respostas às perguntas próprias, que abrem na linha da pessoa. */
+function Answers({ person }: { person: RegisteredPerson }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const answers = person.respostas ?? [];
+  if (answers.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(!open)}
+        className="-ml-2 flex min-h-12 items-center gap-1 self-start rounded-md px-2 text-sm font-medium text-primary hover:bg-muted"
+      >
+        <ChevronDownIcon
+          aria-hidden="true"
+          className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`}
+        />
+        {open ? 'Esconder respostas' : `Ver respostas (${answers.length})`}
+        <span className="sr-only"> de {person.nome}</span>
+      </button>
+      {open && (
+        <dl id={id} className="flex flex-col gap-2 rounded-md bg-muted p-3 text-sm">
+          {answers.map((answer) => (
+            <div key={answer.perguntaId} className="flex flex-col gap-0.5">
+              <dt className="text-muted-foreground">{answer.texto}</dt>
+              <dd className="whitespace-pre-line">{answerText(answer)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
 }
 
 function PhoneLink({
@@ -185,6 +230,7 @@ function PeopleTable({
                     <PhoneLink person={person} activity={activity} onContact={contact} /> ·{' '}
                     {formatDateTime(person.inscritoEm)}
                   </span>
+                  <Answers person={person} />
                 </div>
               </TableCell>
               <TableCell className="hidden md:table-cell">
@@ -226,15 +272,45 @@ function contactFailure(error: unknown): string {
  * Inscritos da atividade, para o Núcleo (HU-07c, RNF04): vagas confirmadas, lista de espera e
  * canceladas, com a confirmação da vaga de quem espera e o cancelamento a pedido da pessoa.
  */
-export function RegistrationListDialog({
+export function RegistrationListDialog(props: {
+  open: boolean;
+  activity: Activity | null;
+  /** Instrumento ativo: confirmar e cancelar ficam disponíveis. */
+  editable: boolean;
+  onClose: () => void;
+}) {
+  return <RegistrationList variant="dialog" {...props} />;
+}
+
+/** Os mesmos inscritos, na aba da página da inscrição. */
+export function RegistrationPeople({
+  activity,
+  editable,
+}: {
+  activity: Activity;
+  editable: boolean;
+}) {
+  return (
+    <RegistrationList
+      variant="page"
+      open
+      activity={activity}
+      editable={editable}
+      onClose={() => undefined}
+    />
+  );
+}
+
+function RegistrationList({
+  variant,
   open,
   activity,
   editable,
   onClose,
 }: {
+  variant: 'dialog' | 'page';
   open: boolean;
   activity: Activity | null;
-  /** Instrumento ativo: confirmar e cancelar ficam disponíveis. */
   editable: boolean;
   onClose: () => void;
 }) {
@@ -315,138 +391,150 @@ export function RegistrationListDialog({
   const of = (situacao: SituacaoInscricao) =>
     people.filter((person) => person.situacao === situacao);
 
-  return (
-    <>
-      <Dialog
-        open={open}
-        onOpenChange={(next) => {
-          if (!next) {
-            setBusca('');
-            onClose();
-          }
-        }}
-      >
-        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Inscritos: {activity?.titulo}</DialogTitle>
-            <DialogDescription>
-              {!list.data
-                ? 'Vagas confirmadas e lista de espera, pela ordem de chegada.'
-                : teamConfirms
-                  ? `Confirmadas ${list.data.confirmadas} de ${list.data.vagas} · Aguardando ${list.data.emEspera}`
-                  : `${list.data.confirmadas} de ${list.data.vagas} vagas confirmadas · ${list.data.emEspera} na lista de espera`}
-            </DialogDescription>
-          </DialogHeader>
+  const summary = !list.data
+    ? 'Vagas confirmadas e lista de espera, pela ordem de chegada.'
+    : teamConfirms
+      ? `Confirmadas ${list.data.confirmadas} de ${list.data.vagas} · Aguardando ${list.data.emEspera}`
+      : `${list.data.confirmadas} de ${list.data.vagas} vagas confirmadas · ${list.data.emEspera} na lista de espera`;
+  const content =
+    list.error && !list.data ? (
+      <ListError message={loadFailure(list.error)} />
+    ) : (
+      <div className="flex flex-col gap-4">
+        {activity && (list.data?.confirmadas ?? 0) > 0 && (
+          <a
+            href={paths.dashboard.attendanceSheet(activity.projetoId, activity.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ variant: 'outline', className: 'self-start' })}
+          >
+            <PrinterIcon data-icon="inline-start" />
+            Imprimir folha de presença
+            <span className="sr-only"> (abre em nova aba)</span>
+          </a>
+        )}
+        <div className="relative">
+          <SearchIcon
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            value={busca}
+            onChange={(event) => setBusca(event.target.value)}
+            placeholder="Nome, telefone ou e-mail"
+            aria-label="Buscar inscrito por nome, telefone ou e-mail"
+            className="pl-9"
+          />
+        </div>
 
-          {list.error && !list.data ? (
-            <ListError message={loadFailure(list.error)} />
+        <section aria-labelledby="inscritos-confirmados" className="flex flex-col gap-2">
+          <h3 id="inscritos-confirmados" className="text-sm font-medium">
+            Vagas confirmadas ({list.data?.confirmadas ?? 0})
+          </h3>
+          {!list.isPending && of('CONFIRMADA').length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {searching ? 'Ninguém encontrado com vaga confirmada.' : 'Nenhuma vaga confirmada.'}
+            </p>
           ) : (
-            <div className="flex flex-col gap-4">
-              {activity && (list.data?.confirmadas ?? 0) > 0 && (
-                <a
-                  href={paths.dashboard.attendanceSheet(activity.projetoId, activity.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonVariants({ variant: 'outline', className: 'self-start' })}
-                >
-                  <PrinterIcon data-icon="inline-start" />
-                  Imprimir folha de presença
-                  <span className="sr-only"> (abre em nova aba)</span>
-                </a>
-              )}
-              <div className="relative">
-                <SearchIcon
-                  aria-hidden
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                />
-                <Input
-                  type="search"
-                  value={busca}
-                  onChange={(event) => setBusca(event.target.value)}
-                  placeholder="Nome, telefone ou e-mail"
-                  aria-label="Buscar inscrito por nome, telefone ou e-mail"
-                  className="pl-9"
-                />
-              </div>
+            <PeopleTable
+              situacao="CONFIRMADA"
+              activity={activity}
+              people={of('CONFIRMADA')}
+              loading={list.isPending}
+              actionsFor={actionsFor}
+              onContact={editable ? (person) => void setContact(person, true) : undefined}
+            />
+          )}
+        </section>
 
-              <section aria-labelledby="inscritos-confirmados" className="flex flex-col gap-2">
-                <h3 id="inscritos-confirmados" className="text-sm font-medium">
-                  Vagas confirmadas ({list.data?.confirmadas ?? 0})
-                </h3>
-                {!list.isPending && of('CONFIRMADA').length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {searching
-                      ? 'Ninguém encontrado com vaga confirmada.'
-                      : 'Nenhuma vaga confirmada.'}
-                  </p>
-                ) : (
-                  <PeopleTable
-                    situacao="CONFIRMADA"
-                    activity={activity}
-                    people={of('CONFIRMADA')}
-                    loading={list.isPending}
-                    actionsFor={actionsFor}
-                    onContact={editable ? (person) => void setContact(person, true) : undefined}
-                  />
-                )}
-              </section>
-
-              {(list.data?.emEspera ?? 0) > 0 && (
-                <section aria-labelledby="inscritos-espera" className="flex flex-col gap-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 id="inscritos-espera" className="text-sm font-medium">
-                      {`${teamConfirms ? 'Aguardando confirmação' : 'Lista de espera'} (${list.data?.emEspera})`}
-                    </h3>
-                    {canManuallyConfirm && (
-                      <Badge variant="outline" className="text-xs">
-                        Vaga livre para confirmação
-                      </Badge>
-                    )}
-                  </div>
-                  {of('LISTA_ESPERA').length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      {teamConfirms
-                        ? 'Ninguém encontrado aguardando confirmação.'
-                        : 'Ninguém encontrado na lista de espera.'}
-                    </p>
-                  ) : (
-                    <PeopleTable
-                      situacao="LISTA_ESPERA"
-                      activity={activity}
-                      people={of('LISTA_ESPERA')}
-                      loading={false}
-                      actionsFor={actionsFor}
-                      showPosition={!teamConfirms}
-                      onContact={editable ? (person) => void setContact(person, true) : undefined}
-                    />
-                  )}
-                </section>
-              )}
-
-              {(list.data?.canceladas ?? 0) > 0 && (
-                <section aria-labelledby="inscritos-canceladas" className="flex flex-col gap-2">
-                  <h3 id="inscritos-canceladas" className="text-sm font-medium">
-                    Canceladas ({list.data?.canceladas})
-                  </h3>
-                  {of('CANCELADA').length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      Ninguém encontrado entre as canceladas.
-                    </p>
-                  ) : (
-                    <PeopleTable
-                      situacao="CANCELADA"
-                      activity={activity}
-                      people={of('CANCELADA')}
-                      loading={false}
-                      actionsFor={actionsFor}
-                    />
-                  )}
-                </section>
+        {(list.data?.emEspera ?? 0) > 0 && (
+          <section aria-labelledby="inscritos-espera" className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="inscritos-espera" className="text-sm font-medium">
+                {`${teamConfirms ? 'Aguardando confirmação' : 'Lista de espera'} (${list.data?.emEspera})`}
+              </h3>
+              {canManuallyConfirm && (
+                <Badge variant="outline" className="text-xs">
+                  Vaga livre para confirmação
+                </Badge>
               )}
             </div>
-          )}
-        </DialogContent>
-      </Dialog>
+            {of('LISTA_ESPERA').length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {teamConfirms
+                  ? 'Ninguém encontrado aguardando confirmação.'
+                  : 'Ninguém encontrado na lista de espera.'}
+              </p>
+            ) : (
+              <PeopleTable
+                situacao="LISTA_ESPERA"
+                activity={activity}
+                people={of('LISTA_ESPERA')}
+                loading={false}
+                actionsFor={actionsFor}
+                showPosition={!teamConfirms}
+                onContact={editable ? (person) => void setContact(person, true) : undefined}
+              />
+            )}
+          </section>
+        )}
+
+        {(list.data?.canceladas ?? 0) > 0 && (
+          <section aria-labelledby="inscritos-canceladas" className="flex flex-col gap-2">
+            <h3 id="inscritos-canceladas" className="text-sm font-medium">
+              Canceladas ({list.data?.canceladas})
+            </h3>
+            {of('CANCELADA').length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Ninguém encontrado entre as canceladas.
+              </p>
+            ) : (
+              <PeopleTable
+                situacao="CANCELADA"
+                activity={activity}
+                people={of('CANCELADA')}
+                loading={false}
+                actionsFor={actionsFor}
+              />
+            )}
+          </section>
+        )}
+      </div>
+    );
+
+  return (
+    <>
+      {variant === 'page' ? (
+        <section aria-labelledby="inscritos-heading" className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 id="inscritos-heading" className="text-lg font-semibold">
+              Inscritos
+            </h2>
+            <p className="text-sm text-muted-foreground">{summary}</p>
+          </div>
+          {content}
+        </section>
+      ) : (
+        <Dialog
+          open={open}
+          onOpenChange={(next) => {
+            if (!next) {
+              setBusca('');
+              onClose();
+            }
+          }}
+        >
+          <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
+            <DialogHeader>
+              <DialogTitle>Inscritos: {activity?.titulo}</DialogTitle>
+              <DialogDescription>{summary}</DialogDescription>
+            </DialogHeader>
+
+            {content}
+          </DialogContent>
+        </Dialog>
+      )}
 
       <CancelRegistrationDialog
         activityId={activity?.id ?? ''}
