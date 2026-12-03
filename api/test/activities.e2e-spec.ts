@@ -523,7 +523,11 @@ describe('Atividades do projeto (e2e)', () => {
       .get('/v1/activities/eligible-responsibles')
       .expect(403);
 
-    for (const perfil of [Perfil.CONCEDENTE_AUDITORIA, Perfil.ADMINISTRACAO_SISTEMA]) {
+    for (const perfil of [
+      Perfil.CAPTACAO,
+      Perfil.CONCEDENTE_AUDITORIA,
+      Perfil.ADMINISTRACAO_SISTEMA,
+    ]) {
       await as(perfil).get(list).expect(403);
       await as(perfil).get(detail).expect(403);
       await as(perfil).post(list, valid()).expect(403);

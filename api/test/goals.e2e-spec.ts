@@ -491,7 +491,11 @@ describe('Metas do projeto (e2e)', () => {
       await as(perfil).post(list, draft()).expect(403);
       await as(perfil).patch(detail, { versao: 1, objetivo: 'x' }).expect(403);
     }
-    for (const perfil of [Perfil.CONCEDENTE_AUDITORIA, Perfil.ADMINISTRACAO_SISTEMA]) {
+    for (const perfil of [
+      Perfil.CAPTACAO,
+      Perfil.CONCEDENTE_AUDITORIA,
+      Perfil.ADMINISTRACAO_SISTEMA,
+    ]) {
       await as(perfil).get(list).expect(403);
       await as(perfil).post(list, draft()).expect(403);
       await as(perfil).patch(detail, { versao: 1, objetivo: 'x' }).expect(403);

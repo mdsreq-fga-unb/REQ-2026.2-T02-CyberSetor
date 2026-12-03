@@ -77,6 +77,30 @@ describe('Autorizacao (e2e)', () => {
     await http().get('/v1/health').expect(200);
   });
 
+  it.each([
+    ['post', '/v1/goals/ID/steps'],
+    ['post', '/v1/goals/ID/forward'],
+    ['get', '/v1/activities/ID/attendance'],
+    ['put', '/v1/activities/ID/attendance'],
+    ['get', '/v1/activities/ID/registration/questions'],
+    ['post', '/v1/activities/ID/registration/questions'],
+    ['put', '/v1/activities/ID/registration/questions/order'],
+    ['patch', '/v1/activities/ID/registration/questions/ID'],
+    ['delete', '/v1/activities/ID/registration/questions/ID'],
+    ['get', '/v1/visibility'],
+    ['put', '/v1/visibility'],
+    ['get', '/v1/projects/ID/indicators'],
+    ['get', '/v1/users/me/indicators'],
+    ['put', '/v1/users/me/indicators'],
+    ['get', '/v1/projects/ID/overview'],
+    ['patch', '/v1/instruments/ID/situation'],
+  ] as const)('sem sessao, %s %s responde 401', async (metodo, rota) => {
+    const id = '00000000-0000-4000-8000-000000000000';
+    const res = await http()[metodo](rota.replaceAll('ID', id)).send({});
+
+    expect(res.status).toBe(401);
+  });
+
   it('rota sem @Profiles aceita qualquer perfil autenticado', async () => {
     const { accessToken } = await loginAs(Perfil.CONCEDENTE_AUDITORIA);
 

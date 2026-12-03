@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -196,9 +197,16 @@ describe('Perguntas próprias da inscrição (e2e)', () => {
       [segunda.id, 1],
       [primeira.id, 2],
     ]);
-    await as()
+    const incompleta = await as()
       .put(`${base()}/order`, { ids: [segunda.id] })
       .expect(400);
+    expect((incompleta.body as { code: string }).code).toBe('INVALID_ORDER');
+    const desconhecida = await as()
+      .put(`${base()}/order`, { ids: [segunda.id, randomUUID()] })
+      .expect(400);
+    expect((desconhecida.body as { code: string }).code).toBe('INVALID_ORDER');
+    const aposRecusa = (await as().get(base()).expect(200)).body as QuestionBody[];
+    expect(aposRecusa.map(({ id }) => id)).toEqual([segunda.id, primeira.id]);
 
     for (const perfil of [Perfil.PRESIDENCIA_GESTAO, Perfil.ADMINISTRATIVO_FINANCEIRO]) {
       const lista = (await as(perfil).get(base()).expect(200)).body as QuestionBody[];
