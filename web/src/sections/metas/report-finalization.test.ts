@@ -10,12 +10,15 @@ import {
   mergeUnresolvedPendencias,
   readReportPendencias,
   rectifyFailureMessage,
+  reportGoalLabel,
   requiresJustification,
 } from './report-finalization';
 
 const BASE_GOAL: ReportPreviewGoal = {
   id: 'meta-1',
   ordem: 1,
+  numero: '1',
+  etapas: 0,
   origem: 'PROJETO',
   objetivo: 'Capacitar jovens',
   descricao: 'Capacitar jovens em dança',
@@ -77,6 +80,7 @@ describe('report-finalization helpers', () => {
       {
         metaId: 'meta-2',
         ordem: 2,
+        numero: '2',
         descricao: 'Oficinas em escolas',
         motivo: 'SEM_JUSTIFICATIVA',
         alcance: 'PARCIALMENTE_CUMPRIDA',
@@ -92,6 +96,7 @@ describe('report-finalization helpers', () => {
         ...BASE_GOAL,
         id: 'meta-rascunho',
         ordem: 2,
+        numero: '2',
         rascunho: true,
         resultado: null,
         status: null,
@@ -100,6 +105,7 @@ describe('report-finalization helpers', () => {
         ...BASE_GOAL,
         id: 'meta-sem-res',
         ordem: 3,
+        numero: '3',
         descricao: 'Sem resultado',
         resultado: null,
         status: null,
@@ -108,6 +114,7 @@ describe('report-finalization helpers', () => {
         ...BASE_GOAL,
         id: 'meta-parcial',
         ordem: 4,
+        numero: '4',
         descricao: 'Parcial',
         percentual: 50,
         status: 'PARCIALMENTE_CUMPRIDA',
@@ -118,6 +125,7 @@ describe('report-finalization helpers', () => {
       {
         metaId: 'meta-sem-res',
         ordem: 3,
+        numero: '3',
         descricao: 'Sem resultado',
         motivo: 'SEM_RESULTADO_REGISTRADO',
         alcance: null,
@@ -126,6 +134,7 @@ describe('report-finalization helpers', () => {
       {
         metaId: 'meta-parcial',
         ordem: 4,
+        numero: '4',
         descricao: 'Parcial',
         motivo: 'SEM_JUSTIFICATIVA',
         alcance: 'PARCIALMENTE_CUMPRIDA',
@@ -137,12 +146,75 @@ describe('report-finalization helpers', () => {
       {
         metaId: 'meta-sem-res',
         ordem: 3,
+        numero: '3',
         descricao: 'Sem resultado',
         motivo: 'SEM_RESULTADO_REGISTRADO',
         alcance: null,
         percentual: null,
       },
     ]);
+  });
+
+  it('a meta com etapas fica fora das pendencias, e cada etapa entra com o numero dela', () => {
+    const goals: ReportPreviewGoal[] = [
+      { ...BASE_GOAL, etapas: 2, resultado: null, percentual: null, status: null },
+      {
+        ...BASE_GOAL,
+        id: 'etapa-1',
+        numero: '1.1',
+        descricao: 'Ensaios abertos',
+        resultado: null,
+        percentual: null,
+        status: null,
+      },
+      {
+        ...BASE_GOAL,
+        id: 'etapa-2',
+        ordem: 2,
+        numero: '1.2',
+        descricao: 'Desfile',
+        percentual: 50,
+        status: 'PARCIALMENTE_CUMPRIDA',
+      },
+    ];
+
+    expect(computePendingReportItems(goals, {})).toEqual([
+      {
+        metaId: 'etapa-1',
+        ordem: 1,
+        numero: '1.1',
+        descricao: 'Ensaios abertos',
+        motivo: 'SEM_RESULTADO_REGISTRADO',
+        alcance: null,
+        percentual: null,
+      },
+      {
+        metaId: 'etapa-2',
+        ordem: 2,
+        numero: '1.2',
+        descricao: 'Desfile',
+        motivo: 'SEM_JUSTIFICATIVA',
+        alcance: 'PARCIALMENTE_CUMPRIDA',
+        percentual: 50,
+      },
+    ]);
+  });
+
+  it('le o numero da etapa no bloqueio da API e cai na ordem quando ele nao vem', () => {
+    const item = {
+      metaId: 'etapa-2',
+      ordem: 2,
+      descricao: 'Desfile',
+      motivo: 'SEM_RESULTADO_REGISTRADO',
+    };
+
+    expect(
+      readReportPendencias({ pendencias: [{ ...item, numero: '1.2' }, item] }).map(
+        (pendencia) => pendencia.numero,
+      ),
+    ).toEqual(['1.2', '2']);
+    expect(reportGoalLabel({ numero: '1.2' })).toBe('Etapa 1.2');
+    expect(reportGoalLabel({ numero: '3' })).toBe('Meta 3');
   });
 
   it('monta payload aparado apenas para metas ativas que exigem justificativa', () => {
@@ -279,6 +351,7 @@ describe('report-finalization helpers', () => {
     const outside = {
       metaId: 'meta-fora',
       ordem: 9,
+      numero: '9',
       descricao: 'Meta fora da tela',
       motivo: 'SEM_JUSTIFICATIVA',
       alcance: 'NAO_CUMPRIDA',

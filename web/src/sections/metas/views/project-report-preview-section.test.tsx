@@ -26,6 +26,8 @@ const MOCK_PREVIEW: ReportPreview = {
     {
       id: 'meta-1',
       ordem: 1,
+      numero: '1',
+      etapas: 0,
       origem: 'PROJETO',
       objetivo: 'Capacitar jovens',
       descricao: 'Capacitar jovens em dança contemporânea',
@@ -54,6 +56,8 @@ const MOCK_PREVIEW: ReportPreview = {
     {
       id: 'meta-2',
       ordem: 2,
+      numero: '2',
+      etapas: 0,
       origem: 'PROJETO',
       objetivo: 'Oficinas de ritmo',
       descricao: 'Oficinas em escolas públicas',
@@ -82,6 +86,8 @@ const MOCK_PREVIEW: ReportPreview = {
     {
       id: 'meta-3',
       ordem: 3,
+      numero: '3',
+      etapas: 0,
       origem: 'PROJETO',
       objetivo: 'Aplicativo de dança',
       descricao: 'Lançar app móvel',
@@ -110,6 +116,8 @@ const MOCK_PREVIEW: ReportPreview = {
     {
       id: 'meta-4',
       ordem: 4,
+      numero: '4',
+      etapas: 0,
       origem: 'PROJETO',
       objetivo: 'Articulação comunitária',
       descricao: 'Encontros mensais',
@@ -128,6 +136,8 @@ const MOCK_PREVIEW: ReportPreview = {
     {
       id: 'meta-5',
       ordem: 5,
+      numero: '5',
+      etapas: 0,
       origem: 'PROJETO',
       objetivo: 'Selo de transparência',
       descricao: 'Conquistar selo de integridade',

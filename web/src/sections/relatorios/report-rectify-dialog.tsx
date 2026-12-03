@@ -29,6 +29,7 @@ import {
   pendenciaReasonText,
   readReportPendencias,
   rectifyFailureMessage,
+  reportGoalLabel,
   requiresJustification,
 } from '@/sections/metas/report-finalization';
 import type { Report, ReportPendencia, ReportPreviewGoal } from '@/types/relatorios';
@@ -253,7 +254,7 @@ export function ReportRectifyDialog({
                   {unresolvedPendencias.map((item) => (
                     <li key={item.metaId}>
                       <span className="font-medium">
-                        Meta {item.ordem} ({item.descricao}):
+                        {reportGoalLabel(item)} ({item.descricao}):
                       </span>{' '}
                       {pendenciaReasonText(item)}
                       {item.percentual !== null ? ` (${formatNumber(item.percentual)}%)` : ''}.
@@ -271,7 +272,7 @@ export function ReportRectifyDialog({
               return (
                 <Field key={goal.id} data-invalid={invalid}>
                   <FieldLabel htmlFor={`retificar-justificativa-${goal.id}`}>
-                    Justificativa da meta {goal.ordem}
+                    Justificativa da {reportGoalLabel(goal).toLowerCase()}
                   </FieldLabel>
                   <Textarea
                     ref={(el) => {

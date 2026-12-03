@@ -23,6 +23,7 @@ import {
   mergeUnresolvedPendencias,
   pendenciaReasonText,
   readReportPendencias,
+  reportGoalLabel,
   requiresJustification,
 } from '@/sections/metas/report-finalization';
 import type { GoalReach } from '@/types/metas';
@@ -79,7 +80,7 @@ function count(total: number, one: string, many: string): string {
 function GoalTitle({ goal }: { goal: ReportPreviewGoal }) {
   return (
     <span className="font-medium">
-      Meta {goal.ordem} · {goal.objetivo}
+      {reportGoalLabel(goal)} · {goal.objetivo}
     </span>
   );
 }
@@ -139,7 +140,7 @@ export function ProjectReportWizard({
   const canIssue = manager && instrumentActive;
 
   const goals = preview.data?.metas ?? [];
-  const active = goals.filter((goal) => !goal.rascunho);
+  const active = goals.filter((goal) => !goal.rascunho && !goal.etapas);
   const drafts = goals.filter((goal) => goal.rascunho);
   const toJustify = active.filter((goal) => requiresJustification(goal.status));
   const pending = preview.data
@@ -370,7 +371,7 @@ export function ProjectReportWizard({
                 {drafts.length > 0 && (
                   <p className="text-sm text-muted-foreground">
                     Fora do relatório, em rascunho:{' '}
-                    {drafts.map((goal) => `meta ${goal.ordem}`).join(', ')}.
+                    {drafts.map((goal) => reportGoalLabel(goal).toLowerCase()).join(', ')}.
                   </p>
                 )}
                 <p className="text-sm text-muted-foreground">
@@ -412,7 +413,7 @@ export function ProjectReportWizard({
                         <>
                           <div className="flex items-center justify-between gap-2">
                             <label htmlFor={id} className="text-sm font-medium">
-                              Justificativa da meta {goal.ordem}
+                              Justificativa da {reportGoalLabel(goal).toLowerCase()}
                             </label>
                             <span className="text-xs text-muted-foreground tabular-nums">
                               {text.length}/{REPORT_JUSTIFICATION_MAX_LENGTH}
@@ -536,7 +537,7 @@ export function ProjectReportWizard({
                           className="flex flex-wrap items-center justify-between gap-2 text-sm"
                         >
                           <span>
-                            <span className="font-medium">Meta {item.ordem}</span> ·{' '}
+                            <span className="font-medium">{reportGoalLabel(item)}</span> ·{' '}
                             {pendenciaReasonText(item)}
                           </span>
                           <Button

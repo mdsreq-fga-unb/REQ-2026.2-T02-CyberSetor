@@ -25,6 +25,8 @@ function goal(
   return {
     id,
     ordem,
+    numero: String(ordem),
+    etapas: 0,
     origem: 'PROJETO',
     objetivo,
     descricao: objetivo,

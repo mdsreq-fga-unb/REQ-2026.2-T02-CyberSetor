@@ -9,6 +9,10 @@ import type {
 export interface ReportPreviewGoal {
   id: string;
   ordem: number;
+  /** "1" na meta, "1.2" na etapa. */
+  numero: string;
+  /** Quantas etapas a meta tem; a meta com etapas não é apurada, cada etapa é. */
+  etapas: number;
   origem: GoalOrigin;
   objetivo: string;
   descricao: string;
@@ -50,6 +54,7 @@ export type ReportPendenciaMotivo = 'SEM_RESULTADO_REGISTRADO' | 'SEM_JUSTIFICAT
 export interface ReportPendencia {
   metaId: string;
   ordem: number;
+  numero: string;
   descricao: string;
   motivo: ReportPendenciaMotivo;
   alcance: GoalReach | null;

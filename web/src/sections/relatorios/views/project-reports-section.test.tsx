@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearLocalSession, signIn } from '@/auth/session';
-import type { Report, ReportPdfLink, ReportPreview } from '@/types/relatorios';
+import type { Report, ReportPdfLink, ReportPreview, ReportPreviewGoal } from '@/types/relatorios';
 import { ProjectReportsSection } from './project-reports-section';
 
 const PROJECT_ID = '00000000-0000-4000-8000-000000000301';
@@ -374,6 +374,8 @@ describe('ProjectReportsSection', () => {
         {
           id: 'meta-1',
           ordem: 1,
+          numero: '1',
+          etapas: 0,
           origem: 'PROJETO',
           objetivo: 'Oficinas culturais',
           descricao: 'Realizar oficinas no semestre',
@@ -497,6 +499,107 @@ describe('ProjectReportsSection', () => {
       motivo: 'Conferência de listas físicas.',
       justificativas: [{ metaId: 'meta-1', texto: 'Após reposição, restaram 20 vagas ociosas.' }],
     });
+  });
+
+  it('na retificacao, a etapa aparece pelo numero na justificativa e no bloqueio', async () => {
+    const etapa: ReportPreviewGoal = {
+      id: 'etapa-1',
+      ordem: 1,
+      numero: '1.1',
+      etapas: 0,
+      origem: 'PROJETO',
+      objetivo: 'Oficinas culturais',
+      descricao: 'Ensaios abertos',
+      indicador: 'Ensaios',
+      modalidadeAfericao: 'QUANTITATIVA',
+      parametroPlanejado: '10',
+      unidade: 'ensaios',
+      periodoInicio: '2025-01-01',
+      periodoFim: '2025-06-30',
+      situacao: 'EM_ANDAMENTO',
+      rascunho: false,
+      resultado: {
+        id: 'res-etapa',
+        dataReferencia: '2025-06-28',
+        descricao: '5 ensaios',
+        valorAlcancado: 5,
+        parametroPlanejado: 10,
+        percentual: 50,
+        alcance: 'PARCIALMENTE_CUMPRIDA',
+        registradoPor: { id: 'u2', nome: 'Ana' },
+        registradoEm: '2025-06-28T10:00:00.000Z',
+      },
+      percentual: 50,
+      status: 'PARCIALMENTE_CUMPRIDA',
+    };
+    const meta: ReportPreviewGoal = {
+      ...etapa,
+      id: 'meta-1',
+      numero: '1',
+      etapas: 1,
+      descricao: 'Oficinas no semestre',
+      resultado: null,
+      percentual: null,
+      status: null,
+    };
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [LIST]: () => ({ status: 200, body: [REPORT] }),
+      [PREVIEW]: () => ({
+        status: 200,
+        body: {
+          projeto: {
+            id: PROJECT_ID,
+            codigo: 'P01',
+            titulo: 'Oficinas Culturais',
+            instrumentoId: 'inst-1',
+            inicio: '2025-01-01',
+            fim: '2026-12-31',
+          },
+          periodo: { from: '2025-01-01', to: '2025-06-30' },
+          metas: [meta, etapa],
+        } satisfies ReportPreview,
+      }),
+      [RECTIFY]: () => ({
+        status: 422,
+        body: {
+          code: 'REPORT_FINALIZATION_BLOCKED',
+          message: 'Há metas pendentes.',
+          details: {
+            pendencias: [
+              {
+                metaId: 'etapa-1',
+                ordem: 1,
+                numero: '1.1',
+                descricao: 'Ensaios abertos',
+                motivo: 'SEM_JUSTIFICATIVA',
+                alcance: 'PARCIALMENTE_CUMPRIDA',
+                percentual: 50,
+              },
+            ],
+          },
+        },
+      }),
+    });
+
+    renderSection();
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Ações do relatório de 01/01/2025 a 30/06/2025, versão 1',
+      }),
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Retificar relatório' }));
+    expect(await screen.findByLabelText('Justificativa da etapa 1.1')).toHaveValue('');
+    fireEvent.change(screen.getByLabelText('Motivo da retificação'), {
+      target: { value: 'Conferência das listas.' },
+    });
+    const submit = screen.getByRole('button', { name: 'Emitir retificação' });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Etapa 1.1 (Ensaios abertos):');
+    expect(alert).not.toHaveTextContent('Meta 1');
   });
 
   it('nao vaza mensagem crua do servidor quando ocorre falha 500 ao retificar', async () => {

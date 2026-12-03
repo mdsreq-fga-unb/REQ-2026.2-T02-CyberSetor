@@ -17,6 +17,8 @@ function goal(
   return {
     id,
     ordem,
+    numero: String(ordem),
+    etapas: 0,
     origem: 'PROJETO',
     objetivo,
     descricao: objetivo,
@@ -221,6 +223,61 @@ describe('ProjectReportWizard', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Meta 9')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Emitir relatório' })).toBeDisabled();
+  });
+
+  it('a meta com etapas fica fora da conferencia e cada etapa aparece pelo numero', async () => {
+    const step1 = { ...goal('e1', 1, 'Ensaios abertos', 'CUMPRIDA'), numero: '1.1' };
+    const step2 = {
+      ...goal('e2', 2, 'Desfile de encerramento', 'PARCIALMENTE_CUMPRIDA'),
+      numero: '1.2',
+    };
+    const parent = { ...goal('m1', 1, 'Formar a bateria', null), numero: '1', etapas: 2 };
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({
+        status: 200,
+        body: { ...PREVIEW, metas: [parent, step1, step2] },
+      }),
+      [`POST /projects/${PROJECT_ID}/reports/finalize`]: () => ({
+        status: 422,
+        body: {
+          code: 'REPORT_FINALIZATION_BLOCKED',
+          message: 'Há metas pendentes.',
+          details: {
+            pendencias: [
+              {
+                metaId: 'e9',
+                ordem: 1,
+                numero: '2.1',
+                descricao: 'Etapa fora da prévia',
+                motivo: 'SEM_RESULTADO_REGISTRADO',
+              },
+            ],
+          },
+        },
+      }),
+    });
+    renderWizard();
+    chooseOctober();
+
+    expect(await screen.findByText('Etapa 1.1 · Ensaios abertos')).toBeInTheDocument();
+    expect(screen.getByText('Etapa 1.2 · Desfile de encerramento')).toBeInTheDocument();
+    expect(screen.queryByText(/Formar a bateria/)).not.toBeInTheDocument();
+
+    fireEvent.click(step('Emitir'));
+    expect(screen.getByText('2 de 2')).toBeInTheDocument();
+    const pending = screen.getByRole('region', { name: 'O que falta para emitir' });
+    expect(within(pending).getByText('Etapa 1.2')).toBeInTheDocument();
+    expect(within(pending).queryByText('Meta 1')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Justificar' }));
+    fireEvent.change(screen.getByLabelText('Justificativa da etapa 1.2'), {
+      target: { value: 'Chuva no dia do desfile.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir para a emissão' }));
+    expect(screen.getByText('Nada pendente. O relatório pode ser emitido.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir relatório' }));
+
+    expect(await screen.findByText('Etapa 2.1')).toBeInTheDocument();
   });
 
   it('quem nao e da gestao confere o periodo sem emitir', async () => {

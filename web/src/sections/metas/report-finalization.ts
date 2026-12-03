@@ -52,6 +52,7 @@ export function readReportPendencias(details: unknown): ReportPendencia[] {
     result.push({
       metaId: item.metaId,
       ordem: item.ordem,
+      numero: typeof item.numero === 'string' ? item.numero : String(item.ordem),
       descricao: item.descricao,
       motivo: item.motivo,
       alcance: isGoalReach(item.alcance) ? item.alcance : null,
@@ -62,10 +63,15 @@ export function readReportPendencias(details: unknown): ReportPendencia[] {
   return result;
 }
 
+/** "Meta 1" ou "Etapa 1.2". */
+export function reportGoalLabel(goal: { numero: string }): string {
+  return `${goal.numero.includes('.') ? 'Etapa' : 'Meta'} ${goal.numero}`;
+}
+
 /**
  * Avalia quais pendências ainda impedem a finalização do relatório no período,
- * combinando as metas ativas da prévia (excluindo rascunhos conforme RN-02)
- * com as justificativas já digitadas na tela.
+ * combinando as metas ativas da prévia (excluindo rascunhos conforme RN-02 e a meta com etapas,
+ * apurada em cada etapa) com as justificativas já digitadas na tela.
  */
 export function computePendingReportItems(
   goals: readonly ReportPreviewGoal[],
@@ -74,12 +80,13 @@ export function computePendingReportItems(
   const pendencias: ReportPendencia[] = [];
 
   for (const goal of goals) {
-    if (goal.rascunho) continue;
+    if (goal.rascunho || goal.etapas > 0) continue;
 
     if (!goal.resultado || !goal.status) {
       pendencias.push({
         metaId: goal.id,
         ordem: goal.ordem,
+        numero: goal.numero,
         descricao: goal.descricao,
         motivo: 'SEM_RESULTADO_REGISTRADO',
         alcance: null,
@@ -94,6 +101,7 @@ export function computePendingReportItems(
         pendencias.push({
           metaId: goal.id,
           ordem: goal.ordem,
+          numero: goal.numero,
           descricao: goal.descricao,
           motivo: 'SEM_JUSTIFICATIVA',
           alcance: goal.status,
