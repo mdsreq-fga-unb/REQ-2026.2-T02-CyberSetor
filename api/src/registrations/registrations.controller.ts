@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Res,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -94,6 +104,13 @@ export class RegistrationsController {
     @CurrentUser() user: ValidSession,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AssistedRegistrationResponse> {
+    // Reaproveitar um cadastro lê dado pessoal pelo id: a ficha completa é só do Núcleo.
+    if (body.reaproveitarParticipanteId && user.perfil !== Perfil.NUCLEO_PEDAGOGICO) {
+      throw new ForbiddenException({
+        code: 'FORBIDDEN',
+        message: 'Seu perfil não reaproveita cadastro de participante.',
+      });
+    }
     return this.assisted.create(id, body, actorOf(user, res));
   }
 }

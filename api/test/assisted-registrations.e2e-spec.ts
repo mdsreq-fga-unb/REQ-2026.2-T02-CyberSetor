@@ -418,6 +418,23 @@ describe('Inscrição presencial assistida e detecção de duplicidade (HU-08 / 
       expect(participantesDepois).toBe(participantesAntes); // Não duplicou
     });
 
+    it('a gestão não reaproveita cadastro pelo id: recebe 403 e nada é gravado', async () => {
+      const inscricoesAntes = await prisma.inscricao.count();
+
+      const res = await as(Perfil.PRESIDENCIA_GESTAO).post(
+        `/v1/activities/${atividadeId}/registration/assisted`,
+        {
+          reaproveitarParticipanteId: participanteExistenteId,
+          versaoAviso: DATA_NOTICE.versao,
+          autorizaComunicados: true,
+          autorizaImagem: true,
+        },
+      );
+
+      expect(res.status).toBe(403);
+      expect(await prisma.inscricao.count()).toBe(inscricoesAntes);
+    });
+
     it('a lista de inscritos indica o cadastro que já existia antes da inscrição (RF22, D2 de 29/10)', async () => {
       const res = await nucleo().get(`/v1/activities/${atividadeId}/registrations`);
       expect(res.status).toBe(200);
