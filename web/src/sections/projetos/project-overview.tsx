@@ -336,7 +336,12 @@ export function ProjectOverview({
   const requirements = useRequirements(instrument?.id ?? '');
   const goalForm = useDialogState<{ goal: Goal | null }>();
   const activityForm = useDialogState<{ activity: null }>();
-  const starting = goals && activities && (goals.length === 0 || activities.length === 0);
+  const starting =
+    goals &&
+    activities &&
+    (goals.length === 0 ||
+      activities.length === 0 ||
+      activities.every((activity) => activity.inscricao === null));
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">

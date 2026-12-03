@@ -345,10 +345,27 @@ describe('visao geral: pendencias e primeiros passos', () => {
     expect(screen.queryByRole('button', { name: 'Abrir' })).not.toBeInTheDocument();
   });
 
-  it('projeto com metas e atividades nao mostra os primeiros passos', async () => {
+  it('com metas e atividades, o cartao fica enquanto nenhuma atividade tem inscricao e some na primeira', async () => {
     await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' });
-    renderOverview();
+    const team = { id: 's', nome: 'Música', ativo: true };
+    const goals = [{ ...GOAL, setor: team }];
+    renderOverview({ goals, activities: [ACTIVITY] });
 
+    const items = within(
+      screen.getByRole('list', { name: 'Primeiros passos do projeto' }),
+    ).getAllByRole('listitem');
+    expect(items[4]).toHaveAttribute('aria-current', 'step');
+    expect(items[4]).toHaveTextContent('Abrir as inscrições');
+    fireEvent.click(within(items[4]).getByRole('button', { name: 'Abrir' }));
+    expect(push).toHaveBeenCalledWith(
+      `/instrumentos/${INSTRUMENT_ID}/projetos/${PROJECT_ID}/atividades/atividade/inscricao`,
+    );
+    cleanup();
+
+    renderOverview({
+      goals,
+      activities: [{ ...ACTIVITY, inscricao: { id: 'i' } } as unknown as Activity],
+    });
     await screen.findByRole('heading', { name: 'Metas por equipe' });
     expect(screen.queryByRole('heading', { name: 'Primeiros passos' })).not.toBeInTheDocument();
   });
