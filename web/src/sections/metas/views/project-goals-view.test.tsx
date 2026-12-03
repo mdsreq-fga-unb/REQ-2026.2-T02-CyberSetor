@@ -557,6 +557,29 @@ describe('metas do projeto', () => {
     expect(screen.getAllByRole('menuitem')).toHaveLength(1);
   });
 
+  it('no plano de projeto inativo, a gestao completa so a identificacao e nao ve texto das outras partes', async () => {
+    await signedInAs(
+      'PRESIDENCIA_GESTAO',
+      page(
+        [RASCUNHO],
+        {
+          [`GET /projects/${PROJECT.id}/plan-versions`]: () => ({
+            status: 200,
+            body: { versoes: [], repactuadas: [], foraDaVigencia: [] },
+          }),
+          [`GET /projects/${PROJECT.id}/files`]: () => ({ status: 200, body: [] }),
+        },
+        { instrument: { ...INSTRUMENT, ativo: false, numeroInstrumento: null } },
+      ),
+    );
+    renderView(INSTRUMENT.id, { tab: 'plano' });
+
+    const parts = await screen.findByRole('list', { name: 'Partes do plano de trabalho' });
+    expect(within(parts).getByRole('button', { name: 'Completar identificação' })).toBeVisible();
+    expect(within(parts).getAllByRole('button')).toHaveLength(1);
+    expect(within(parts).queryByText(/a gestão/)).not.toBeInTheDocument();
+  });
+
   it('edita a meta, apaga indicador, modalidade e prazo, e envia a versao lida', async () => {
     const calls = await signedInAs(
       'PRESIDENCIA_GESTAO',
