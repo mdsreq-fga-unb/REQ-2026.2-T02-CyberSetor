@@ -432,7 +432,15 @@ describe('Inscrição presencial assistida e detecção de duplicidade (HU-08 / 
       );
 
       expect(res.status).toBe(403);
+      expect((res.body as { code: string }).code).toBe('NOT_PARTICIPANT_READER');
       expect(await prisma.inscricao.count()).toBe(inscricoesAntes);
+      const trilha = await prisma.trilhaAuditoria.findFirstOrThrow({
+        where: { acao: 'ACCESS_DENIED', entidade: 'atividade', entidadeId: atividadeId },
+      });
+      expect(trilha).toMatchObject({
+        usuarioId: userIds[Perfil.PRESIDENCIA_GESTAO],
+        depois: { operacao: 'ASSISTED_REUSE_PARTICIPANT' },
+      });
     });
 
     it('a lista de inscritos indica o cadastro que já existia antes da inscrição (RF22, D2 de 29/10)', async () => {

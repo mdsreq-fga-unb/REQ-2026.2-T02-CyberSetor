@@ -282,7 +282,13 @@ describe('Encaminhar meta (e2e)', () => {
         ({ entidadeId }) => entidadeId,
       ),
     ).toEqual([outra]);
-    expect(send.mock.calls[0][0].subject).toBe('Meta 1 do P01 encaminhada');
+    expect(send.mock.calls[0][0]).toMatchObject({
+      to: 'responsavel@instituto.test',
+      subject: 'Meta 1 do P01 encaminhada',
+    });
+    expect(
+      (await prisma.avisoEmail.findMany({ select: { metaId: true } })).map(({ metaId }) => metaId),
+    ).toEqual([outra]);
   });
 
   it('instrumento inativo nao aceita encaminhamento', async () => {

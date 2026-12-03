@@ -731,7 +731,11 @@ describe('Emissão, bloqueio e retificação de relatórios de execução (e2e)'
       (await as(Perfil.PRESIDENCIA_GESTAO).get(`/v1/projects/${projetoId}/reports`).expect(200))
         .body as ReportResponse[]
     )[0].metas[0];
-    expect(lido).toMatchObject({ id: antes.id, numero: String(antes.metaOrdem) });
+    expect(lido).toMatchObject({
+      id: antes.id,
+      numero: String(antes.metaOrdem),
+      posicao: antes.metaOrdem,
+    });
   });
 
   it('recusa dupla finalização ou períodos sobrepostos (409) e permite períodos disjuntos como versão 1', async () => {
