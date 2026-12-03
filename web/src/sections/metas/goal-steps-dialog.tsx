@@ -56,7 +56,11 @@ export function GoalStepsDialog({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!goal || lines.length === 0 || tooMany) return;
+    if (!goal || tooMany) return;
+    if (lines.length === 0) {
+      setFailure('Cole ao menos uma linha com o texto da etapa.');
+      return;
+    }
     setFailure(null);
     try {
       const created = await add.mutateAsync({ goal, linhas: lines });
@@ -86,7 +90,10 @@ export function GoalStepsDialog({
                 placeholder={
                   'Etapa 1.1 - Preparação do desfile\nEtapa 1.2 - Desfile de encerramento'
                 }
-                onChange={(event) => setText(event.target.value)}
+                onChange={(event) => {
+                  setText(event.target.value);
+                  setFailure(null);
+                }}
               />
               <FieldDescription id="etapas-coladas-ajuda">
                 Pode copiar do quadro de etapas do plano assinado: o número do começo da linha
@@ -122,7 +129,7 @@ export function GoalStepsDialog({
               </p>
             )}
             <DialogFooter>
-              <Button type="submit" disabled={add.isPending || lines.length === 0 || tooMany}>
+              <Button type="submit" disabled={add.isPending || tooMany}>
                 {add.isPending ? 'Salvando…' : 'Criar etapas'}
               </Button>
             </DialogFooter>

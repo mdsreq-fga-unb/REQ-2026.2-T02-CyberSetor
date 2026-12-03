@@ -1549,7 +1549,12 @@ describe('metas do projeto', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Ações da meta 2' }));
       fireEvent.click(await screen.findByRole('menuitem', { name: 'Colar etapas' }));
       const dialog = await screen.findByRole('dialog', { name: 'Colar etapas na meta 2' });
-      expect(within(dialog).getByRole('button', { name: 'Criar etapas' })).toBeDisabled();
+      fill('Etapas, uma por linha', '\n  \n');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Criar etapas' }));
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Cole ao menos uma linha com o texto da etapa.',
+      );
+      expect(calls.some((call) => call.key === `POST /goals/${SOLTA.id}/steps`)).toBe(false);
       fill('Etapas, uma por linha', 'Etapa 2.1 - Inscrições\n\n2.2) Oficinas');
       const preview = within(dialog).getByRole('region', { name: 'Vai criar 2 etapas' });
       expect(
