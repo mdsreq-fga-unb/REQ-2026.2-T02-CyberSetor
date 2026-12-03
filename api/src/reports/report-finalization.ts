@@ -9,6 +9,7 @@ export type ReportPendenciaMotivo = (typeof REPORT_PENDENCIA_MOTIVOS)[number];
 export interface ReportPendencia {
   metaId: string;
   ordem: number;
+  numero: string;
   descricao: string;
   motivo: ReportPendenciaMotivo;
   alcance: AlcanceMeta | null;
@@ -86,6 +87,7 @@ export function evaluateReportGoals(
       pendencias.push({
         metaId: goal.id,
         ordem: goal.ordem,
+        numero: goal.numero,
         descricao: goal.descricao,
         motivo: 'SEM_RESULTADO_REGISTRADO',
         alcance: null,
@@ -106,6 +108,7 @@ export function evaluateReportGoals(
       pendencias.push({
         metaId: goal.id,
         ordem: goal.ordem,
+        numero: goal.numero,
         descricao: goal.descricao,
         motivo: 'SEM_JUSTIFICATIVA',
         alcance: goal.status,

@@ -120,6 +120,23 @@ describe('report-finalization (RN-02, RN-11, CA-05a.2, CA-05a.7)', () => {
     });
   });
 
+  it('leva o numero completo da etapa nas pendencias', () => {
+    const etapa = makeGoal({
+      id: 'etapa',
+      ordem: 2,
+      metaPaiId: 'mae',
+      numero: '1.2',
+      resultado: null,
+      percentual: null,
+      status: null,
+    });
+
+    expect(evaluateReportGoals([etapa])).toMatchObject({
+      kind: 'blocked',
+      pendencias: [{ ordem: 2, numero: '1.2' }],
+    });
+  });
+
   it('bloqueia quando há meta ativa sem resultado registrado (CA-05a.7)', () => {
     const semResultado = makeGoal({
       id: 'meta-sem-res',
@@ -137,6 +154,7 @@ describe('report-finalization (RN-02, RN-11, CA-05a.2, CA-05a.7)', () => {
         {
           metaId: 'meta-sem-res',
           ordem: 2,
+          numero: '2',
           descricao: 'Apresentação aberta ao público',
           motivo: 'SEM_RESULTADO_REGISTRADO',
           alcance: null,
@@ -169,6 +187,7 @@ describe('report-finalization (RN-02, RN-11, CA-05a.2, CA-05a.7)', () => {
         {
           metaId: 'meta-parcial',
           ordem: 1,
+          numero: '1',
           descricao: 'Meta parcial',
           motivo: 'SEM_JUSTIFICATIVA',
           alcance: AlcanceMeta.PARCIALMENTE_CUMPRIDA,
@@ -177,6 +196,7 @@ describe('report-finalization (RN-02, RN-11, CA-05a.2, CA-05a.7)', () => {
         {
           metaId: 'meta-zero',
           ordem: 2,
+          numero: '2',
           descricao: 'Meta não cumprida',
           motivo: 'SEM_JUSTIFICATIVA',
           alcance: AlcanceMeta.NAO_CUMPRIDA,
@@ -275,6 +295,7 @@ describe('report-finalization (RN-02, RN-11, CA-05a.2, CA-05a.7)', () => {
         {
           metaId: 'meta-novo-res',
           ordem: 2,
+          numero: '2',
           descricao: 'Meta que subiu de 50% para 80%',
           motivo: 'SEM_JUSTIFICATIVA',
           alcance: AlcanceMeta.PARCIALMENTE_CUMPRIDA,

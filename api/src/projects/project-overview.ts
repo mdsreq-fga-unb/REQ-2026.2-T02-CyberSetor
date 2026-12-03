@@ -7,6 +7,7 @@ export interface OverviewActivity {
 export interface OverviewGoal {
   id: string;
   ordem: number;
+  numero: string;
   objetivo: string;
   concluida: boolean;
   rascunho: boolean;
@@ -17,6 +18,7 @@ export interface OverviewGoal {
 export interface MissingEvidence {
   metaId: string;
   metaOrdem: number;
+  numero: string;
   metaObjetivo: string;
   atividadeId: string;
   atividadeTitulo: string;
@@ -48,6 +50,7 @@ export function missingEvidence(goals: OverviewGoal[], today: string): MissingEv
       {
         metaId: goal.id,
         metaOrdem: goal.ordem,
+        numero: goal.numero,
         metaObjetivo: goal.objetivo,
         atividadeId: atividade.id,
         atividadeTitulo: atividade.titulo,

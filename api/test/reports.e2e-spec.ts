@@ -370,6 +370,7 @@ describe('Emissão, bloqueio e retificação de relatórios de execução (e2e)'
       {
         metaId: meta.id,
         ordem: 1,
+        numero: '1',
         descricao: 'Realizar oficinas com 100 participantes',
         motivo: 'SEM_RESULTADO_REGISTRADO',
         alcance: null,
@@ -417,6 +418,7 @@ describe('Emissão, bloqueio e retificação de relatórios de execução (e2e)'
       {
         metaId: metaSem2.id,
         ordem: 2,
+        numero: '2',
         descricao: 'Meta do 2º semestre de 2025',
         motivo: 'SEM_RESULTADO_REGISTRADO',
         alcance: null,
@@ -462,6 +464,7 @@ describe('Emissão, bloqueio e retificação de relatórios de execução (e2e)'
       {
         metaId: metaQuant.id,
         ordem: 1,
+        numero: '1',
         descricao: 'Realizar oficinas com 100 participantes',
         motivo: 'SEM_JUSTIFICATIVA',
         alcance: AlcanceMeta.PARCIALMENTE_CUMPRIDA,
@@ -470,6 +473,7 @@ describe('Emissão, bloqueio e retificação de relatórios de execução (e2e)'
       {
         metaId: metaQual.id,
         ordem: 2,
+        numero: '2',
         descricao: 'Realizar mostra aberta à comunidade',
         motivo: 'SEM_JUSTIFICATIVA',
         alcance: AlcanceMeta.NAO_CUMPRIDA,
@@ -860,6 +864,7 @@ describe('Emissão, bloqueio e retificação de relatórios de execução (e2e)'
       {
         metaId: metaMudou.id,
         ordem: 1,
+        numero: '1',
         descricao: 'Meta com resultado revisto',
         motivo: 'SEM_JUSTIFICATIVA',
         alcance: AlcanceMeta.PARCIALMENTE_CUMPRIDA,

@@ -134,6 +134,7 @@ export class ProjectsService {
         select: {
           id: true,
           ordem: true,
+          metaPai: { select: { ordem: true } },
           objetivo: true,
           situacao: true,
           indicador: true,
@@ -183,6 +184,7 @@ export class ProjectsService {
           .map((goal) => ({
             id: goal.id,
             ordem: goal.ordem,
+            numero: goalNumber(goal.ordem, goal.metaPai),
             objetivo: goal.objetivo,
             concluida: goal.situacao === SituacaoMeta.CONCLUIDA,
             rascunho: draftFields({ ...goal, etapas: 0 }).length > 0,

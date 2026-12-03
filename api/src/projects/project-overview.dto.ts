@@ -7,6 +7,9 @@ export class MissingEvidenceResponse {
   @ApiProperty()
   metaOrdem!: number;
 
+  @ApiProperty({ description: 'Número da folha: "1" para meta, "1.2" para etapa' })
+  numero!: string;
+
   @ApiProperty()
   metaObjetivo!: string;
 

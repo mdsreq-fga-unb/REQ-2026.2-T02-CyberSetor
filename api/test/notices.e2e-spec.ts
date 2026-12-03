@@ -202,6 +202,28 @@ describe('Avisos de meta por e-mail (e2e)', () => {
     expect(novo.html).not.toContain('P01, meta 1');
   });
 
+  it('a etapa sai no resumo com o numero completo', async () => {
+    const mae = await goal(null);
+    await prisma.meta.create({
+      data: {
+        projetoId,
+        metaPaiId: mae.id,
+        ordem: 2,
+        origem: OrigemMeta.INSTITUTO,
+        objetivo: 'Ensaios',
+        descricao: 'Ensaios',
+        periodoFim: day(brasilia(3)),
+        responsavelId: ids[RESPONSAVEL],
+      },
+    });
+
+    await notices.runDaily();
+
+    const [resumo] = send.mock.calls[0];
+    expect(resumo.html).toContain('P01, meta 1.2');
+    expect(resumo.html).not.toContain('P01, meta 2');
+  });
+
   it('prazo novo gera aviso novo', async () => {
     const meta = await goal(brasilia(10));
     await notices.runDaily();
@@ -472,6 +494,40 @@ describe('Avisos de meta por e-mail (e2e)', () => {
         .send({ from: '2025-01-01', to: '2025-06-30' })
         .expect(422);
     }
+
+    it('a trava aponta a etapa pelo numero completo', async () => {
+      const mae = await goal(null);
+      await prisma.meta.create({
+        data: {
+          projetoId,
+          metaPaiId: mae.id,
+          ordem: 2,
+          origem: OrigemMeta.EDITAL,
+          objetivo: 'Ensaios',
+          descricao: 'Ensaios abertos',
+          indicador: 'Ensaios',
+          modalidadeAfericao: ModalidadeAfericao.QUANTITATIVA,
+          parametroPlanejado: '4',
+          unidade: 'ensaios',
+          periodoInicio: day('2025-01-10'),
+          periodoFim: day('2025-06-30'),
+          formaComprovacao: 'Lista de presença',
+          responsavelId: ids[RESPONSAVEL],
+        },
+      });
+
+      const res = await finalize();
+
+      expect(
+        (res.body as { details: { pendencias: { numero: string }[] } }).details.pendencias.map(
+          ({ numero }) => numero,
+        ),
+      ).toEqual(['1.2']);
+      await vi.waitFor(() => {
+        expect(send).toHaveBeenCalledTimes(1);
+      });
+      expect(send.mock.calls[0][0].text).toContain('Meta 1.2: sem resultado registrado');
+    });
 
     it('notifica a coordenação e a gestão uma vez por dia, menos quem tentou, sem mudar a recusa', async () => {
       await blockedGoal();

@@ -44,6 +44,7 @@ const PROJECT = {
 const GOAL = {
   id: true,
   ordem: true,
+  metaPai: { select: { ordem: true } },
   periodoFim: true,
   situacao: true,
   responsavel: RECIPIENT,
@@ -113,8 +114,8 @@ function active(...people: (Recipient | null)[]): Recipient[] {
   return [...unique.values()];
 }
 
-function goalLabel(goal: Pick<GoalRow, 'ordem' | 'projeto'>): string {
-  return `${goal.projeto.codigo}, meta ${goal.ordem}`;
+function goalLabel(goal: Pick<GoalRow, 'ordem' | 'metaPai' | 'projeto'>): string {
+  return `${goal.projeto.codigo}, meta ${goalNumber(goal.ordem, goal.metaPai)}`;
 }
 
 function linesOf(items: DigestItem[], tipo: TipoAvisoEmail): GoalLine[] {
@@ -182,7 +183,7 @@ export class NoticesService {
             projeto: project.codigo,
             periodo: `${brazilianDate(report.from)} a ${brazilianDate(report.to)}`,
             pendencias: report.pendencias.map(
-              ({ ordem, motivo }) => `Meta ${ordem}: ${PENDENCY_LABEL[motivo]}.`,
+              ({ numero, motivo }) => `Meta ${numero}: ${PENDENCY_LABEL[motivo]}.`,
             ),
             url: this.projectUrl(project, 'relatorios'),
           }),
@@ -200,7 +201,6 @@ export class NoticesService {
         where: { id: metaId },
         select: {
           ...GOAL,
-          metaPai: { select: { ordem: true } },
           setor: { select: { nome: true } },
         },
       });

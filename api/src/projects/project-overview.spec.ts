@@ -6,6 +6,7 @@ function goal(overrides: Partial<OverviewGoal> = {}): OverviewGoal {
   return {
     id: 'meta-1',
     ordem: 1,
+    numero: '1',
     objetivo: 'Oficinas de dança',
     concluida: false,
     rascunho: false,
@@ -25,11 +26,18 @@ describe('comprovacoes que faltam na visao geral', () => {
       {
         metaId: 'meta-1',
         metaOrdem: 1,
+        numero: '1',
         metaObjetivo: 'Oficinas de dança',
         atividadeId: 'a2',
         atividadeTitulo: 'Oficina 2',
         atividadeData: '2026-11-10',
       },
+    ]);
+  });
+
+  it('leva o numero completo da etapa, e nao so a ordem dentro da meta', () => {
+    expect(missingEvidence([goal({ ordem: 2, numero: '1.2' })], TODAY)).toMatchObject([
+      { metaOrdem: 2, numero: '1.2' },
     ]);
   });
 

@@ -24,6 +24,7 @@ interface OverviewBody {
   comprovacoesFaltando: {
     metaId: string;
     metaOrdem: number;
+    numero: string;
     metaObjetivo: string;
     atividadeId: string;
     atividadeTitulo: string;
@@ -215,6 +216,9 @@ describe('Visao geral do projeto (e2e)', () => {
       comArquivoAntigo,
     ]);
     await activity('Oficina futura', 5, [semArquivo]);
+    const mae = await goal(4, {});
+    const etapa = await goal(2, { ...COMPLETE, metaPaiId: mae });
+    await activity('Oficina da etapa', -5, [etapa]);
     await evidence(comArquivoDoDia, -5);
     await evidence(comArquivoAntigo, -20);
     await evidence(comArquivoAntigo, -1, true);
@@ -226,12 +230,14 @@ describe('Visao geral do projeto (e2e)', () => {
       {
         metaId: semArquivo,
         metaOrdem: 1,
+        numero: '1',
         metaObjetivo: 'Objetivo 1',
         atividadeId: recente,
         atividadeTitulo: 'Oficina recente',
         atividadeData: day(-5),
       },
-      expect.objectContaining({ metaId: comArquivoAntigo, atividadeId: recente }),
+      expect.objectContaining({ metaId: etapa, metaOrdem: 2, numero: '4.2' }),
+      expect.objectContaining({ metaId: comArquivoAntigo, atividadeId: recente, numero: '3' }),
     ]);
   });
 
@@ -239,12 +245,18 @@ describe('Visao geral do projeto (e2e)', () => {
     const concluida = await goal(1, { ...COMPLETE, situacao: SituacaoMeta.CONCLUIDA });
     const rascunho = await goal(2, {});
     const soFutura = await goal(3);
-    await activity('Oficina realizada', -3, [concluida, rascunho]);
+    const pendente = await goal(4);
+    const mae = await goal(5, {});
+    const etapaDaMae = await goal(1, { ...COMPLETE, metaPaiId: mae });
+    await activity('Oficina realizada', -3, [concluida, rascunho, pendente, mae]);
     await activity('Oficina futura', 3, [soFutura]);
+    await evidence(etapaDaMae, -3);
 
     const res = await overview(Perfil.NUCLEO_PEDAGOGICO).expect(200);
 
-    expect((res.body as OverviewBody).comprovacoesFaltando).toEqual([]);
+    expect((res.body as OverviewBody).comprovacoesFaltando.map(({ metaId }) => metaId)).toEqual([
+      pendente,
+    ]);
   });
 
   it('lista as atividades com inscricao aguardando confirmacao, com as contagens', async () => {
