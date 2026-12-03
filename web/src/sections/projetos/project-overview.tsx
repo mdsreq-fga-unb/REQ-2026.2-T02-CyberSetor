@@ -1,8 +1,19 @@
+import { useRouter } from 'next/navigation';
+import { useSession } from '@/auth/hooks/use-session';
+import type { Perfil } from '@/auth/types';
 import { Steps, type Step } from '@/components/steps';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { toast } from '@/components/ui/toast';
+import { useDialogState } from '@/hooks/use-dialog-state';
 import { formatActivityWhen, formatDate, formatMoney, todayInBrasilia } from '@/lib/br';
+import { useProject } from '@/queries/projetos';
+import { useRequirements } from '@/queries/requisitos';
+import { paths } from '@/routes/paths';
+import { ActivityFormDialog } from '../atividades/activity-form-dialog';
+import { GoalFormDialog } from '../metas/goal-form-dialog';
+import { goalLabel, leaves } from '../metas/goal-tree';
 import type { Activity } from '@/types/atividades';
 import type { Instrument } from '@/types/instrumentos';
 import type { Goal } from '@/types/metas';
@@ -49,14 +60,54 @@ export function upcomingActivities(activities: Activity[], today: string): Activ
 
 type OverviewTab = 'metas' | 'atividades';
 
-export function firstSteps(
-  goals: Goal[],
-  activities: Activity[],
-  onOpenTab: (tab: OverviewTab) => void,
-): Step[] {
-  const go = (tab: OverviewTab, label: string) => (
-    <Button onClick={() => onOpenTab(tab)}>{label}</Button>
-  );
+const GOAL_EDITORS: readonly Perfil[] = ['PRESIDENCIA_GESTAO'];
+const ACTIVITY_EDITORS: readonly Perfil[] = ['PRESIDENCIA_GESTAO', 'NUCLEO_PEDAGOGICO'];
+
+export interface StepContext {
+  perfil: Perfil | undefined;
+  active: boolean;
+  instrumentId: string | undefined;
+  projectId: string | undefined;
+  onNewGoal: () => void;
+  onEditGoal: (goal: Goal) => void;
+  onNewActivity: () => void;
+}
+
+function OpenRegistrationButton({ href }: { href: string }) {
+  const router = useRouter();
+  return <Button onClick={() => router.push(href)}>Abrir</Button>;
+}
+
+/** Botão para quem resolve o passo com o projeto ativo; texto para quem não resolve; nada para a Gestão com o projeto inativo. */
+function stepAction(
+  context: StepContext,
+  editors: readonly Perfil[],
+  hint: string,
+  button: React.ReactNode,
+): React.ReactNode {
+  if (!context.perfil || !editors.includes(context.perfil)) {
+    return (
+      <span className="w-full pl-10 text-sm text-muted-foreground sm:w-auto sm:shrink-0 sm:pl-0">
+        {hint}
+      </span>
+    );
+  }
+  return context.active ? button : null;
+}
+
+const pendingMeans = (goal: Goal) => goal.rascunho || goal.setor === null;
+
+export function firstSteps(goals: Goal[], activities: Activity[], context: StepContext): Step[] {
+  const firstPending = leaves(goals).find(pendingMeans) ?? goals.find(pendingMeans);
+  const unregistered = activities.find((activity) => activity.inscricao === null);
+  const registrationHref =
+    unregistered && context.instrumentId && context.projectId
+      ? paths.dashboard.activityRegistration(
+          context.instrumentId,
+          context.projectId,
+          unregistered.id,
+        )
+      : null;
   return [
     {
       id: 'instrumento',
@@ -69,28 +120,48 @@ export function firstSteps(
       title: 'Cadastrar as metas do plano de trabalho',
       description: 'cada meta com o indicador e o resultado planejado',
       done: goals.length > 0,
-      action: go('metas', 'Começar'),
+      action: stepAction(
+        context,
+        GOAL_EDITORS,
+        'a gestão completa',
+        <Button onClick={context.onNewGoal}>Começar</Button>,
+      ),
     },
     {
       id: 'meios',
       title: 'Informar meios de aferição, período e equipe de cada meta',
       description: 'meta sem esses dados fica em rascunho e não entra no relatório',
-      done: goals.length > 0 && goals.every((goal) => !goal.rascunho && goal.setor !== null),
-      action: go('metas', 'Completar'),
+      done: goals.length > 0 && !goals.some(pendingMeans),
+      action: stepAction(
+        context,
+        GOAL_EDITORS,
+        'a gestão completa',
+        <Button onClick={() => firstPending && context.onEditGoal(firstPending)}>Completar</Button>,
+      ),
     },
     {
       id: 'atividades',
       title: 'Cadastrar as atividades de cada meta',
       description: 'a atividade diz a que meta atende',
       done: activities.length > 0,
-      action: go('atividades', 'Começar'),
+      action: stepAction(
+        context,
+        ACTIVITY_EDITORS,
+        'a gestão ou o Núcleo cadastra',
+        <Button onClick={context.onNewActivity}>Começar</Button>,
+      ),
     },
     {
       id: 'inscricoes',
       title: 'Abrir as inscrições',
       description: 'nas atividades que recebem participantes',
       done: activities.some((activity) => activity.inscricao !== null),
-      action: go('atividades', 'Abrir'),
+      action: stepAction(
+        context,
+        ACTIVITY_EDITORS,
+        'a gestão ou o Núcleo abre',
+        registrationHref && <OpenRegistrationButton href={registrationHref} />,
+      ),
     },
   ];
 }
@@ -251,6 +322,11 @@ export function ProjectOverview({
   const teams = goals ? teamSummaries(goals) : undefined;
   const upcoming = activities ? upcomingActivities(activities, todayInBrasilia()) : undefined;
   const overview = useProjectOverview(projectId);
+  const { session } = useSession();
+  const project = useProject(projectId ?? '');
+  const requirements = useRequirements(instrument?.id ?? '');
+  const goalForm = useDialogState<{ goal: Goal | null }>();
+  const activityForm = useDialogState<{ activity: null }>();
   const starting = goals && activities && (goals.length === 0 || activities.length === 0);
 
   return (
@@ -265,7 +341,15 @@ export function ProjectOverview({
           <CardContent>
             <Steps
               label="Primeiros passos do projeto"
-              steps={firstSteps(goals, activities, onOpenTab)}
+              steps={firstSteps(goals, activities, {
+                perfil: session?.perfil,
+                active: instrument?.ativo === true,
+                instrumentId: instrument?.id,
+                projectId,
+                onNewGoal: () => goalForm.show({ goal: null }),
+                onEditGoal: (goal) => goalForm.show({ goal }),
+                onNewActivity: () => activityForm.show({ activity: null }),
+              })}
             />
           </CardContent>
         </Card>
@@ -370,6 +454,29 @@ export function ProjectOverview({
           )}
         </CardContent>
       </Card>
+
+      {project.data && requirements.data && (
+        <GoalFormDialog
+          open={goalForm.open}
+          projectId={project.data.id}
+          execution={project.data}
+          requirements={requirements.data}
+          goal={goalForm.value?.goal ?? null}
+          onClose={goalForm.close}
+          onSaved={(goal) => toast.add({ type: 'success', title: `${goalLabel(goal)} salva` })}
+        />
+      )}
+      {project.data && (
+        <ActivityFormDialog
+          open={activityForm.open}
+          project={project.data}
+          activity={null}
+          onClose={activityForm.close}
+          onSaved={(activity) =>
+            toast.add({ type: 'success', title: `Atividade "${activity.titulo}" salva` })
+          }
+        />
+      )}
     </div>
   );
 }

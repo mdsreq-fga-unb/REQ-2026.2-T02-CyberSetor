@@ -3,12 +3,36 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { clearLocalSession, signIn } from '@/auth/session';
 import type { Activity } from '@/types/atividades';
 import type { Goal } from '@/types/metas';
-import { ProjectOverview } from './project-overview';
+import type { Instrument } from '@/types/instrumentos';
+import type { Perfil } from '@/auth/types';
+import { Steps } from '@/components/steps';
+import { ProjectOverview, firstSteps } from './project-overview';
 import type { ProjectOverviewData } from './overview-queries';
 
-const PROJECT_ID = '00000000-0000-4000-8000-000000000301';
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
-const GOAL = { id: 'meta', setor: null, alertaPrazo: null, rascunho: false } as unknown as Goal;
+const PROJECT_ID = '00000000-0000-4000-8000-000000000301';
+const INSTRUMENT_ID = '00000000-0000-4000-8000-000000000101';
+const INSTRUMENT = { id: INSTRUMENT_ID, ativo: true } as unknown as Instrument;
+const PROJECT = {
+  id: PROJECT_ID,
+  versao: 1,
+  instrumentoId: INSTRUMENT_ID,
+  codigo: 'P01',
+  titulo: 'Oficinas',
+  coordenador: { id: 'c', nome: 'Ana', ativo: true },
+  inicio: '2026-01-05',
+  fim: '2026-07-20',
+};
+
+const GOAL = {
+  id: 'meta',
+  requisitos: [],
+  setor: null,
+  alertaPrazo: null,
+  rascunho: false,
+} as unknown as Goal;
 const ACTIVITY = {
   id: 'atividade',
   titulo: 'Oficina',
@@ -48,17 +72,19 @@ function json(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), { status });
 }
 
-async function withOverview(status: number, body?: unknown) {
+async function withOverview(status: number, body?: unknown, perfil = 'PRESIDENCIA_GESTAO') {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
       if (url.endsWith('/auth/login')) {
         return json(200, {
           accessToken: 't',
-          perfil: 'PRESIDENCIA_GESTAO',
+          perfil,
           deveTrocarSenha: false,
         });
       }
+      if (url.endsWith(`/projects/${PROJECT_ID}`)) return json(200, PROJECT);
+      if (url.endsWith(`/instruments/${INSTRUMENT_ID}/requirements`)) return json(200, []);
       if (url.endsWith(`/projects/${PROJECT_ID}/overview`)) return json(status, body);
       return json(404, { code: 'NOT_FOUND', message: url });
     }),
@@ -71,7 +97,9 @@ function renderOverview({
   activities = [ACTIVITY],
   onOpenTab = vi.fn(),
   onOpenGoal = vi.fn(),
+  instrument = INSTRUMENT,
 }: {
+  instrument?: Instrument;
   goals?: Goal[];
   activities?: Activity[];
   onOpenTab?: (tab: 'metas' | 'atividades') => void;
@@ -82,6 +110,7 @@ function renderOverview({
     <QueryClientProvider client={client}>
       <ProjectOverview
         projectId={PROJECT_ID}
+        instrument={instrument}
         goals={goals}
         activities={activities}
         onOpenTab={onOpenTab}
@@ -123,7 +152,7 @@ describe('visao geral: pendencias e primeiros passos', () => {
     renderOverview();
 
     await screen.findByRole('heading', { name: 'Metas por equipe' });
-    await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledTimes(4));
     expect(
       screen.queryByRole('heading', { name: /Comprovações que faltam/ }),
     ).not.toBeInTheDocument();
@@ -137,7 +166,7 @@ describe('visao geral: pendencias e primeiros passos', () => {
     await withOverview(200, { comprovacoesFaltando: [], inscricoesAguardando: [] });
     renderOverview();
 
-    await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledTimes(4));
     expect(
       screen.queryByRole('heading', { name: /Comprovações que faltam/ }),
     ).not.toBeInTheDocument();
@@ -148,29 +177,153 @@ describe('visao geral: pendencias e primeiros passos', () => {
 
   it('projeto sem metas mostra os primeiros passos com o proximo destacado', async () => {
     await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' });
-    const { onOpenTab } = renderOverview({ goals: [], activities: [] });
+    renderOverview({ goals: [], activities: [] });
 
     const steps = screen.getByRole('list', { name: 'Primeiros passos do projeto' });
     const items = within(steps).getAllByRole('listitem');
     expect(items).toHaveLength(5);
     expect(items[0]).toHaveTextContent('Dados do instrumento (feito)');
     expect(items[1]).toHaveAttribute('aria-current', 'step');
-    fireEvent.click(within(items[1]).getByRole('button', { name: 'Começar' }));
-    expect(onOpenTab).toHaveBeenCalledWith('metas');
+    expect(within(items[1]).getByRole('button', { name: 'Começar' })).toBeInTheDocument();
   });
 
-  it('com metas completas e sem atividades, o proximo passo e cadastrar atividades', async () => {
+  it('a gestao abre Nova meta sobre a visao geral, sem trocar de aba nem de endereco', async () => {
     await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' });
+    const { onOpenTab } = renderOverview({ goals: [], activities: [] });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Começar' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Nova meta' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('list', { name: 'Primeiros passos do projeto', hidden: true }),
+    ).toBeInTheDocument();
+    expect(onOpenTab).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('Completar abre Editar meta da primeira meta pendente', async () => {
+    await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' });
+    renderOverview({ goals: [{ ...GOAL, ordem: 1, rascunho: true }], activities: [] });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Completar' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Editar meta 1' })).toBeInTheDocument();
+  });
+
+  it('Completar abre Editar etapa quando a primeira folha pendente e uma etapa', async () => {
+    await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' });
+    const team = { id: 's', nome: 'Música', ativo: true };
     renderOverview({
-      goals: [{ ...GOAL, setor: { id: 's', nome: 'Música', ativo: true } }],
+      goals: [
+        { ...GOAL, id: 'pai', ordem: 1, numero: '1', metaPaiId: null, setor: team },
+        {
+          ...GOAL,
+          id: 'etapa',
+          ordem: 1,
+          numero: '1.1',
+          metaPaiId: 'pai',
+          rascunho: true,
+          setor: team,
+        },
+      ],
       activities: [],
     });
 
+    fireEvent.click(await screen.findByRole('button', { name: 'Completar' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Editar etapa 1.1' })).toBeInTheDocument();
+  });
+
+  it('o Nucleo e o Adm.-fin. veem quem completa as metas, e a gestao ve o botao no mesmo passo', async () => {
+    for (const perfil of ['NUCLEO_PEDAGOGICO', 'ADMINISTRATIVO_FINANCEIRO']) {
+      await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' }, perfil);
+      renderOverview({ goals: [], activities: [] });
+
+      expect(await screen.findByText('a gestão completa')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Começar' })).not.toBeInTheDocument();
+      cleanup();
+      clearLocalSession();
+    }
+    await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' });
+    renderOverview({ goals: [], activities: [] });
+    expect(await screen.findByRole('button', { name: 'Começar' })).toBeInTheDocument();
+    expect(screen.queryByText('a gestão completa')).not.toBeInTheDocument();
+  });
+
+  it('o Nucleo cadastra atividade e o Adm.-fin. ve quem cadastra', async () => {
+    const team = { id: 's', nome: 'Música', ativo: true };
+    const done = [{ ...GOAL, setor: team }];
+
+    await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' }, 'NUCLEO_PEDAGOGICO');
+    renderOverview({ goals: done, activities: [] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Começar' }));
+    expect(await screen.findByRole('dialog', { name: 'Cadastrar atividade' })).toBeInTheDocument();
+    cleanup();
+    clearLocalSession();
+
+    await withOverview(
+      404,
+      { code: 'NOT_FOUND', message: 'Cannot GET' },
+      'ADMINISTRATIVO_FINANCEIRO',
+    );
+    renderOverview({ goals: done, activities: [] });
+    expect(await screen.findByText('a gestão ou o Núcleo cadastra')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Começar' })).not.toBeInTheDocument();
+  });
+
+  it('a gestao com o projeto inativo nao ve botao nem texto', async () => {
+    await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' });
+    renderOverview({ goals: [], activities: [] });
+    expect(await screen.findByRole('button', { name: 'Começar' })).toBeInTheDocument();
+    cleanup();
+
+    renderOverview({
+      goals: [],
+      activities: [],
+      instrument: { ...INSTRUMENT, ativo: false },
+    });
     const items = within(
       screen.getByRole('list', { name: 'Primeiros passos do projeto' }),
     ).getAllByRole('listitem');
-    expect(items[3]).toHaveAttribute('aria-current', 'step');
-    expect(items[3]).toHaveTextContent('Cadastrar as atividades de cada meta');
+    expect(items[1]).toHaveAttribute('aria-current', 'step');
+    expect(within(items[1]).queryByRole('button')).not.toBeInTheDocument();
+    expect(items[1]).not.toHaveTextContent('a gestão');
+  });
+
+  it('Abrir leva a Configurar inscricao da primeira atividade', () => {
+    const team = { id: 's', nome: 'Música', ativo: true };
+    const context = (perfil: Perfil) => ({
+      perfil,
+      active: true,
+      instrumentId: INSTRUMENT_ID,
+      projectId: PROJECT_ID,
+      onNewGoal: vi.fn(),
+      onEditGoal: vi.fn(),
+      onNewActivity: vi.fn(),
+    });
+    const activities = [
+      { ...ACTIVITY, id: 'sem-1' },
+      { ...ACTIVITY, id: 'sem-2' },
+    ];
+    const goals = [{ ...GOAL, setor: team }];
+
+    render(
+      <Steps label="Passos" steps={firstSteps(goals, activities, context('NUCLEO_PEDAGOGICO'))} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir' }));
+    expect(push).toHaveBeenCalledWith(
+      `/instrumentos/${INSTRUMENT_ID}/projetos/${PROJECT_ID}/atividades/sem-1/inscricao`,
+    );
+    cleanup();
+
+    render(
+      <Steps
+        label="Passos"
+        steps={firstSteps(goals, activities, context('ADMINISTRATIVO_FINANCEIRO'))}
+      />,
+    );
+    expect(screen.getByText('a gestão ou o Núcleo abre')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Abrir' })).not.toBeInTheDocument();
   });
 
   it('projeto com metas e atividades nao mostra os primeiros passos', async () => {
