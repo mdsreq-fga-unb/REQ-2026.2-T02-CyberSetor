@@ -28,6 +28,3 @@ FROM (
   LEFT JOIN "meta" AS pai ON pai."id" = m."meta_pai_id"
 ) AS ordenado
 WHERE ordenado."id" = rm."id";
-
-ALTER TABLE "relatorio_meta" ALTER COLUMN "numero" SET NOT NULL,
-ALTER COLUMN "posicao" SET NOT NULL;

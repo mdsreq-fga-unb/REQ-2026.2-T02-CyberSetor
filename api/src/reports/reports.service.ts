@@ -30,7 +30,7 @@ import type {
 
 const WITH_DETAILS = {
   emitidoPor: { select: { id: true, pessoa: { select: { nome: true } } } },
-  metas: { orderBy: { posicao: 'asc' } },
+  metas: { orderBy: [{ posicao: { sort: 'asc', nulls: 'last' } }, { metaOrdem: 'asc' }] },
   pdf: { select: { sha256: true, geradoEm: true } },
 } satisfies Prisma.RelatorioInclude;
 
@@ -64,8 +64,8 @@ export function toGoalItemResponse(row: ReportGoalRow): ReportGoalItemResponse {
     metaId: row.metaId,
     resultadoMetaId: row.resultadoMetaId,
     metaOrdem: row.metaOrdem,
-    numero: row.numero,
-    posicao: row.posicao,
+    numero: row.numero ?? String(row.metaOrdem),
+    posicao: row.posicao ?? row.metaOrdem,
     metaOrigem: row.metaOrigem,
     metaObjetivo: row.metaObjetivo,
     metaDescricao: row.metaDescricao,
@@ -353,7 +353,7 @@ export class ReportsService {
         const anterior = await tx.relatorio.findFirst({
           where: { id: reportId, projetoId: projectId },
           include: {
-            metas: { orderBy: { posicao: 'asc' } },
+            metas: { orderBy: [{ posicao: { sort: 'asc', nulls: 'last' } }, { metaOrdem: 'asc' }] },
             retificacao: { select: { id: true } },
             projeto: { include: { instrumento: true } },
           },

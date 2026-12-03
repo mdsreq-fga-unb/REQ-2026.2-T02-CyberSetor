@@ -648,9 +648,9 @@ model RelatorioMeta {
   resultadoMetaId         String              @map("resultado_meta_id") @db.Uuid
   metaOrdem               Int                 @map("meta_ordem")
   /// Número da folha na emissão ("1", "1.2").
-  numero                  String
+  numero                  String?
   /// Ordem da folha no relatório.
-  posicao                 Int
+  posicao                 Int?
   metaOrigem              OrigemMeta          @map("meta_origem")
   metaObjetivo            String              @map("meta_objetivo")
   metaDescricao           String              @map("meta_descricao")

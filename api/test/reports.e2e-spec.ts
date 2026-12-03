@@ -705,6 +705,31 @@ describe('Emissão, bloqueio e retificação de relatórios de execução (e2e)'
     });
   });
 
+  it('lê o relatório emitido por uma versão que não gravava o número e a posição da folha', async () => {
+    const meta = await createQuantitativeGoal({ parametroPlanejado: '10' });
+    await recordResult(meta.id, {
+      dataReferencia: '2025-06-15',
+      descricao: 'Dez oficinas comprovadas.',
+      valorAlcancado: 10,
+    });
+    await as(Perfil.PRESIDENCIA_GESTAO)
+      .post(`/v1/projects/${projetoId}/reports/finalize`, { from: '2025-01-01', to: '2025-06-30' })
+      .expect(201);
+    const antes = (
+      (await as(Perfil.PRESIDENCIA_GESTAO).get(`/v1/projects/${projetoId}/reports`).expect(200))
+        .body as ReportResponse[]
+    )[0].metas[0];
+    expect(antes).toMatchObject({ numero: String(antes.metaOrdem), posicao: 1 });
+
+    await prisma.$executeRawUnsafe('UPDATE relatorio_meta SET numero = NULL, posicao = NULL');
+
+    const lido = (
+      (await as(Perfil.PRESIDENCIA_GESTAO).get(`/v1/projects/${projetoId}/reports`).expect(200))
+        .body as ReportResponse[]
+    )[0].metas[0];
+    expect(lido).toMatchObject({ id: antes.id, numero: String(antes.metaOrdem) });
+  });
+
   it('recusa dupla finalização ou períodos sobrepostos (409) e permite períodos disjuntos como versão 1', async () => {
     const meta = await createQuantitativeGoal({
       periodoInicio: '2025-01-10',
