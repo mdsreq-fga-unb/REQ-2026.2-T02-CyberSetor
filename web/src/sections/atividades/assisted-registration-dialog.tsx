@@ -18,6 +18,7 @@ import {
 import { FieldGroup } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/toast';
+import { useSession } from '@/auth/hooks/use-session';
 import { ApiError } from '@/lib/api';
 import { isValidCpf } from '@/lib/br';
 import { usePublicForm } from '@/queries/inscricao-publica';
@@ -150,6 +151,8 @@ export function AssistedRegistrationDialog({
   onClose: () => void;
   onSuccess?: (res: AssistedRegistrationResponse) => void;
 }) {
+  const { session } = useSession();
+  const searchesRecord = session?.perfil === 'NUCLEO_PEDAGOGICO';
   const create = useCreateAssistedRegistration(activity?.id ?? '');
   const registration = useRegistration(activity?.id, open);
   const publicForm = usePublicForm(registration.data?.codigoPublico ?? '');
@@ -173,7 +176,11 @@ export function AssistedRegistrationDialog({
   const { control } = methods;
   const birthDate = useWatch({ control, name: 'dataNascimento' });
   const keyValue = useWatch({ control, name: key === 'CPF' ? 'cpf' : 'email' });
-  const [duplicate, setDuplicate] = useDuplicate(open && !reusing, key, keyValue ?? '');
+  const [duplicate, setDuplicate] = useDuplicate(
+    open && !reusing && searchesRecord,
+    key,
+    keyValue ?? '',
+  );
 
   const showsField = (campo: CampoInscricao) =>
     asked.includes(campo) && !reusing?.camposDisponiveis.includes(FIELD_OF[campo]);

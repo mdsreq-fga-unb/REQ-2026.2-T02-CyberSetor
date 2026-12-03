@@ -318,6 +318,46 @@ describe('AssistedRegistrationDialog (HU-08)', () => {
     );
   });
 
+  it('a Gestao digita o CPF sem busca de cadastro nem oferta de reaproveitar, e o Nucleo ve a sugestao', async () => {
+    const existing = {
+      status: 200,
+      body: {
+        existe: true,
+        participante: {
+          id: 'part-uuid-1',
+          nome: 'Maria da Silva',
+          telefoneMascarado: '(**) *****-7777',
+          cpfMascarado: '***.***.247-**',
+          emailMascarado: null,
+          camposDisponiveis: ['cpf'],
+        },
+      },
+    };
+    const routes = { 'POST /participants/check-duplicate': () => existing };
+    const lookups = (calls: { key: string }[]) =>
+      calls.filter((c) => c.key === 'POST /participants/check-duplicate');
+
+    const nucleo = await signedInAs('NUCLEO_PEDAGOGICO', routes);
+    renderDialog();
+    fireEvent.change(await screen.findByLabelText('CPF'), { target: { value: '52998224725' } });
+    expect(
+      await screen.findByRole('region', { name: 'Cadastro já existente' }),
+    ).toBeInTheDocument();
+    expect(lookups(nucleo)).toHaveLength(1);
+    cleanup();
+    clearLocalSession();
+
+    const gestao = await signedInAs('PRESIDENCIA_GESTAO', routes);
+    renderDialog();
+    const cpf = await screen.findByLabelText('CPF');
+    fireEvent.change(cpf, { target: { value: '52998224725' } });
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(cpf).toHaveValue('529.982.247-25');
+    expect(screen.queryByRole('region', { name: 'Cadastro já existente' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reaproveitar cadastro' })).not.toBeInTheDocument();
+    expect(lookups(gestao)).toHaveLength(0);
+  });
+
   it('inscricao repetida mostra a recusa, e falha inesperada a mensagem padrao', async () => {
     let status = 409;
     await signedInAs('NUCLEO_PEDAGOGICO', {
