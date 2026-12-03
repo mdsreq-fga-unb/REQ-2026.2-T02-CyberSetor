@@ -31,16 +31,15 @@ import {
 } from './registration-list.dto.js';
 import { RegistrationListService } from './registration-list.service.js';
 
-/** Dados nominais: o Núcleo opera a lista e a gestão só consulta; os demais perfis veem os totais na atividade (RNF04). */
+/** Dados nominais: Núcleo e Gestão operam a lista; os demais perfis veem os totais na atividade (RNF04). */
 @ApiTags('registrations')
 @ApiBearerAuth()
 @Controller('activities/:id/registrations')
-@Profiles(Perfil.NUCLEO_PEDAGOGICO)
+@Profiles(Perfil.NUCLEO_PEDAGOGICO, Perfil.PRESIDENCIA_GESTAO)
 export class RegistrationListController {
   constructor(private readonly registrations: RegistrationListService) {}
 
   @Get()
-  @Profiles(Perfil.NUCLEO_PEDAGOGICO, Perfil.PRESIDENCIA_GESTAO)
   @ApiOkResponse({ type: RegistrationListResponse })
   @ApiNotFoundResponse({ description: 'Atividade inexistente ou REGISTRATION_NOT_OPENED' })
   list(

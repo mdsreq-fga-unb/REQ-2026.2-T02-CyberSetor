@@ -243,7 +243,6 @@ describe('Inscrição presencial assistida e detecção de duplicidade (HU-08 / 
       };
 
       const restritos = [
-        Perfil.PRESIDENCIA_GESTAO,
         Perfil.ADMINISTRATIVO_FINANCEIRO,
         Perfil.CONCEDENTE_AUDITORIA,
         Perfil.ADMINISTRACAO_SISTEMA,
@@ -298,6 +297,32 @@ describe('Inscrição presencial assistida e detecção de duplicidade (HU-08 / 
       expect(depois.situacao).toBe(SituacaoInscricao.CONFIRMADA);
       expect(depois.nome).toBeUndefined();
       expect(depois.cpf).toBeUndefined();
+    });
+
+    it('a gestão realiza inscrição assistida, com a trilha no seu nome', async () => {
+      const res = await as(Perfil.PRESIDENCIA_GESTAO).post(
+        `/v1/activities/${atividadeId}/registration/assisted`,
+        {
+          nome: 'Dora Adulta',
+          telefone: '61981112233',
+          dataNascimento: bornYearsAgo(25),
+          cpf: '86288366757',
+          email: 'gestao@teste.com',
+          versaoAviso: DATA_NOTICE.versao,
+          autorizaComunicados: true,
+          autorizaImagem: false,
+        },
+      );
+
+      expect(res.status).toBe(201);
+      const id = (res.body as AssistedRegistrationResponse).id;
+      const trilha = await prisma.trilhaAuditoria.findFirstOrThrow({
+        where: { acao: 'ASSISTED_REGISTRATION_CREATED', entidadeId: id },
+      });
+      expect(trilha.usuarioId).toBe(userIds[Perfil.PRESIDENCIA_GESTAO]);
+      expect((await prisma.inscricao.findUniqueOrThrow({ where: { id } })).criadoPorId).toBe(
+        userIds[Perfil.PRESIDENCIA_GESTAO],
+      );
     });
 
     it('recusa inscrição repetida da mesma pessoa na mesma atividade (409 ALREADY_REGISTERED)', async () => {
