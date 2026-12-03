@@ -522,7 +522,7 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
       await cancelar(Perfil.PRESIDENCIA_GESTAO, await idDe(1), PEDIDO).expect(200);
 
       const trilha = await prisma.trilhaAuditoria.findFirstOrThrow({
-        where: { entidadeId: await idDe(1) },
+        where: { acao: 'REGISTRATION_CANCELLED', entidadeId: await idDe(1) },
       });
       expect(trilha.usuarioId).toBe(ids[Perfil.PRESIDENCIA_GESTAO]);
       expect(

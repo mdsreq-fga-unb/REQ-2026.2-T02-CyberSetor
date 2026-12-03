@@ -155,9 +155,16 @@ describe('Linha do tempo do projeto (e2e)', () => {
       situacao: 'CONCLUIDA',
     });
 
+    let criados = 0;
     const requisito = async (descricao: string, metaIds: string[]) => {
+      // A lista ordena por criacao; sem horas distintas o empate cairia no id aleatorio.
+      criados += 1;
       const row = await prisma.requisitoInstrumento.create({
-        data: { instrumentoId: instrumento.id, descricao },
+        data: {
+          instrumentoId: instrumento.id,
+          descricao,
+          criadoEm: new Date(Date.UTC(2026, 0, 1, 0, 0, criados)),
+        },
       });
       for (const metaId of metaIds) {
         await prisma.metaRequisito.create({ data: { metaId, requisitoId: row.id } });

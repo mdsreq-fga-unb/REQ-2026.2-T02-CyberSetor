@@ -266,15 +266,23 @@ describe('Encaminhar meta (e2e)', () => {
     expect(await prisma.trilhaAuditoria.count({ where: { acao: 'GOAL_FORWARDED' } })).toBe(0);
   });
 
-  it('encaminhar para a mesma equipe nao muda nada', async () => {
-    const id = await goal();
+  it('encaminhar para a mesma equipe nao muda nada, e outra equipe muda', async () => {
+    const mesma = await goal();
+    const outra = await goal();
 
-    const res = await forward('gestao', id, { setorId: pedagogico, versao: 1 }).expect(200);
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    const res = await forward('gestao', mesma, { setorId: pedagogico, versao: 1 }).expect(200);
+    await forward('gestao', outra, { setorId: comunicacao, versao: 1 }).expect(200);
+    await vi.waitFor(() => {
+      expect(send).toHaveBeenCalledTimes(1);
+    });
 
     expect((res.body as GoalBody).versao).toBe(1);
-    expect(await prisma.trilhaAuditoria.count({ where: { acao: 'GOAL_FORWARDED' } })).toBe(0);
-    expect(send).not.toHaveBeenCalled();
+    expect(
+      (await prisma.trilhaAuditoria.findMany({ where: { acao: 'GOAL_FORWARDED' } })).map(
+        ({ entidadeId }) => entidadeId,
+      ),
+    ).toEqual([outra]);
+    expect(send.mock.calls[0][0].subject).toBe('Meta 1 do P01 encaminhada');
   });
 
   it('instrumento inativo nao aceita encaminhamento', async () => {

@@ -107,7 +107,7 @@ function same(field: Field, left: QuestionResponse, right: QuestionResponse): bo
   return JSON.stringify(left[field]) === JSON.stringify(right[field]);
 }
 
-/** Perguntas próprias da inscrição de uma atividade (RF47). */
+/** Perguntas próprias da inscrição de uma atividade. */
 @Injectable()
 export class QuestionsService {
   constructor(

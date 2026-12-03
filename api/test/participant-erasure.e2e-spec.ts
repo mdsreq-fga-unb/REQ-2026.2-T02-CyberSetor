@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -236,6 +237,60 @@ describe('Exclusão ou anonimização a pedido do titular (HU-15b, e2e)', () => 
       pedidoEm: day(0),
     });
     expect(JSON.stringify(trilha.depois)).not.toContain('Ana Souza');
+  });
+
+  it('quem ja teve a chamada feita no dia da atividade e anonimizado, e a presenca fica', async () => {
+    await prisma.atividade.update({
+      where: { id: realizada },
+      data: { data: new Date(`${day(0)}T00:00:00.000Z`) },
+    });
+    const comChamada = await prisma.inscricao.findFirstOrThrow({
+      where: { atividadeId: realizada, participanteId: ana },
+    });
+    const registradoPorId = (
+      await prisma.usuario.findUniqueOrThrow({
+        where: { emailLogin: 'nucleo_pedagogico@instituto.test' },
+      })
+    ).id;
+    await prisma.presenca.create({
+      data: {
+        id: randomUUID(),
+        atividadeId: realizada,
+        inscricaoId: comChamada.id,
+        presente: true,
+        marcadoEm: new Date(),
+        registradoPorId,
+      },
+    });
+    await prisma.inscricao.updateMany({
+      where: { atividadeId: futura, participanteId: ana },
+      data: { situacao: SituacaoInscricao.CANCELADA },
+    });
+
+    const plano = (await nucleo().get(`/v1/participants/${ana}/erasure`).expect(200)).body as Plan;
+    expect(plano.acao).toBe('ANONIMIZAR');
+    await prisma.inscricao.create({
+      data: {
+        atividadeId: realizada,
+        participanteId: carla,
+        chaveDuplicidade: 'carla2@exemplo.test',
+        versaoAviso: 'v1',
+        avisoApresentadoEm: new Date(),
+        autorizaComunicados: false,
+        autorizaImagem: false,
+      },
+    });
+    await prisma.inscricao.deleteMany({ where: { atividadeId: futura, participanteId: carla } });
+    const semPresenca = (await nucleo().get(`/v1/participants/${carla}/erasure`).expect(200))
+      .body as Plan;
+    expect(semPresenca.acao).toBe('EXCLUIR');
+
+    await nucleo().post(`/v1/participants/${ana}/erasure`, PEDIDO).expect(200);
+
+    expect(await prisma.presenca.count({ where: { inscricaoId: comChamada.id } })).toBe(1);
+    expect(
+      (await prisma.participante.findUniqueOrThrow({ where: { id: ana } })).anonimizadoEm,
+    ).not.toBeNull();
   });
 
   it('a pessoa anonimizada sai da busca e nao recebe correcao nem novo pedido', async () => {
