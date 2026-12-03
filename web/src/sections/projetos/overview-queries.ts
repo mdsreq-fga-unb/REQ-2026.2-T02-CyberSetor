@@ -5,6 +5,8 @@ import { ApiError } from '@/lib/api';
 export interface MissingEvidence {
   metaId: string;
   metaOrdem: number;
+  /** "1" ou "1.2"; ausente em API que ainda manda só a posição. */
+  numero?: string;
   metaObjetivo: string;
   atividadeId: string;
   atividadeTitulo: string;

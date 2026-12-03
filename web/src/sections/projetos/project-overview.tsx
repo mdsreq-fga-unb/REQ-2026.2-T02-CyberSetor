@@ -18,7 +18,11 @@ import type { Activity } from '@/types/atividades';
 import type { Instrument } from '@/types/instrumentos';
 import type { Goal } from '@/types/metas';
 import { INSTRUMENT_TYPES } from '../instrumentos/format';
-import { useProjectOverview, type ProjectOverviewData } from './overview-queries';
+import {
+  useProjectOverview,
+  type MissingEvidence,
+  type ProjectOverviewData,
+} from './overview-queries';
 
 const NEXT_ACTIVITIES = 5;
 
@@ -93,6 +97,11 @@ function stepAction(
     );
   }
   return context.active ? button : null;
+}
+
+function evidenceLabel(item: MissingEvidence): string {
+  if (!item.numero) return `Meta ${item.metaOrdem}`;
+  return `${item.numero.includes('.') ? 'Etapa' : 'Meta'} ${item.numero}`;
 }
 
 const pendingMeans = (goal: Goal) => goal.rascunho || goal.setor === null;
@@ -245,7 +254,7 @@ function Pending({
                 >
                   <span className="flex min-w-0 flex-col">
                     <span className="font-medium">
-                      Meta {item.metaOrdem} · {item.metaObjetivo}
+                      {evidenceLabel(item)} · {item.metaObjetivo}
                     </span>
                     <span className="text-sm text-muted-foreground">
                       {item.atividadeTitulo}, {formatDate(item.atividadeData)}: nada chegou
@@ -253,7 +262,7 @@ function Pending({
                   </span>
                   <Button
                     variant="link"
-                    aria-label={`Abrir a meta ${item.metaOrdem}`}
+                    aria-label={`Abrir a ${evidenceLabel(item).toLowerCase()}`}
                     onClick={() => onOpenGoal(item.metaId)}
                   >
                     Abrir

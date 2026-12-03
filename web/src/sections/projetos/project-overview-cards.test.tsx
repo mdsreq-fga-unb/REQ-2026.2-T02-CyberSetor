@@ -147,6 +147,25 @@ describe('visao geral: pendencias e primeiros passos', () => {
     expect(waiting).toHaveTextContent('05/12/2026 · 3 aguardando · 18 confirmadas de 20 vagas');
   });
 
+  it('rotula a etapa pelo numero quando a API manda, e a meta pela posicao quando nao manda', async () => {
+    await withOverview(200, {
+      ...OVERVIEW,
+      comprovacoesFaltando: [
+        { ...OVERVIEW.comprovacoesFaltando[0], numero: '1.2', metaOrdem: 2 },
+        { ...OVERVIEW.comprovacoesFaltando[0], metaId: 'outra', metaOrdem: 3 },
+      ],
+    });
+    renderOverview();
+
+    const missing = (
+      await screen.findByRole('heading', { name: /Comprovações que faltam/ })
+    ).closest('[data-slot="card"]') as HTMLElement;
+    expect(missing).toHaveTextContent('Etapa 1.2 · Divulgar as apresentações');
+    expect(within(missing).getByRole('button', { name: 'Abrir a etapa 1.2' })).toBeInTheDocument();
+    expect(missing).toHaveTextContent('Meta 3 · Divulgar as apresentações');
+    expect(missing).not.toHaveTextContent('Meta 2');
+  });
+
   it('sem a rota na API, os cartoes nao aparecem e nada acusa erro', async () => {
     await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' });
     renderOverview();
