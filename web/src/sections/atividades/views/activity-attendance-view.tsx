@@ -235,8 +235,9 @@ export function ActivityAttendanceView({
   const activity = activities.data?.find((item) => item.id === activityId);
   const perfil = session?.perfil as Perfil | undefined;
   const attendance = useAttendance(activityId, !!activity);
-  // Só o Núcleo Pedagógico lê a lista de inscritos; os demais partem da chamada guardada.
-  const readsRegistrations = perfil === 'NUCLEO_PEDAGOGICO' && !!activity?.inscricao;
+  // Só a Gestão e o Núcleo Pedagógico leem a lista de inscritos; os demais partem da chamada guardada.
+  const readsNames = !!perfil && EDITORS.includes(perfil);
+  const readsRegistrations = readsNames && !!activity?.inscricao;
   const registrations = useRegistrationList(activityId, '', readsRegistrations);
   const today = todayInBrasilia();
 
@@ -375,10 +376,10 @@ export function ActivityAttendanceView({
               Não foi possível carregar os inscritos. Recarregue a página.
             </p>
           )}
-          {perfil !== 'NUCLEO_PEDAGOGICO' && activity.inscricao && (
+          {!readsNames && activity.inscricao && (
             <p className="text-sm text-muted-foreground">
-              A lista dos inscritos fica com o Núcleo Pedagógico. Aqui aparecem quem já está na
-              chamada e quem você incluir pelo nome.
+              A lista dos inscritos fica com a Gestão e o Núcleo Pedagógico. Aqui aparecem quem já
+              está na chamada e quem você incluir pelo nome.
             </p>
           )}
           <AttendanceForm

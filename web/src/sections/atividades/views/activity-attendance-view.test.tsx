@@ -216,6 +216,7 @@ describe('chamada da atividade', () => {
     today('2026-11-22T15:00:00.000Z');
     const calls = await signedInAs('PRESIDENCIA_GESTAO', {
       [`GET ${ATTENDANCE}`]: () => ({ status: 200, body: DONE }),
+      [`GET /activities/${ACTIVITY.id}/registrations`]: () => ({ status: 200, body: PEOPLE }),
       [`PUT ${ATTENDANCE}`]: () => ({ status: 200, body: { ...DONE, presentes: 2, ausentes: 0 } }),
     });
     renderView();
@@ -223,10 +224,13 @@ describe('chamada da atividade', () => {
     const summary = await screen.findByRole('region', { name: 'Chamada registrada' });
     expect(summary).toHaveTextContent('1 de 2 presentes');
     expect(summary).toHaveTextContent('registrada por Paula Pedagógica em 20/11');
+    expect(screen.queryByText(/A lista dos inscritos fica com/)).not.toBeInTheDocument();
     expect(
-      screen.getByText(/A lista dos inscritos fica com o Núcleo Pedagógico/),
-    ).toBeInTheDocument();
-    expect(calls.some((call) => call.key.endsWith('/registrations'))).toBe(false);
+      within(screen.getByRole('list', { name: 'Pessoas da chamada' }))
+        .getAllByRole('checkbox')
+        .map((box) => box.closest('label')?.textContent),
+    ).toEqual(['Ana Souza', 'Bruno Lima']);
+    expect(calls.some((call) => call.key.endsWith('/registrations'))).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar correção' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Nada mudou na chamada.');

@@ -61,7 +61,7 @@ const CAPTION: Record<SituacaoInscricao, string> = {
 
 function loadFailure(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) {
-    return 'Só o Núcleo Pedagógico vê os nomes dos inscritos.';
+    return 'Só a Gestão e o Núcleo Pedagógico veem os nomes dos inscritos.';
   }
   return 'Não foi possível carregar os inscritos. Tente de novo.';
 }
@@ -277,6 +277,8 @@ export function RegistrationListDialog(props: {
   activity: Activity | null;
   /** Instrumento ativo: confirmar e cancelar ficam disponíveis. */
   editable: boolean;
+  /** Só o Núcleo abre a ficha completa do participante. */
+  opensRecord: boolean;
   onClose: () => void;
 }) {
   return <RegistrationList variant="dialog" {...props} />;
@@ -286,9 +288,11 @@ export function RegistrationListDialog(props: {
 export function RegistrationPeople({
   activity,
   editable,
+  opensRecord,
 }: {
   activity: Activity;
   editable: boolean;
+  opensRecord: boolean;
 }) {
   return (
     <RegistrationList
@@ -296,6 +300,7 @@ export function RegistrationPeople({
       open
       activity={activity}
       editable={editable}
+      opensRecord={opensRecord}
       onClose={() => undefined}
     />
   );
@@ -306,12 +311,14 @@ function RegistrationList({
   open,
   activity,
   editable,
+  opensRecord,
   onClose,
 }: {
   variant: 'dialog' | 'page';
   open: boolean;
   activity: Activity | null;
   editable: boolean;
+  opensRecord: boolean;
   onClose: () => void;
 }) {
   const [busca, setBusca] = useState('');
@@ -351,9 +358,9 @@ function RegistrationList({
 
   // A ficha abre mesmo com o instrumento inativo; confirmar e cancelar só com ele ativo.
   function actionsFor(person: RegisteredPerson): RowAction[] {
-    const actions: RowAction[] = [
-      { label: 'Ver ficha', onSelect: () => record.show(person.participanteId) },
-    ];
+    const actions: RowAction[] = opensRecord
+      ? [{ label: 'Ver ficha', onSelect: () => record.show(person.participanteId) }]
+      : [];
     if (!editable || person.situacao === 'CANCELADA') return actions;
     if (person.situacao === 'LISTA_ESPERA' && (canManuallyConfirm || teamConfirms)) {
       actions.push({
@@ -563,7 +570,9 @@ function RegistrationList({
         onClose={undoing.close}
       />
 
-      <ParticipantRecord open={record.open} participantId={record.value} onClose={record.close} />
+      {opensRecord && (
+        <ParticipantRecord open={record.open} participantId={record.value} onClose={record.close} />
+      )}
     </>
   );
 }

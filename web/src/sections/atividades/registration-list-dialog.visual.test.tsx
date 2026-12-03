@@ -84,7 +84,13 @@ describe.each([
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await render(
       <QueryClientProvider client={client}>
-        <RegistrationListDialog open activity={ACTIVITY} editable onClose={() => undefined} />
+        <RegistrationListDialog
+          open
+          activity={ACTIVITY}
+          editable
+          opensRecord
+          onClose={() => undefined}
+        />
       </QueryClientProvider>,
     );
 

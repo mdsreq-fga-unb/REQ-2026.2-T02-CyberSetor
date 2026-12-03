@@ -179,7 +179,8 @@ export function ActivityRegistrationView({
   const activity = activities.data?.find((item) => item.id === activityId);
   const perfil = session?.perfil as Perfil | undefined;
   const canConfigure = !!perfil && EDITORS.includes(perfil);
-  const seesNames = perfil === 'NUCLEO_PEDAGOGICO';
+  const seesNames = canConfigure;
+  const opensRecord = perfil === 'NUCLEO_PEDAGOGICO';
   const active = instrument.data?.ativo === true;
   const canEdit = canConfigure && active;
   const registration = useRegistration(activityId, canConfigure && !!activity?.inscricao);
@@ -404,11 +405,15 @@ export function ActivityRegistrationView({
                       Nova inscrição presencial
                     </Button>
                   )}
-                  <RegistrationPeople activity={activity} editable={active} />
+                  <RegistrationPeople
+                    activity={activity}
+                    editable={active}
+                    opensRecord={opensRecord}
+                  />
                 </>
               ) : (
                 <p className="text-muted-foreground">
-                  Os nomes de quem se inscreveu ficam só com o Núcleo Pedagógico.
+                  Os nomes de quem se inscreveu ficam com a Gestão e o Núcleo Pedagógico.
                 </p>
               )}
             </>

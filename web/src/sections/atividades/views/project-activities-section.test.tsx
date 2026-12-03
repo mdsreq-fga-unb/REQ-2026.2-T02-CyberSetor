@@ -447,6 +447,27 @@ describe('ProjectActivitiesSection', () => {
     expect(items.map((item) => item.textContent)).toEqual(['Ver chamada']);
   });
 
+  it('a Gestao tem no menu os inscritos e a inscricao presencial, como o Nucleo', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT.id}/activities`]: () => ({
+        status: 200,
+        body: [
+          { ...ACTIVITY_1, inscricao: { aberta: true, vagas: 30, inscritos: 12, emEspera: 0 } },
+        ],
+      }),
+    });
+    renderSection();
+
+    expect(await screen.findByText('Oficina de Teatro — Turma A')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: `Ações da atividade ${ACTIVITY_1.titulo}` }),
+    );
+    const items = (await screen.findAllByRole('menuitem')).map((item) => item.textContent);
+    expect(items).toContain('Editar atividade');
+    expect(items).toContain('Nova inscrição presencial');
+    expect(items).toContain('Ver inscritos');
+  });
+
   it('instrumento inativo exibe aviso e nao permite cadastrar nem editar', async () => {
     const inactiveInstrument: Instrument = { ...INSTRUMENT, ativo: false };
     await signedInAs('PRESIDENCIA_GESTAO', {

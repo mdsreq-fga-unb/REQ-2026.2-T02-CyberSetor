@@ -254,12 +254,33 @@ describe('ActivityRegistrationView', () => {
     );
   });
 
+  it('a Gestao ve os nomes e opera a inscricao, sem o texto de restricao nem a ficha', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', OPEN, {
+      [`GET /activities/${ACTIVITY.id}/registration`]: () => ({
+        status: 200,
+        body: REGISTRATION,
+      }),
+      [`GET /activities/${ACTIVITY.id}/registrations`]: () => ({ status: 200, body: PEOPLE }),
+    });
+    window.history.replaceState(null, '', '/#inscritos');
+    renderView();
+
+    expect(await screen.findByText('Ana Souza')).toBeInTheDocument();
+    expect(screen.queryByText(/Os nomes de quem se inscreveu ficam/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nova inscrição presencial' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ações de Ana Souza' }));
+    expect(await screen.findByRole('menuitem', { name: 'Cancelar inscrição' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Ver ficha' })).not.toBeInTheDocument();
+  });
+
   it('o perfil de consulta ve so os totais, sem configurar nem ver nomes', async () => {
     const calls = await signedInAs('ADMINISTRATIVO_FINANCEIRO', OPEN);
     window.history.replaceState(null, '', '/#inscritos');
     renderView();
 
-    expect(await screen.findByText(/Os nomes de quem se inscreveu ficam só/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Os nomes de quem se inscreveu ficam com a Gestão e o Núcleo/),
+    ).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '1 de 2 vagas confirmadas' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Link e QR Code' })).not.toBeInTheDocument();
 

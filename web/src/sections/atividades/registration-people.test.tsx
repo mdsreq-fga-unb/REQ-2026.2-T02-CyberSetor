@@ -101,17 +101,17 @@ async function signedInAs(perfil: string, routes: Record<string, Route>) {
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 let current: QueryClient;
 
-function people(activity: Activity, editable: boolean) {
+function people(activity: Activity, editable: boolean, opensRecord: boolean) {
   return (
     <QueryClientProvider client={current}>
-      <RegistrationPeople activity={activity} editable={editable} />
+      <RegistrationPeople activity={activity} editable={editable} opensRecord={opensRecord} />
     </QueryClientProvider>
   );
 }
 
-function renderPeople(activity: Activity = ACTIVITY_1, editable = true) {
+function renderPeople(activity: Activity = ACTIVITY_1, editable = true, opensRecord = true) {
   current = client();
-  return render(people(activity, editable));
+  return render(people(activity, editable, opensRecord));
 }
 
 describe('RegistrationPeople', () => {
@@ -388,6 +388,34 @@ describe('RegistrationPeople', () => {
     });
   });
 
+  it('quem nao abre a ficha opera a inscricao pelo mesmo menu, sem Ver ficha', async () => {
+    const ana = person('Ana Souza', 'CONFIRMADA', null);
+    const routes = {
+      [`GET /projects/${PROJECT_ID}/activities`]: () => ({
+        status: 200,
+        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 0 } }],
+      }),
+      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => lista([ana], []),
+      [`GET /activities/${ACTIVITY_1.id}/registration`]: () => ({
+        status: 200,
+        body: { promocaoAutomatica: false, listaEspera: true },
+      }),
+    };
+    await signedInAs('NUCLEO_PEDAGOGICO', routes);
+    renderPeople(ACTIVITY_1, true, true);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Souza' }));
+    expect(await screen.findByRole('menuitem', { name: 'Ver ficha' })).toBeInTheDocument();
+    cleanup();
+
+    renderPeople(ACTIVITY_1, true, false);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Souza' }));
+    expect(
+      await screen.findByRole('menuitem', { name: 'Marcar contato feito' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Cancelar inscrição' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Ver ficha' })).not.toBeInTheDocument();
+  });
+
   it('com vaga livre, o Nucleo confirma a vaga de quem esta na espera', async () => {
     const ana = person('Ana Souza', 'CONFIRMADA', null);
     const bruno = person('Bruno Lima', 'LISTA_ESPERA', 1);
@@ -483,7 +511,7 @@ describe('RegistrationPeople', () => {
     });
     const { rerender } = renderPeople();
     expect(await screen.findByText('Ana Souza')).toBeInTheDocument();
-    rerender(people(ACTIVITY_2, true));
+    rerender(people(ACTIVITY_2, true, true));
 
     await waitFor(() => expect(screen.queryByText('Ana Souza')).not.toBeInTheDocument());
     releaseSecond();
