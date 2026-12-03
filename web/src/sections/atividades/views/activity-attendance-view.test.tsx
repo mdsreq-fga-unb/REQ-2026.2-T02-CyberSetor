@@ -212,6 +212,33 @@ describe('chamada da atividade', () => {
     expect(await screen.findByRole('heading', { name: 'Chamada registrada' })).toBeInTheDocument();
   });
 
+  it('a primeira chamada sem nenhuma marcacao e recusada, e com uma marcacao o mesmo botao grava', async () => {
+    today('2026-11-20T15:00:00.000Z');
+    const calls = await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET ${ATTENDANCE}`]: () => ({ status: 200, body: EMPTY }),
+      [`GET /activities/${ACTIVITY.id}/registrations`]: () => ({ status: 200, body: PEOPLE }),
+      [`PUT ${ATTENDANCE}`]: () => ({ status: 200, body: { ...DONE, presentes: 0, ausentes: 2 } }),
+    });
+    renderView();
+
+    const save = await screen.findByRole('button', { name: 'Salvar chamada' });
+    fireEvent.click(save);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Marque quem veio antes de salvar.');
+    expect(calls.some((call) => call.key === `PUT ${ATTENDANCE}`)).toBe(false);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ana Souza' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ana Souza' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar chamada' }));
+    await waitFor(() => expect(calls.some((call) => call.key === `PUT ${ATTENDANCE}`)).toBe(true));
+    const body = calls.find((call) => call.key === `PUT ${ATTENDANCE}`)?.body as {
+      registros: { inscricaoId?: string; presente: boolean }[];
+    };
+    expect(body.registros.map((r) => [r.inscricaoId, r.presente])).toEqual([
+      ['i-ana', false],
+      ['i-bruno', false],
+    ]);
+  });
+
   it('depois do dia, a correcao pede justificativa e reaproveita o id guardado', async () => {
     today('2026-11-22T15:00:00.000Z');
     const calls = await signedInAs('PRESIDENCIA_GESTAO', {

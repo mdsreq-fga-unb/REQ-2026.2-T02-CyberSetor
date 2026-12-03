@@ -116,10 +116,11 @@ function AttendanceForm({
   async function submit(event: FormEvent) {
     event.preventDefault();
     setFailure(null);
+    const untouched = Object.keys(edits).length === 0 && walkIns.length === 0;
     const registros = marksToSend(rows, present, new Date().toISOString(), () =>
       crypto.randomUUID(),
     );
-    if (registros.length === 0) {
+    if (registros.length === 0 || (!done && untouched)) {
       setFailure(done ? 'Nada mudou na chamada.' : 'Marque quem veio antes de salvar.');
       return;
     }
