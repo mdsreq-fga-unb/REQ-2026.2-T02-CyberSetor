@@ -430,7 +430,7 @@ function RegistrationConfig({
             role="alert"
             className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
           >
-            O instrumento está inativo e não abre nem altera inscrições.
+            O projeto está inativo e não abre nem altera inscrições.
           </div>
         )}
 

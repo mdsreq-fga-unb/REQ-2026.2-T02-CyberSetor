@@ -542,8 +542,11 @@ describe('RegistrationFormDialog', () => {
     ).toBeInTheDocument();
 
     expect(
-      await screen.findByText('O instrumento está inativo e não abre nem altera inscrições.'),
+      await screen.findByText('O projeto está inativo e não abre nem altera inscrições.'),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText('O instrumento está inativo e não abre nem altera inscrições.'),
+    ).not.toBeInTheDocument();
 
     const submit = screen.getByRole('button', { name: 'Salvar alterações' });
     expect(submit).toBeDisabled();

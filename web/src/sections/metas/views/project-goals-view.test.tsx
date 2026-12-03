@@ -1028,7 +1028,7 @@ describe('metas do projeto', () => {
       await signedInAs('NUCLEO_PEDAGOGICO', page([COMPLETA, outra], nucleo));
       renderView();
 
-      const meuSetor = await screen.findByRole('button', { name: 'Do meu setor' });
+      const meuSetor = await screen.findByRole('button', { name: 'Da minha equipe' });
       expect(meuSetor).toHaveAttribute('aria-pressed', 'true');
       expect(screen.getByText('Oficinas de dança com 120 participantes')).toBeInTheDocument();
       expect(
@@ -1079,7 +1079,7 @@ describe('metas do projeto', () => {
         'aria-pressed',
         'true',
       );
-      expect(screen.queryByRole('button', { name: 'Do meu setor' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Da minha equipe' })).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Minhas' }));
       expect(window.localStorage.getItem('cybersetor-metas-filtro-gestao')).toBe('MINHAS');
       fireEvent.click(await screen.findByRole('button', { name: 'Ver todas as metas' }));

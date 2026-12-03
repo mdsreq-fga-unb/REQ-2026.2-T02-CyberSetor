@@ -608,8 +608,11 @@ describe('ProjectReportPreviewSection', () => {
 
     expect(await screen.findByText('Capacitar jovens')).toBeInTheDocument();
     expect(
-      screen.getByText('Instrumento inativo: não permite finalizar relatórios.'),
+      screen.getByText('Projeto inativo: não permite finalizar relatórios.'),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Instrumento inativo: não permite finalizar relatórios.'),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Finalizar relatório' })).not.toBeInTheDocument();
   });
 

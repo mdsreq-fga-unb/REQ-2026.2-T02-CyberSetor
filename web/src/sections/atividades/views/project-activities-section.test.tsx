@@ -480,8 +480,11 @@ describe('ProjectActivitiesSection', () => {
 
     expect(await screen.findByText('Oficina de Teatro — Turma A')).toBeInTheDocument();
     expect(
-      screen.getByText('Instrumento inativo: não recebe nem altera atividades.'),
+      screen.getByText('Projeto inativo: não recebe nem altera atividades.'),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Instrumento inativo: não recebe nem altera atividades.'),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Nova atividade' })).not.toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('button', { name: `Ações da atividade ${ACTIVITY_1.titulo}` }),

@@ -520,7 +520,7 @@ export function ProjectReportPreviewSection({
 
                 {manager && !instrumentActive && (
                   <p className="text-sm text-muted-foreground">
-                    Instrumento inativo: não permite finalizar relatórios.
+                    Projeto inativo: não permite finalizar relatórios.
                   </p>
                 )}
 

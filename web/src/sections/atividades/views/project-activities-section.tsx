@@ -255,9 +255,7 @@ export function ProjectActivitiesSection({
       </div>
 
       {instrument.ativo === false && (
-        <p className="text-muted-foreground">
-          Instrumento inativo: não recebe nem altera atividades.
-        </p>
+        <p className="text-muted-foreground">Projeto inativo: não recebe nem altera atividades.</p>
       )}
 
       {activities.data && activities.data.length > 0 && (
