@@ -164,7 +164,7 @@ function means(goal: Goal) {
   return (
     <span className="flex flex-wrap gap-1">
       {items.map((item) => (
-        <Badge key={item} variant="outline">
+        <Badge key={item} variant="outline" className="h-auto max-w-full shrink whitespace-normal">
           {item}
         </Badge>
       ))}

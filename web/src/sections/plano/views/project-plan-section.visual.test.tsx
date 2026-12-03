@@ -73,7 +73,7 @@ const GOALS: Goal[] = [
     periodoInicio: '2026-03-01',
     periodoFim: '2026-11-30',
     setor: TEAM,
-    formaComprovacao: 'Lista de presença; Fotos',
+    formaComprovacao: 'Lista de presença; Fotos e lista de presença de cada ensaio realizado',
   }),
   goal('e22', {
     ordem: 2,
@@ -156,6 +156,8 @@ describe.each([
     );
 
     await expect.element(screen.getByText('Conferência do plano · 0 de 6 partes')).toBeVisible();
+    const frame = screen.getByTestId('frame').element();
+    expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
     await expect.element(screen.getByTestId('frame')).toMatchScreenshot(`plano-matriz-${device}`);
   });
 });
