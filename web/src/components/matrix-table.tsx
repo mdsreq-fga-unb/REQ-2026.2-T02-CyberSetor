@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import {
-  Table,
   TableBody,
   TableCaption,
   TableCell,
@@ -49,8 +48,13 @@ export function MatrixTable({
   const span = columns.length + (withActions ? 1 : 0);
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-xl border md:block">
-        <Table>
+      <div
+        role="region"
+        aria-label={caption}
+        tabIndex={0}
+        className="relative hidden w-0 min-w-full overflow-x-auto rounded-xl border outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:block"
+      >
+        <table data-slot="table" className="w-full caption-bottom text-sm">
           <TableCaption className="sr-only">{caption}</TableCaption>
           <TableHeader>
             <TableRow>
@@ -116,7 +120,7 @@ export function MatrixTable({
               )}
             </TableBody>
           ))}
-        </Table>
+        </table>
       </div>
 
       <div className="flex flex-col gap-4 md:hidden">
