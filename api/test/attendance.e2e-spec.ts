@@ -30,6 +30,9 @@ interface AttendanceBody {
   }[];
 }
 
+// 23h50 em Brasilia: o pior caso para quem marca "minutos atras" no dia da atividade.
+const NOW = new Date('2026-12-04T02:50:00.000Z');
+
 const date = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 
@@ -47,6 +50,7 @@ describe('Chamada da atividade (e2e)', () => {
   let deOutra: string;
 
   beforeAll(async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
     setupApp(app, { corsOrigin: '' });
@@ -146,6 +150,7 @@ describe('Chamada da atividade (e2e)', () => {
   });
 
   afterAll(async () => {
+    vi.useRealTimers();
     await app.close();
   });
 
@@ -283,6 +288,63 @@ describe('Chamada da atividade (e2e)', () => {
       .put(hoje, um({ id: 'abc', inscricaoId: ana }))
       .expect(400);
     expect(await prisma.presenca.count()).toBe(0);
+  });
+
+  it('o reenvio depois do cancelamento de um inscrito mantém o que já estava gravado e grava o novo', async () => {
+    const lote = [
+      { id: randomUUID(), inscricaoId: ana, presente: true, marcadoEm: minutesAgo(30) },
+      { id: randomUUID(), inscricaoId: bia, presente: true, marcadoEm: minutesAgo(30) },
+      { id: randomUUID(), nomeAvulso: 'Rui Prado', presente: true, marcadoEm: minutesAgo(30) },
+    ];
+    await as().put(hoje, { registros: lote }).expect(200);
+    await prisma.inscricao.update({
+      where: { id: ana },
+      data: { situacao: SituacaoInscricao.CANCELADA },
+    });
+    const novo = {
+      id: randomUUID(),
+      nomeAvulso: 'Lia Costa',
+      presente: true,
+      marcadoEm: minutesAgo(5),
+    };
+
+    const res = await as()
+      .put(hoje, { registros: [...lote, novo] })
+      .expect(200);
+
+    expect((res.body as AttendanceBody).registros.map(({ nome }) => nome).sort()).toEqual([
+      'Ana Souza',
+      'Bia Lima',
+      'Lia Costa',
+      'Rui Prado',
+    ]);
+    expect(await prisma.presenca.count({ where: { atividadeId: hoje } })).toBe(4);
+    const nova = { id: randomUUID(), inscricaoId: ana, presente: false, marcadoEm: minutesAgo(1) };
+    const recusa = await as()
+      .put(hoje, { registros: [nova] })
+      .expect(400);
+    expect((recusa.body as { code: string }).code).toBe('INVALID_REGISTRATION');
+  });
+
+  it('o mesmo id de aparelho enviado ao mesmo tempo para duas atividades dá conflito, não erro do servidor', async () => {
+    const ids = Array.from({ length: 6 }, () => randomUUID());
+    const envios = ids.flatMap((id) => [
+      as().put(hoje, {
+        registros: [{ id, nomeAvulso: 'Rui Prado', presente: true, marcadoEm: minutesAgo(1) }],
+      }),
+      as().put(ontem, {
+        registros: [{ id, nomeAvulso: 'Rui Prado', presente: true, marcadoEm: minutesAgo(1) }],
+        justificativa: 'Passada a limpo depois.',
+      }),
+    ]);
+
+    const respostas = await Promise.all(envios);
+
+    for (const [i] of ids.entries()) {
+      const par = [respostas[i * 2].status, respostas[i * 2 + 1].status].sort();
+      expect(par).toEqual([200, 409]);
+    }
+    expect(await prisma.presenca.count()).toBe(ids.length);
   });
 
   it('id do aparelho já usado em outra atividade ou para outra pessoa é conflito', async () => {

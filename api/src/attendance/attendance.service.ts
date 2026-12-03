@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import type { Actor } from '../accounts/accounts.service.js';
 import { AuditTrailService } from '../audit/audit-trail.service.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { AutorTipo, SituacaoInscricao } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { markTiming, planMarks, type MarkTiming } from './attendance-rules.js';
@@ -95,6 +95,32 @@ export class AttendanceService {
     nomesVisiveis: boolean,
   ): Promise<AttendanceResponse> {
     const now = new Date();
+    try {
+      return await this.saveBatch(atividadeId, data, actor, nomesVisiveis, now);
+    } catch (error) {
+      // Dois aparelhos com o mesmo id em atividades diferentes: o segundo insert perde a corrida.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw this.idConflict();
+      }
+      throw error;
+    }
+  }
+
+  private idConflict(): ConflictException {
+    return new ConflictException({
+      code: 'ATTENDANCE_ID_CONFLICT',
+      message:
+        'Uma marcação do aparelho já foi usada para outra pessoa ou atividade. Recarregue a chamada.',
+    });
+  }
+
+  private async saveBatch(
+    atividadeId: string,
+    data: SaveAttendanceDto,
+    actor: Actor,
+    nomesVisiveis: boolean,
+    now: Date,
+  ): Promise<AttendanceResponse> {
     return this.prisma.$transaction(async (tx) => {
       const atividade = await tx.atividade.findUnique({
         where: { id: atividadeId },
@@ -116,7 +142,6 @@ export class AttendanceService {
 
       const marks = this.validated(isoDate(atividade.data), data, now);
       const justificativa = data.justificativa ?? null;
-      await this.assertRegistrations(tx, atividadeId, marks);
 
       const stored = await tx.presenca.findMany({
         where: {
@@ -141,12 +166,14 @@ export class AttendanceService {
       const plans = planMarks(stored, marks);
       const conflict = plans.find((plan) => plan.kind === 'conflict');
       if (conflict || stored.some((row) => row.atividadeId !== atividadeId)) {
-        throw new ConflictException({
-          code: 'ATTENDANCE_ID_CONFLICT',
-          message:
-            'Uma marcação do aparelho já foi usada para outra pessoa ou atividade. Recarregue a chamada.',
-        });
+        throw this.idConflict();
       }
+      // Marcação já gravada e reenviada não depende de a inscrição seguir ativa.
+      await this.assertRegistrations(
+        tx,
+        atividadeId,
+        plans.filter((plan) => plan.kind !== 'ignore').map((plan) => plan.mark),
+      );
 
       const counts = { criadas: 0, atualizadas: 0, ignoradas: 0, extemporaneas: 0 };
       for (const plan of plans) {
