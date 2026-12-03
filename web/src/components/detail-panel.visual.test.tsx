@@ -92,4 +92,39 @@ describe.each([
     const target = width >= 1100 ? screen.getByTestId('frame') : screen.getByRole('dialog');
     await expect.element(target).toMatchScreenshot(`painel-${device}`);
   });
+
+  it('o rotulo, o titulo e o botao ficam no mesmo lugar com o conteudo rolado', async () => {
+    await page.viewport(width, 500);
+    const screen = await render(
+      <DetailLayout
+        panel={
+          <DetailPanel
+            open
+            label="Meta 1"
+            title="Promover a formação artística"
+            onClose={() => undefined}
+          >
+            <Content />
+            <Content />
+          </DetailPanel>
+        }
+      >
+        <p>Lista</p>
+      </DetailLayout>,
+    );
+    const heading = screen.getByRole('heading', { name: 'Promover a formação artística' });
+    await expect.element(heading).toBeVisible();
+    const control = screen.getByRole('button', { name: width >= 1100 ? 'Fechar' : 'Voltar' });
+    const tops = () => [
+      heading.element().getBoundingClientRect().top,
+      control.element().getBoundingClientRect().top,
+    ];
+    const before = tops();
+    const body = heading.element().closest('[role=dialog],aside')?.lastElementChild as HTMLElement;
+    body.scrollTop = body.scrollHeight;
+    expect(body.scrollTop).toBeGreaterThan(0);
+    expect(tops()).toEqual(before);
+    expect(heading.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(innerHeight);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth);
+  });
 });
