@@ -1,10 +1,11 @@
 import { Controller, Get, INestApplication } from '@nestjs/common';
+import { DiscoveryService } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
-import { Profiles } from '../src/auth/decorators.js';
+import { IS_PUBLIC_KEY, PROFILES_KEY, Profiles } from '../src/auth/decorators.js';
 import { PasswordService } from '../src/accounts/password.service.js';
 import { Perfil } from '../src/generated/prisma/enums.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -99,6 +100,34 @@ describe('Autorizacao (e2e)', () => {
     const res = await http()[metodo](rota.replaceAll('ID', id)).send({});
 
     expect(res.status).toBe(401);
+  });
+
+  it('toda rota declara os perfis ou e publica', () => {
+    const semDeclaracao: string[] = [];
+    let rotas = 0;
+    for (const { metatype, instance } of app.get(DiscoveryService).getControllers()) {
+      if (!metatype || !instance || metatype === TestRoutesController) continue;
+      const proto = Object.getPrototypeOf(instance) as Record<string, unknown>;
+      for (const nome of Object.getOwnPropertyNames(proto)) {
+        const handler = proto[nome];
+        if (nome === 'constructor' || typeof handler !== 'function') continue;
+        if (Reflect.getMetadata('method', handler) === undefined) continue;
+        rotas += 1;
+        const declara = [IS_PUBLIC_KEY, PROFILES_KEY].some(
+          (chave) =>
+            Reflect.getMetadata(chave, handler) !== undefined ||
+            Reflect.getMetadata(chave, metatype) !== undefined,
+        );
+        if (!declara) semDeclaracao.push(`${metatype.name}.${nome}`);
+      }
+    }
+
+    expect(rotas).toBeGreaterThan(50);
+    // Sessão e troca de senha valem para qualquer perfil autenticado, por escolha.
+    expect(semDeclaracao.sort()).toEqual([
+      'AuthController.changePassword',
+      'AuthController.session',
+    ]);
   });
 
   it('rota sem @Profiles aceita qualquer perfil autenticado', async () => {

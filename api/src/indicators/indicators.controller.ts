@@ -9,6 +9,7 @@ import {
 import { CurrentUser } from '../auth/authenticated-user.js';
 import { Profiles } from '../auth/decorators.js';
 import type { ValidSession } from '../auth/session.service.js';
+import { Perfil } from '../generated/prisma/enums.js';
 import { INSTRUMENT_READERS } from '../instruments/instruments.controller.js';
 import {
   IndicatorChoiceResponse,
@@ -34,12 +35,14 @@ export class IndicatorsController {
   }
 
   @Get('users/me/indicators')
+  @Profiles(...Object.values(Perfil))
   @ApiOkResponse({ type: IndicatorChoiceResponse })
   choice(@CurrentUser() user: ValidSession): Promise<IndicatorChoiceResponse> {
     return this.indicators.choice(user.usuarioId, user.perfil);
   }
 
   @Put('users/me/indicators')
+  @Profiles(...Object.values(Perfil))
   @ApiOkResponse({ type: IndicatorChoiceResponse })
   @ApiBadRequestResponse({ description: 'Campo inválido ou INDICATOR_NOT_AVAILABLE' })
   saveChoice(

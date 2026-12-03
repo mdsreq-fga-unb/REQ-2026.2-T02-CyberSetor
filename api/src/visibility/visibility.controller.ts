@@ -15,6 +15,7 @@ export class VisibilityController {
   constructor(private readonly visibility: VisibilityService) {}
 
   @Get()
+  @Profiles(...Object.values(Perfil))
   @ApiOkResponse({ type: VisibilityResponse })
   table(): Promise<VisibilityResponse> {
     return this.visibility.table();
