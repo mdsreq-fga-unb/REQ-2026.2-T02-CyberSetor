@@ -104,6 +104,7 @@ export class IndicatorsService {
         chamadaFeita: item.chamadaFeita,
         presentes: item.presentes.length,
         confirmadas: item.confirmados.length,
+        avulsos: item.presentes.filter((person) => person === null).length,
       })),
       participacaoPorModalidade: participationByModality(
         participation.map((item) => ({

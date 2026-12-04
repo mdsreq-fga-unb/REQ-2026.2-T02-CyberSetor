@@ -289,6 +289,14 @@ describe('O que cada perfil vê e indicadores (e2e)', () => {
             marcadoEm: new Date(),
             registradoPorId: ids[Perfil.NUCLEO_PEDAGOGICO],
           },
+          {
+            id: randomUUID(),
+            atividadeId: comChamada,
+            nomeAvulso: 'Lia',
+            presente: false,
+            marcadoEm: new Date(),
+            registradoPorId: ids[Perfil.NUCLEO_PEDAGOGICO],
+          },
         ],
       });
       await prisma.configuracaoInscricao.create({
@@ -356,9 +364,16 @@ describe('O que cada perfil vê e indicadores (e2e)', () => {
               chamadaFeita: true,
               presentes: 2,
               confirmadas: 2,
+              avulsos: 1,
               modalidade: 'Oficina contínua',
             },
-            { atividadeId: semChamada, chamadaFeita: false, presentes: 0, confirmadas: 1 },
+            {
+              atividadeId: semChamada,
+              chamadaFeita: false,
+              presentes: 0,
+              confirmadas: 1,
+              avulsos: 0,
+            },
           ],
           participacaoPorModalidade: [
             { modalidadeId: oficina.id, nome: 'Oficina contínua', atividades: 2, pessoas: 3 },

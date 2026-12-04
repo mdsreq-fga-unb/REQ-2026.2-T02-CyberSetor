@@ -44,6 +44,11 @@ export class ActivityParticipationResponse {
 
   @ApiProperty({ description: 'Inscrições confirmadas' })
   confirmadas!: number;
+
+  @ApiProperty({
+    description: 'Presentes sem inscrição, registrados pelo nome; já somados em presentes',
+  })
+  avulsos!: number;
 }
 
 export class ModalityParticipationResponse {
