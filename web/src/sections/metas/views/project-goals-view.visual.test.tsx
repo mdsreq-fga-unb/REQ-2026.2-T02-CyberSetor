@@ -2,11 +2,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { clearLocalSession, signIn } from '@/auth/session';
+import { DashboardLayout } from '@/layouts/dashboard/dashboard-layout';
 import type { Instrument } from '@/types/instrumentos';
 import type { Goal } from '@/types/metas';
 import type { Project } from '@/types/projetos';
 import type { Requirement } from '@/types/requisitos';
 import { ProjectGoalsView } from './project-goals-view';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => '/instrumentos/i-1/projetos/p-1',
+}));
 
 const INSTRUMENT: Instrument = {
   id: '00000000-0000-4000-8000-000000000401',
@@ -205,5 +211,86 @@ describe.each([
 
     await expect.element(screen.getByText('Em andamento (1)')).toBeVisible();
     await expect.element(screen.getByTestId('frame')).toMatchScreenshot(`metas-quadro-${device}`);
+  });
+});
+
+const MANY_GOALS: Goal[] = [
+  ...GOALS,
+  ...Array.from({ length: 9 }, (_, index) => ({
+    ...BASE,
+    id: `00000000-0000-4000-8000-0000000008${String(10 + index)}`,
+    ordem: 4 + index,
+    objetivo: `Realizar a oficina ${4 + index}`,
+  })),
+];
+
+describe.each([1280, 1100])('fim da pagina de metas em %i px', (width) => {
+  beforeEach(async () => {
+    await page.viewport(width, 800);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/login')) {
+          return json({ accessToken: 't', perfil: 'PRESIDENCIA_GESTAO', deveTrocarSenha: false });
+        }
+        if (url.endsWith('/activities')) return json([]);
+        if (url.endsWith('/reports')) return json([]);
+        if (url.endsWith('/auth/session')) {
+          return json({
+            usuarioId: 'gestao',
+            nome: 'Gestão',
+            perfil: 'PRESIDENCIA_GESTAO',
+            setor: null,
+          });
+        }
+        if (url.endsWith('/goals')) return json(MANY_GOALS);
+        if (url.includes('/goals/') || url.includes('/files')) return json([]);
+        if (url.endsWith('/requirements')) return json(REQUIREMENTS);
+        if (url.includes('/projects/')) return json(PROJECT);
+        return json(INSTRUMENT);
+      }),
+    );
+    await signIn('gestao@instituto.org.br', 'senha-de-teste-longa');
+    window.location.hash = 'metas';
+  });
+
+  afterEach(() => {
+    clearLocalSession();
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+    window.location.hash = '';
+    window.scrollTo(0, 0);
+  });
+
+  it('a ultima meta sobe acima do aviso e o painel aberto fica abaixo da barra superior', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const screen = await render(
+      <QueryClientProvider client={client}>
+        <DashboardLayout>
+          <ProjectGoalsView instrumentId={INSTRUMENT.id} projectId={PROJECT.id} />
+        </DashboardLayout>
+      </QueryClientProvider>,
+    );
+    await expect.element(screen.getByRole('button', { name: 'Ações da meta 12' })).toBeVisible();
+    const rows = [...document.querySelectorAll('button[aria-label^="Ações da meta"]')].map(
+      (actions) => actions.closest('li')!,
+    );
+    const lastRowGap = () => window.innerHeight - rows.at(-1)!.getBoundingClientRect().bottom;
+    const toEnd = () => window.scrollTo(0, document.documentElement.scrollHeight);
+
+    toEnd();
+    expect(window.scrollY).toBeGreaterThan(0);
+    expect(lastRowGap()).toBeGreaterThanOrEqual(96);
+
+    await screen.getByRole('button', { name: /^1 · Promover/ }).click();
+    const panel = screen.getByRole('complementary', { name: BASE.objetivo });
+    await expect.element(panel).toBeVisible();
+    toEnd();
+    expect(window.scrollY).toBeGreaterThan(0);
+    const bar = document.querySelector('header')!.getBoundingClientRect();
+    const box = panel.element().getBoundingClientRect();
+    expect(box.top).toBeGreaterThanOrEqual(bar.bottom);
+    expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+    expect(lastRowGap()).toBeGreaterThanOrEqual(96);
   });
 });

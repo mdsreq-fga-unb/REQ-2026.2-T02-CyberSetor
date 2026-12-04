@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from 'cn';
 import { ArrowLeftIcon, XIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -22,10 +23,19 @@ export function useWideDetail(): boolean {
   );
 }
 
-export function DetailLayout({ children, panel }: { children: ReactNode; panel?: ReactNode }) {
+/** `className` vai na coluna da lista: espaço no fim dela também segura o painel fixo. */
+export function DetailLayout({
+  children,
+  panel,
+  className,
+}: {
+  children: ReactNode;
+  panel?: ReactNode;
+  className?: string;
+}) {
   return (
     <div className="flex items-start gap-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-4">{children}</div>
+      <div className={cn('flex min-w-0 flex-1 flex-col gap-4', className)}>{children}</div>
       {panel}
     </div>
   );

@@ -782,9 +782,10 @@ export function ProjectGoalsView({
           />
         </TabsPanel>
 
-        {/* A folga no fim deixa rolar a última meta para cima do aviso flutuante. */}
-        <TabsPanel value="metas" className="mb-24">
+        <TabsPanel value="metas">
+          {/* A folga no fim deixa rolar a última meta para cima do aviso flutuante. */}
           <DetailLayout
+            className="pb-24"
             panel={
               openedGoal && (
                 <DetailPanel
