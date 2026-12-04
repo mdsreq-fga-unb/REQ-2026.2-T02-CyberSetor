@@ -52,10 +52,25 @@ export function DetailPanel({
   const wide = useWideDetail();
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (open && wide) heading.current?.focus();
+    if (!open || !wide) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && !panel.current?.contains(active)) opener.current = active;
+    heading.current?.focus();
   }, [open, wide, title]);
+
+  // O painel largo some com o foco dentro: o foco volta a quem o abriu, se nada mais o pegou.
+  useEffect(
+    () => () => {
+      const focused = document.activeElement;
+      if (focused && focused !== document.body) return;
+      if (opener.current?.isConnected) opener.current.focus();
+    },
+    [],
+  );
 
   if (!open) return null;
 
@@ -63,7 +78,13 @@ export function DetailPanel({
     // Fica abaixo da barra superior do layout (h-14, também sticky), com 1rem de folga acima e abaixo.
     return (
       <aside
+        ref={panel}
         aria-labelledby={headingId}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && event.currentTarget.contains(event.target as Node)) {
+            onClose();
+          }
+        }}
         className="sticky top-18 flex max-h-[calc(100dvh-5.5rem)] w-[27rem] shrink-0 flex-col overflow-hidden rounded-xl border bg-card text-sm text-card-foreground"
       >
         <div className="flex shrink-0 flex-col gap-2 border-b p-4 pb-3">

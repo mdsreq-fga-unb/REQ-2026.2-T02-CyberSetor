@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { Pergunta } from '@/types/perguntas';
 import { QuestionBuilder, validateDraft } from './question-builder';
 
@@ -114,14 +114,25 @@ describe('perguntas proprias da inscricao', () => {
 
     expect(screen.queryByRole('button', { name: 'Editar a pergunta 1' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remover a pergunta 1' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Subir a pergunta 1' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Descer a pergunta 2' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Subir a pergunta 1' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Descer a pergunta 2' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Subir a pergunta 1' }));
+    expect(onMove).not.toHaveBeenCalled();
     expect(screen.getByText(/só pode ser desativada/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Desativar a pergunta 1' }));
     expect(onToggle).toHaveBeenCalledWith(frozen);
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Descer a pergunta 1' })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Descer a pergunta 1' })).toHaveAttribute(
+        'aria-disabled',
+        'false',
+      ),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Descer a pergunta 1' }));
     expect(onMove).toHaveBeenCalledWith(frozen, 1);
@@ -164,6 +175,89 @@ describe('perguntas proprias da inscricao', () => {
 
     setup([question()], false);
     expect(screen.queryByRole('button', { name: /pergunta/ })).not.toBeInTheDocument();
+  });
+
+  it('o botao usado segue com o foco durante a gravacao, e o foco vai a contagem quando a pergunta sai', async () => {
+    let finish: () => void = () => {};
+    const handlers = {
+      onCreate: vi.fn(async () => undefined as string | void),
+      onUpdate: vi.fn(async () => undefined as string | void),
+      onToggle: vi.fn(async () => undefined as string | void),
+      onMove: vi.fn(async () => undefined as string | void),
+      onRemove: vi.fn(() => new Promise<string | void>((resolve) => (finish = resolve))),
+    };
+    const first = question({ id: 'q1', tipo: 'TEXTO_CURTO', opcoes: [], texto: 'Pergunta um' });
+    const second = question({ id: 'q2', tipo: 'TEXTO_CURTO', opcoes: [], texto: 'Pergunta dois' });
+    const { rerender } = render(
+      <QuestionBuilder questions={[first, second]} editable {...handlers} />,
+    );
+
+    const remove = screen.getByRole('button', { name: 'Remover a pergunta 2' });
+    remove.focus();
+    fireEvent.click(remove);
+    expect(remove).toHaveAttribute('aria-disabled', 'true');
+    expect(remove).toBeEnabled();
+    expect(remove).toHaveFocus();
+    fireEvent.click(remove);
+    expect(handlers.onRemove).toHaveBeenCalledOnce();
+
+    rerender(<QuestionBuilder questions={[first]} editable {...handlers} />);
+    await act(async () => finish());
+    await waitFor(() => expect(screen.getByText('1 de 10 perguntas ativas')).toHaveFocus());
+  });
+
+  it('a pergunta que sai da lista depois da gravacao leva o foco a contagem', async () => {
+    const handlers = {
+      onCreate: vi.fn(async () => undefined as string | void),
+      onUpdate: vi.fn(async () => undefined as string | void),
+      onToggle: vi.fn(async () => undefined as string | void),
+      onMove: vi.fn(async () => undefined as string | void),
+      onRemove: vi.fn(async () => undefined as string | void),
+    };
+    const first = question({ id: 'q1', tipo: 'TEXTO_CURTO', opcoes: [], texto: 'Pergunta um' });
+    const second = question({ id: 'q2', tipo: 'TEXTO_CURTO', opcoes: [], texto: 'Pergunta dois' });
+    const { rerender } = render(
+      <QuestionBuilder questions={[first, second]} editable {...handlers} />,
+    );
+
+    const remove = screen.getByRole('button', { name: 'Remover a pergunta 2' });
+    remove.focus();
+    fireEvent.click(remove);
+    await waitFor(() => expect(remove).toHaveAttribute('aria-disabled', 'false'));
+    expect(remove).toHaveFocus();
+
+    rerender(<QuestionBuilder questions={[first]} editable {...handlers} />);
+    await waitFor(() => expect(screen.getByText('1 de 10 perguntas ativas')).toHaveFocus());
+  });
+
+  it('abrir o formulario leva o foco ao tipo, e fechar devolve ao botao que o abriu', async () => {
+    setup([question()]);
+
+    const edit = screen.getByRole('button', { name: 'Editar a pergunta 1' });
+    edit.focus();
+    fireEvent.click(edit);
+    await waitFor(() => expect(screen.getByLabelText('Tipo')).toHaveFocus());
+    fireEvent.click(
+      within(screen.getByRole('form', { name: 'Editar pergunta' })).getByRole('button', {
+        name: 'Cancelar',
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Editar a pergunta 1' })).toHaveFocus(),
+    );
+
+    const add = screen.getByRole('button', { name: 'Adicionar pergunta' });
+    add.focus();
+    fireEvent.click(add);
+    await waitFor(() => expect(screen.getByLabelText('Tipo')).toHaveFocus());
+    fireEvent.click(
+      within(screen.getByRole('form', { name: 'Nova pergunta' })).getByRole('button', {
+        name: 'Cancelar',
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Adicionar pergunta' })).toHaveFocus(),
+    );
   });
 
   it('valida texto repetido e o numero de opcoes', () => {

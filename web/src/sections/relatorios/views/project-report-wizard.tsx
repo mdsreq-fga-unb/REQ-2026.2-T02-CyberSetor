@@ -127,6 +127,7 @@ export function ProjectReportWizard({
   const [emitted, setEmitted] = useState<Report | null>(null);
   const [pdfOpen, setPdfOpen] = useState(false);
   const textareas = useRef<Record<string, HTMLTextAreaElement | null>>({});
+  const panel = useRef<HTMLDivElement>(null);
 
   const chosen = choices.find((item) => item.key === choice);
   const from = chosen?.from ?? customFrom;
@@ -165,12 +166,14 @@ export function ProjectReportWizard({
     resetAttempt();
   }
 
+  // O botão que levou ao passo some com o passo anterior; o foco vai para o passo novo.
   function goTo(next: number) {
     setStep(next);
-    if (next === JUSTIFY) {
-      const first = toJustify.find((goal) => !(justifications[goal.id] ?? '').trim());
-      if (first) requestAnimationFrame(() => textareas.current[first.id]?.focus());
-    }
+    const first =
+      next === JUSTIFY
+        ? toJustify.find((goal) => !(justifications[goal.id] ?? '').trim())
+        : undefined;
+    requestAnimationFrame(() => ((first && textareas.current[first.id]) || panel.current)?.focus());
   }
 
   async function issue() {
@@ -266,7 +269,13 @@ export function ProjectReportWizard({
       />
 
       {step === PERIOD && (
-        <div className="flex flex-col gap-4">
+        <div
+          ref={panel}
+          role="group"
+          aria-label={STEPS[PERIOD]}
+          tabIndex={-1}
+          className="flex flex-col gap-4 outline-none"
+        >
           <fieldset className="flex flex-col gap-2 rounded-lg border p-4">
             <legend className="px-1 text-sm font-semibold">Qual período?</legend>
             {[...choices, { key: 'outras', label: 'Outras datas', from: '', to: '' }].map(
@@ -343,7 +352,13 @@ export function ProjectReportWizard({
       )}
 
       {step === REVIEW && (
-        <div className="flex flex-col gap-4">
+        <div
+          ref={panel}
+          role="group"
+          aria-label={STEPS[REVIEW]}
+          tabIndex={-1}
+          className="flex flex-col gap-4 outline-none"
+        >
           {previewState ??
             (goals.length === 0 ? (
               <ListEmpty
@@ -397,7 +412,13 @@ export function ProjectReportWizard({
       )}
 
       {step === JUSTIFY && (
-        <div className="flex flex-col gap-4">
+        <div
+          ref={panel}
+          role="group"
+          aria-label={STEPS[JUSTIFY]}
+          tabIndex={-1}
+          className="flex flex-col gap-4 outline-none"
+        >
           {previewState ??
             (toJustify.length === 0 ? (
               <p className="rounded-lg border p-4 text-sm text-muted-foreground">
@@ -469,7 +490,13 @@ export function ProjectReportWizard({
       )}
 
       {step === ISSUE && (
-        <div className="flex flex-col gap-4">
+        <div
+          ref={panel}
+          role="group"
+          aria-label={STEPS[ISSUE]}
+          tabIndex={-1}
+          className="flex flex-col gap-4 outline-none"
+        >
           {previewState ??
             (emitted ? (
               <div
@@ -493,7 +520,7 @@ export function ProjectReportWizard({
                     onClick={() => {
                       resetAttempt();
                       setJustifications({});
-                      setStep(PERIOD);
+                      goTo(PERIOD);
                     }}
                   >
                     Emitir outro período

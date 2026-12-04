@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { clearLocalSession, signIn } from '@/auth/session';
 import { Toaster } from '@/components/ui/toast';
 import type { GoalReach } from '@/types/metas';
@@ -358,6 +358,26 @@ describe('ProjectReportWizard', () => {
     fireEvent.click(step('Emitir'));
     expect(screen.queryByRole('button', { name: 'Emitir relatório' })).not.toBeInTheDocument();
     expect(screen.getByText(/A emissão é da Presidência e Gestão/)).toBeInTheDocument();
+  });
+
+  it('ao trocar de passo, o foco vai para o passo novo', async () => {
+    await signedInAs('NUCLEO_PEDAGOGICO', PREVIEW_ROUTE);
+    renderWizard();
+
+    screen.getByRole('button', { name: 'Conferir o período' }).focus();
+    chooseOctober();
+    await screen.findByText('Meta 1 · Formar 40 jovens em percussão');
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Conferir' })).toHaveFocus());
+
+    const forward = screen.getByRole('button', { name: 'Seguir para as justificativas' });
+    forward.focus();
+    fireEvent.click(forward);
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Justificar' })).toHaveFocus());
+
+    const back = screen.getByRole('button', { name: 'Voltar' });
+    back.focus();
+    fireEvent.click(back);
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Conferir' })).toHaveFocus());
   });
 
   it('periodo invertido nao avanca', async () => {

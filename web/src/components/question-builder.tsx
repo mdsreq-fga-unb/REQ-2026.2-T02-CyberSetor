@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Switch } from '@/components/switch';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -126,8 +126,11 @@ function QuestionForm({
   const [errors, setErrors] = useState<DraftErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const firstField = useRef<HTMLSelectElement>(null);
   const title = initial.id ? 'Editar pergunta' : 'Nova pergunta';
   const set = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
+
+  useEffect(() => firstField.current?.focus(), []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -157,6 +160,7 @@ function QuestionForm({
           Tipo
         </label>
         <NativeSelect
+          ref={firstField}
           id={`${id}-tipo`}
           value={draft.tipo}
           onChange={(event) => set({ tipo: event.target.value as TipoPergunta })}
@@ -277,12 +281,14 @@ function QuestionCard({
   onMove,
   onToggle,
   onRemove,
+  editRef,
 }: {
   question: Pergunta;
   index: number;
   total: number;
   editable: boolean;
   busy: boolean;
+  editRef: (button: HTMLButtonElement | null) => void;
   onEdit: () => void;
   onMove: (direction: -1 | 1) => void;
   onToggle: () => void;
@@ -326,6 +332,8 @@ function QuestionCard({
             size="icon"
             aria-label={`Subir a pergunta ${number}`}
             disabled={busy || index === 0}
+            focusableWhenDisabled
+            className="aria-disabled:opacity-50"
             onClick={() => onMove(-1)}
           >
             <ArrowUpIcon />
@@ -335,15 +343,20 @@ function QuestionCard({
             size="icon"
             aria-label={`Descer a pergunta ${number}`}
             disabled={busy || index === total - 1}
+            focusableWhenDisabled
+            className="aria-disabled:opacity-50"
             onClick={() => onMove(1)}
           >
             <ArrowDownIcon />
           </Button>
           {!question.congelada && (
             <Button
+              ref={editRef}
               variant="outline"
               aria-label={`Editar a pergunta ${number}`}
               disabled={busy}
+              focusableWhenDisabled
+              className="aria-disabled:opacity-50"
               onClick={onEdit}
             >
               Editar
@@ -353,6 +366,8 @@ function QuestionCard({
             variant="outline"
             aria-label={`${question.ativa ? 'Desativar' : 'Reativar'} a pergunta ${number}`}
             disabled={busy}
+            focusableWhenDisabled
+            className="aria-disabled:opacity-50"
             onClick={onToggle}
           >
             {question.ativa ? 'Desativar' : 'Reativar'}
@@ -362,6 +377,8 @@ function QuestionCard({
               variant="outline"
               aria-label={`Remover a pergunta ${number}`}
               disabled={busy}
+              focusableWhenDisabled
+              className="aria-disabled:opacity-50"
               onClick={onRemove}
             >
               Remover
@@ -399,24 +416,56 @@ export function QuestionBuilder({
   const [failure, setFailure] = useState<string | null>(null);
   const active = questions.filter((question) => question.ativa).length;
   const full = active >= QUESTION_LIMIT;
+  const counter = useRef<HTMLParagraphElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const editButtons = useRef(new Map<string, HTMLButtonElement>());
+  const returnFocus = useRef<(() => HTMLElement | null | undefined) | null>(null);
+  const leaving = useRef<string | null>(null);
 
-  async function run(action: () => Outcome) {
+  // O controle que a pessoa usou some ao gravar ou fechar o formulário: o foco vai para o seguinte.
+  useEffect(() => {
+    const target = returnFocus.current;
+    if (!target || busy) return;
+    if (questions.some((question) => question.id === leaving.current)) return;
+    returnFocus.current = null;
+    leaving.current = null;
+    const focused = document.activeElement;
+    if (focused && focused !== document.body) return;
+    (target() ?? counter.current)?.focus();
+  });
+
+  async function run(action: () => Outcome, removed?: string) {
+    const origin = document.activeElement;
     setBusy(true);
     setFailure(null);
     const message = await action();
+    returnFocus.current = () =>
+      origin instanceof HTMLElement && origin.isConnected ? origin : null;
+    leaving.current = message ? null : (removed ?? null);
     setBusy(false);
     if (message) setFailure(message);
   }
 
+  function closeForm() {
+    const id = editing;
+    returnFocus.current = () =>
+      id === 'nova' ? addButton.current : id ? editButtons.current.get(id) : null;
+    setEditing(null);
+  }
+
   async function save(action: () => Outcome): Outcome {
     const message = await action();
-    if (!message) setEditing(null);
+    if (!message) closeForm();
     return message;
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted-foreground tabular-nums">
+      <p
+        ref={counter}
+        tabIndex={-1}
+        className="text-sm text-muted-foreground tabular-nums outline-none"
+      >
         {active} de {QUESTION_LIMIT} perguntas ativas
       </p>
       {questions.some((question) => question.congelada) && (
@@ -440,7 +489,7 @@ export function QuestionBuilder({
                     initial={draftOf(question)}
                     others={questions}
                     onSubmit={(input) => save(() => onUpdate(question, input))}
-                    onCancel={() => setEditing(null)}
+                    onCancel={closeForm}
                   />
                 </div>
               ) : (
@@ -450,10 +499,14 @@ export function QuestionBuilder({
                   total={questions.length}
                   editable={editable}
                   busy={busy}
+                  editRef={(button) => {
+                    if (button) editButtons.current.set(question.id, button);
+                    else editButtons.current.delete(question.id);
+                  }}
                   onEdit={() => setEditing(question.id)}
                   onMove={(direction) => void run(() => onMove(question, direction))}
                   onToggle={() => void run(() => onToggle(question))}
-                  onRemove={() => void run(() => onRemove(question))}
+                  onRemove={() => void run(() => onRemove(question), question.id)}
                 />
               )}
             </li>
@@ -471,14 +524,19 @@ export function QuestionBuilder({
             initial={EMPTY_DRAFT}
             others={questions}
             onSubmit={(input) => save(() => onCreate(input))}
-            onCancel={() => setEditing(null)}
+            onCancel={closeForm}
           />
         ) : full ? (
           <p className="text-sm text-muted-foreground">
             Limite de {QUESTION_LIMIT} perguntas ativas. Desative uma pergunta para incluir outra.
           </p>
         ) : (
-          <Button variant="outline" className="self-start" onClick={() => setEditing('nova')}>
+          <Button
+            ref={addButton}
+            variant="outline"
+            className="self-start"
+            onClick={() => setEditing('nova')}
+          >
             <PlusIcon data-icon="inline-start" />
             Adicionar pergunta
           </Button>

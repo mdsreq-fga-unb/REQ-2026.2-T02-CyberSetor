@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { CheckList } from './check-list';
 import { DefinitionList } from './definition-list';
 import { DetailLayout, DetailPanel } from './detail-panel';
@@ -103,6 +104,48 @@ describe('DetailPanel', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     fireEvent.click(within(panel).getByRole('button', { name: 'Fechar' }));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('a partir de 1100 px, fechar ou Esc devolvem o foco a quem abriu o painel', () => {
+    wide(true);
+    function Page() {
+      const [open, setOpen] = useState(false);
+      return (
+        <DetailLayout
+          panel={
+            open && (
+              <DetailPanel open label="Meta 2" title="Divulgar" onClose={() => setOpen(false)}>
+                <button type="button">Ação da meta</button>
+              </DetailPanel>
+            )
+          }
+        >
+          <button type="button" onClick={() => setOpen(true)}>
+            Abrir a meta 2
+          </button>
+        </DetailLayout>
+      );
+    }
+    render(<Page />);
+    const opener = screen.getByRole('button', { name: 'Abrir a meta 2' });
+
+    opener.focus();
+    fireEvent.click(opener);
+    const panel = screen.getByRole('complementary', { name: 'Divulgar' });
+    expect(within(panel).getByRole('heading', { level: 2 })).toHaveFocus();
+    within(panel).getByRole('button', { name: 'Fechar' }).focus();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+
+    fireEvent.click(opener);
+    const again = screen.getByRole('complementary', { name: 'Divulgar' });
+    within(again).getByRole('button', { name: 'Ação da meta' }).focus();
+    fireEvent.keyDown(within(again).getByRole('button', { name: 'Ação da meta' }), {
+      key: 'Escape',
+    });
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
   });
 
   it('abaixo de 1100 px ocupa a tela, com "Voltar"', async () => {
