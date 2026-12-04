@@ -387,6 +387,32 @@ describe('chamada da atividade', () => {
     expect(screen.queryByText(/Texto da API|Mensagem crua/)).not.toBeInTheDocument();
   });
 
+  it('chamada mudada em outro aparelho recarrega a lista e os inscritos', async () => {
+    today('2026-11-20T15:00:00.000Z');
+    const calls = await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET ${ATTENDANCE}`]: () => ({ status: 200, body: EMPTY }),
+      [`GET /activities/${ACTIVITY.id}/registrations`]: () => ({ status: 200, body: PEOPLE }),
+      [`PUT ${ATTENDANCE}`]: () => ({
+        status: 409,
+        body: { code: 'ATTENDANCE_ID_CONFLICT', message: 'Mensagem crua da API' },
+      }),
+    });
+    renderView();
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Ana Souza' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar chamada' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'A chamada mudou em outro aparelho. Ela foi recarregada: confira e salve de novo.',
+    );
+    await waitFor(() =>
+      expect(calls.filter((call) => call.key === `GET ${ATTENDANCE}`)).toHaveLength(2),
+    );
+    expect(
+      calls.filter((call) => call.key === `GET /activities/${ACTIVITY.id}/registrations`),
+    ).toHaveLength(2);
+  });
+
   it('depois do dia, a justificativa recusada pelo servidor aparece no campo', async () => {
     today('2026-11-22T15:00:00.000Z');
     const calls = await signedInAs('PRESIDENCIA_GESTAO', {

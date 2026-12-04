@@ -350,6 +350,10 @@ describe('ProjectReportWizard', () => {
     await screen.findByText('Meta 1 · Formar 40 jovens em percussão');
 
     fireEvent.click(step('Justificar'));
+    const justify = screen.getByRole('group', { name: 'Justificar' });
+    const goal2 = within(justify).getByText('Meta 2 · Realizar 40 ensaios abertos').closest('li');
+    expect(goal2).toHaveTextContent('A justificativa é escrita na emissão.');
+    expect(within(goal2 as HTMLElement).queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Justificativa da meta 2')).not.toBeInTheDocument();
     expect(
       screen.getByText('A emissão e as justificativas são da Presidência e Gestão.'),
