@@ -1,4 +1,4 @@
-import type { CanalPedido } from './participantes';
+import type { CanalPedido, Revocation } from './participantes';
 import type { RespostaInscricao, RespostaValor } from './perguntas';
 
 export const CAMPOS_MINIMOS = ['NOME', 'TELEFONE', 'DATA_NASCIMENTO', 'CONSENTIMENTOS'] as const;
@@ -84,8 +84,11 @@ export interface RegisteredPerson {
   situacao: SituacaoInscricao;
   posicaoEspera: number | null;
   inscritoEm: string;
+  /** Dadas na inscrição; continuam verdadeiras depois da revogação. */
   autorizaComunicados: boolean;
   autorizaImagem: boolean;
+  comunicadosRevogacao: Revocation | null;
+  imagemRevogacao: Revocation | null;
   responsavelNome: string | null;
   responsavelTelefone: string | null;
   /** Cancelamento ou desistência: data do pedido e canal. */

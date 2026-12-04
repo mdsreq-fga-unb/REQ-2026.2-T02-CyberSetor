@@ -103,6 +103,8 @@ const PEOPLE: RegistrationList = {
       inscritoEm: '2026-11-20T13:00:00.000Z',
       autorizaComunicados: true,
       autorizaImagem: false,
+      comunicadosRevogacao: null,
+      imagemRevogacao: null,
       responsavelNome: null,
       responsavelTelefone: null,
       cancelamento: null,

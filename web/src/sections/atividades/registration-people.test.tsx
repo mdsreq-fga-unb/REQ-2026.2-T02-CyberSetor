@@ -69,6 +69,8 @@ function person(
     inscritoEm: '2026-10-28T13:00:00.000Z',
     autorizaComunicados: true,
     autorizaImagem: false,
+    comunicadosRevogacao: null,
+    imagemRevogacao: null,
     responsavelNome: null,
     responsavelTelefone: null,
     cancelamento: null,
@@ -188,6 +190,40 @@ describe('RegistrationPeople', () => {
       canceladas: canceladas.length,
       inscricoes: [...confirmadas, ...espera, ...canceladas],
     },
+  });
+
+  it('depois da revogacao, a linha diz o que foi revogado em vez de dizer que autoriza', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () =>
+        lista(
+          [
+            {
+              ...person('Davi Rocha', 'CONFIRMADA', null),
+              autorizaImagem: true,
+              imagemRevogacao: { pedidoEm: '2026-12-04', canal: 'TELEFONE' },
+            },
+            {
+              ...person('Elisa Prado', 'CONFIRMADA', null),
+              autorizaImagem: true,
+              comunicadosRevogacao: { pedidoEm: '2026-11-30', canal: 'EMAIL' },
+              imagemRevogacao: { pedidoEm: '2026-12-01', canal: 'PRESENCIAL' },
+            },
+          ],
+          [person('Fábio Reis', 'LISTA_ESPERA', 1)],
+        ),
+    });
+    renderPeople();
+
+    expect(
+      await screen.findByText('30 anos · Autoriza comunicados · revogou imagem em 04/12/2026'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        '30 anos · Sem autorizações · revogou comunicados em 30/11/2026 · revogou imagem em 01/12/2026',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('30 anos · Autoriza comunicados')).toBeInTheDocument();
+    expect(screen.queryByText(/Autoriza comunicados e imagem/)).not.toBeInTheDocument();
   });
 
   it('o telefone do inscrito abre o WhatsApp com a mensagem de confirmacao pronta', async () => {

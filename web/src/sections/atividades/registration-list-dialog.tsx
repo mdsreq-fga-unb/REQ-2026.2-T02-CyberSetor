@@ -60,11 +60,21 @@ function loadFailure(error: unknown): string {
 }
 
 function Authorizations({ person }: { person: RegisteredPerson }) {
-  const given = [
-    person.autorizaComunicados && 'comunicados',
-    person.autorizaImagem && 'imagem',
-  ].filter(Boolean);
-  return given.length > 0 ? `Autoriza ${given.join(' e ')}` : 'Sem autorizações';
+  const kinds = [
+    {
+      name: 'comunicados',
+      given: person.autorizaComunicados,
+      revoked: person.comunicadosRevogacao,
+    },
+    { name: 'imagem', given: person.autorizaImagem, revoked: person.imagemRevogacao },
+  ];
+  const current = kinds.filter((kind) => kind.given && !kind.revoked).map((kind) => kind.name);
+  return [
+    current.length > 0 ? `Autoriza ${current.join(' e ')}` : 'Sem autorizações',
+    ...kinds.flatMap(({ name, given, revoked }) =>
+      given && revoked ? [`revogou ${name} em ${formatDate(revoked.pedidoEm)}`] : [],
+    ),
+  ].join(' · ');
 }
 
 export function answerText(answer: RespostaInscricao): string {
