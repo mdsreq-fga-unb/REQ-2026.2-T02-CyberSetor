@@ -56,7 +56,7 @@ const PROJECT_ACTIVITIES = {
   predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey[2] === 'atividades',
 };
 
-/** Inscritos da atividade: só o Núcleo Pedagógico (seção 8.5.1, RNF04). */
+/** Inscritos da atividade: Gestão e Núcleo Pedagógico (RNF04). */
 export function useRegistrationList(activityId: string | undefined, busca: string, enabled = true) {
   const query = busca.trim();
   return useQuery({
@@ -123,7 +123,7 @@ export function useUpdateRegistration(activityId: string) {
   });
 }
 
-/** Promoção manual: o Núcleo confirma a vaga de quem está na espera (HU-07c). */
+/** Promoção manual: a Gestão ou o Núcleo confirma a vaga de quem está na espera (HU-07c). */
 export function useConfirmFromWaitlist(activityId: string) {
   const queryClient = useQueryClient();
   return useMutation({

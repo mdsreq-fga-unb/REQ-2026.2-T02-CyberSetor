@@ -448,7 +448,7 @@ describe('RegistrationPeople', () => {
     expect(screen.queryByRole('region', { name: /Lista de espera/ })).not.toBeInTheDocument();
   });
 
-  it('sem promocao automatica, o cancelamento avisa que o Nucleo escolhe quem confirmar', async () => {
+  it('sem promocao automatica, o cancelamento avisa que a Gestao ou o Nucleo escolhe quem confirmar', async () => {
     const ana = person('Ana Souza', 'CONFIRMADA', null);
     const bruno = person('Bruno Lima', 'LISTA_ESPERA', 1);
     await signedInAs('NUCLEO_PEDAGOGICO', {
@@ -467,7 +467,9 @@ describe('RegistrationPeople', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Cancelar inscrição' }));
 
     expect(
-      await screen.findByText(/fica livre para o Núcleo confirmar alguém da lista de espera/),
+      await screen.findByText(
+        /A vaga de Ana Souza fica livre para a Gestão ou o Núcleo confirmar alguém da lista de espera\./,
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/passa para a primeira da lista de espera/)).not.toBeInTheDocument();
   });

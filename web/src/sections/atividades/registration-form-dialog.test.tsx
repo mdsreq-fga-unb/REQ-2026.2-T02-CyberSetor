@@ -388,7 +388,9 @@ describe('RegistrationFormDialog', () => {
     const equipe = await screen.findByRole('checkbox', { name: /A vaga é confirmada pela equipe/ });
     expect(equipe).toBeChecked();
     expect(
-      screen.getByText(/Toda inscrição entra como aguardando confirmação/),
+      screen.getByText(
+        'Toda inscrição entra como aguardando confirmação; a Gestão ou o Núcleo confirma a vaga depois do contato.',
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /Abrir lista de espera/ })).toBeNull();
     fireEvent.click(equipe);
@@ -430,7 +432,7 @@ describe('RegistrationFormDialog', () => {
 
     fireEvent.click(await screen.findByRole('checkbox', { name: /Confirmar a espera sozinha/ }));
     expect(
-      screen.getByText('O Núcleo escolhe quem confirmar, na lista de inscritos.'),
+      screen.getByText('A Gestão ou o Núcleo escolhe quem confirmar, na lista de inscritos.'),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 

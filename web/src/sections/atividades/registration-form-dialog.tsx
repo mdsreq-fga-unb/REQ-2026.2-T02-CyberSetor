@@ -483,7 +483,7 @@ function RegistrationConfig({
             <span>A vaga é confirmada pela equipe</span>
             <span className="text-sm text-muted-foreground">
               {equipeConfirmaValue
-                ? 'Toda inscrição entra como aguardando confirmação; o Núcleo confirma a vaga depois do contato.'
+                ? 'Toda inscrição entra como aguardando confirmação; a Gestão ou o Núcleo confirma a vaga depois do contato.'
                 : 'A vaga é confirmada na hora, pela ordem de chegada, até acabarem as vagas.'}
             </span>
           </span>
@@ -524,7 +524,7 @@ function RegistrationConfig({
               <span className="text-sm text-muted-foreground">
                 {listaEsperaValue && promocaoValue
                   ? 'Ao aumentar as vagas, as primeiras da espera passam a confirmadas.'
-                  : 'O Núcleo escolhe quem confirmar, na lista de inscritos.'}
+                  : 'A Gestão ou o Núcleo escolhe quem confirmar, na lista de inscritos.'}
               </span>
             </span>
           </label>

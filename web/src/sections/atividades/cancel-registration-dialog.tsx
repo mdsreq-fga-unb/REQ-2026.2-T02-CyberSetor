@@ -43,7 +43,7 @@ function failureOf(error: unknown): string {
 const VACANCY_OUTCOME: Record<'espera' | 'escolha' | 'livre', (nome: string) => string> = {
   espera: (nome) => `A vaga de ${nome} passa para a primeira da lista de espera.`,
   escolha: (nome) =>
-    `A vaga de ${nome} fica livre para o Núcleo confirmar alguém da lista de espera.`,
+    `A vaga de ${nome} fica livre para a Gestão ou o Núcleo confirmar alguém da lista de espera.`,
   livre: (nome) => `A vaga de ${nome} fica livre para uma nova inscrição.`,
 };
 
@@ -59,7 +59,7 @@ export function CancelRegistrationDialog({
   person: RegisteredPerson | null;
   /**
    * Destino da vaga confirmada que se libera: a primeira da espera (promoção automática), a escolha
-   * do Núcleo entre quem espera, ou vaga livre no formulário quando ninguém espera.
+   * da Gestão ou do Núcleo entre quem espera, ou vaga livre no formulário quando ninguém espera.
    */
   vacancyGoesTo: 'espera' | 'escolha' | 'livre';
   onClose: () => void;
