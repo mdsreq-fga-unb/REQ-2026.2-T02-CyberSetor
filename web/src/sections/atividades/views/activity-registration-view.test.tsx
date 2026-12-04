@@ -148,8 +148,8 @@ async function signedInAs(perfil: string, activity: Activity, routes: Record<str
   return calls;
 }
 
-function renderView(activityId = ACTIVITY.id) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderView(activityId = ACTIVITY.id, staleTime = 0) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime } } });
   render(
     <QueryClientProvider client={client}>
       <ActivityRegistrationView
@@ -328,18 +328,25 @@ describe('ActivityRegistrationView', () => {
     expect(screen.getByLabelText(/Número de vagas/)).toHaveValue(5);
   });
 
-  it('depois do aviso de conflito, o selo do cabecalho mostra as vagas da outra pessoa', async () => {
+  // Com o tempo de cache do app, voltar à aba de Inscritos só busca a lista de novo se ela foi
+  // marcada como velha.
+  it('depois do aviso de conflito, o selo e o total de inscritos mostram as vagas da outra pessoa', async () => {
     let registration: Registration = { ...REGISTRATION };
     let activity: Activity = OPEN;
+    let people: RegistrationList = PEOPLE;
     await signedInAs('PRESIDENCIA_GESTAO', activity, {
       [`GET /projects/${PROJECT.id}/activities`]: () => ({ status: 200, body: [activity] }),
       [`GET /activities/${ACTIVITY.id}/registration`]: () => ({ status: 200, body: registration }),
+      [`GET /activities/${ACTIVITY.id}/registrations`]: () => ({ status: 200, body: people }),
       [`PATCH /activities/${ACTIVITY.id}/registration`]: () => ({
         status: 409,
         body: { code: 'VERSION_CONFLICT', message: 'Versão desatualizada' },
       }),
     });
-    renderView();
+    window.history.replaceState(null, '', '/#inscritos');
+    renderView(ACTIVITY.id, 30_000);
+    expect(await screen.findByText('Confirmadas 1 de 2 · Aguardando 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Configurar inscrição' }));
     const vagas = await screen.findByLabelText(/Número de vagas/);
     await waitFor(() => expect(vagas).toHaveValue(2));
     expect(screen.getByText('Inscrição aberta · 1 de 2 · 1 na espera')).toBeInTheDocument();
@@ -347,12 +354,41 @@ describe('ActivityRegistrationView', () => {
 
     registration = { ...registration, vagas: 5, versao: registration.versao + 1 };
     activity = { ...OPEN, inscricao: { ...OPEN.inscricao, vagas: 5 } };
+    people = { ...PEOPLE, vagas: 5 };
     fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
     expect(await screen.findByText(/Outra pessoa alterou esta configuração/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Número de vagas/)).toHaveValue(5);
     expect(await screen.findByText('Inscrição aberta · 1 de 5 · 1 na espera')).toBeInTheDocument();
     expect(screen.queryByText('Inscrição aberta · 1 de 2 · 1 na espera')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Inscritos/ }));
+    expect(await screen.findByText('Confirmadas 1 de 5 · Aguardando 1')).toBeInTheDocument();
+    expect(screen.queryByText('Confirmadas 1 de 2 · Aguardando 1')).not.toBeInTheDocument();
+  });
+
+  it('com outra falha ao salvar, nada e buscado de novo', async () => {
+    const calls = await signedInAs('PRESIDENCIA_GESTAO', OPEN, {
+      [`GET /activities/${ACTIVITY.id}/registration`]: () => ({ status: 200, body: REGISTRATION }),
+      [`PATCH /activities/${ACTIVITY.id}/registration`]: () => ({
+        status: 500,
+        body: { code: 'INTERNAL_ERROR', message: 'Falha interna' },
+      }),
+    });
+    renderView();
+    const vagas = await screen.findByLabelText(/Número de vagas/);
+    await waitFor(() => expect(vagas).toHaveValue(2));
+    fireEvent.change(vagas, { target: { value: '3' } });
+    const reads = () => calls.filter((call) => call.key.startsWith('GET ')).length;
+    const before = reads();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(calls.filter((call) => call.key.startsWith('PATCH '))).toHaveLength(1);
+    await act(async () => {});
+    expect(reads()).toBe(before);
+    expect(screen.getByLabelText(/Número de vagas/)).toHaveValue(3);
   });
 
   it('com as vagas mudadas por outra pessoa para o mesmo numero digitado, salva sem conflito', async () => {
