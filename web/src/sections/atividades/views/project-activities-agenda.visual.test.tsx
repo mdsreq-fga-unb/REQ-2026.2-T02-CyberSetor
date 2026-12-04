@@ -8,7 +8,13 @@ import type { Project } from '@/types/projetos';
 import { ProjectActivitiesSection } from './project-activities-section';
 
 const INSTRUMENT = { id: 'i1', ativo: true } as Instrument;
-const PROJECT = { id: 'p1', instrumentoId: 'i1', codigo: 'PRJ-01' } as Project;
+const PROJECT = {
+  id: 'p1',
+  instrumentoId: 'i1',
+  codigo: 'PRJ-01',
+  inicio: '2026-02-01',
+  fim: '2026-12-31',
+} as Project;
 
 function activity(id: string, titulo: string, data: string, horaInicio: string | null): Activity {
   return {
@@ -77,7 +83,15 @@ describe.each([
       </QueryClientProvider>,
     );
 
-    await expect.element(page.getByText('Oficina de percussão').first()).toBeVisible();
+    // A grade do mês e a lista por dia estão no DOM; só uma aparece em cada largura.
+    await expect
+      .poll(() =>
+        page
+          .getByText('Oficina de percussão')
+          .elements()
+          .some((element) => element.checkVisibility()),
+      )
+      .toBe(true);
     await expect.element(page.getByRole('main')).toMatchScreenshot(`agenda-${device}`);
   });
 });

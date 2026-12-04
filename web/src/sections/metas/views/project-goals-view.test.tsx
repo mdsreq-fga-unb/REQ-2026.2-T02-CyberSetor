@@ -1324,6 +1324,20 @@ describe('metas do projeto', () => {
         expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([next]);
       });
 
+      it('na segunda pasta, o foco vai para o arquivo seguinte dela e nao para a primeira pasta', async () => {
+        const gestao = (n: number) => ({
+          ...ARQUIVO,
+          id: `00000000-0000-4000-8000-000000000b0${n}`,
+          pasta: 'DOCUMENTOS_GESTAO',
+          nomeArquivo: `ata-${n}.pdf`,
+        });
+        await removeByKeyboard([gestao(1), gestao(2), ARQUIVO, OUTRO], 'presenca-marco.pdf');
+
+        const next = screen.getByRole('button', { name: 'Ações de fotos-abril.zip' });
+        await waitFor(() => expect(next).toHaveFocus());
+        expect(screen.getByRole('button', { name: 'Ações de ata-1.pdf' })).not.toHaveFocus();
+      });
+
       it('sem nenhum arquivo, o foco vai para Enviar arquivo sem rolar a pagina', async () => {
         await removeByKeyboard([ARQUIVO], 'presenca-marco.pdf');
 

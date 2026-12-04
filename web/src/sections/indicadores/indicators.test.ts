@@ -49,4 +49,11 @@ describe('presenca por atividade', () => {
     expect(vazia.text).toBe('0 de 0 presentes');
     expect(barWidth(vazia, 99)).toBe(0);
   });
+
+  it('com avulsos, a barra mede os presentes contra confirmadas e avulsos', () => {
+    const [parcial] = bars([row('a', { presentes: 3, confirmadas: 3, avulsos: 2 })]);
+
+    expect(parcial.text).toBe('3 de 5 presentes');
+    expect(barWidth(parcial, 1)).toBe(60);
+  });
 });
