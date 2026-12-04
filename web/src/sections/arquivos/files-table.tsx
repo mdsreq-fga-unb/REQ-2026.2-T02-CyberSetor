@@ -76,7 +76,7 @@ export function FilesTable({
         </TableHeader>
         <TableBody>
           {files.map((file) => (
-            <TableRow key={file.id}>
+            <TableRow key={file.id} data-file-id={file.id}>
               <TableCell className="px-4 py-3 whitespace-normal">
                 <div className="flex flex-col gap-1">
                   <span className="font-medium break-all">{file.nomeArquivo}</span>

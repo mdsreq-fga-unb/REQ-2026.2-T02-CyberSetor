@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -40,6 +40,34 @@ export function FileRemovalDialog({
   const [justificativa, setJustificativa] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const place = useRef<{ row: Element; index: number; around: Element[] } | null>(null);
+
+  // Com as comprovações abertas sobre o painel da meta, o arquivo aparece duas vezes; a linha de
+  // cima é a última do documento.
+  useEffect(() => {
+    if (!open || !file) return;
+    const row = [...document.querySelectorAll(`tr[data-file-id="${CSS.escape(file.id)}"]`)].at(-1);
+    if (!row?.parentElement) return;
+    const around: Element[] = [];
+    for (let el: Element | null = row.parentElement; el; el = el.parentElement) around.push(el);
+    place.current = { row, index: [...row.parentElement.children].indexOf(row), around };
+  }, [open, file]);
+
+  // Removido, o arquivo sai da lista com o botão que abriu o menu: o foco vai para o arquivo que
+  // ficou no lugar dele, ou para o último, e, com a lista vazia, para a área que a continha.
+  function focusAfterRemoval() {
+    const where = place.current;
+    if (!where || where.row.isConnected) return true;
+    const rows = [...(where.around[0].isConnected ? where.around[0].children : [])];
+    const target =
+      rows[Math.min(where.index, rows.length - 1)]?.querySelector<HTMLElement>('button') ??
+      where.around.find(
+        (el): el is HTMLElement =>
+          el.isConnected && el instanceof HTMLElement && el.hasAttribute('tabindex'),
+      );
+    target?.scrollIntoView({ block: 'center' });
+    return target ?? true;
+  }
 
   function close() {
     if (remove.isPending) return;
@@ -71,7 +99,7 @@ export function FileRemovalDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
-      <DialogContent>
+      <DialogContent finalFocus={focusAfterRemoval}>
         <DialogHeader>
           <DialogTitle>Remover arquivo</DialogTitle>
           <DialogDescription>

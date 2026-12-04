@@ -1255,6 +1255,70 @@ describe('metas do projeto', () => {
         calls.find((call) => call.key === `POST /project-files/${ARQUIVO.id}/removal`)?.body,
       ).toEqual({ justificativa: 'Enviado em duplicidade' });
     });
+
+    describe('foco depois de remover pelo teclado', () => {
+      const OUTRO = {
+        ...ARQUIVO,
+        id: '00000000-0000-4000-8000-000000000a02',
+        nomeArquivo: 'fotos-abril.zip',
+      };
+
+      beforeEach(() => {
+        Element.prototype.scrollIntoView = vi.fn();
+      });
+      afterEach(() => {
+        delete (Element.prototype as Partial<Element>).scrollIntoView;
+      });
+
+      async function removeByKeyboard(files: (typeof ARQUIVO)[], name: string) {
+        let listed = files;
+        await signedInAs(
+          'PRESIDENCIA_GESTAO',
+          page([COMPLETA], {
+            [`GET ${FILES}`]: () => ({ status: 200, body: listed }),
+            [`POST /project-files/${ARQUIVO.id}/removal`]: () => {
+              listed = listed.filter((file) => file.id !== ARQUIVO.id);
+              return { status: 200, body: ARQUIVO };
+            },
+          }),
+        );
+        renderView();
+        fireEvent.click(await screen.findByRole('tab', { name: 'Arquivos' }));
+        const actions = await screen.findByRole('button', { name: `Ações de ${name}` });
+        actions.focus();
+        fireEvent.click(actions);
+        const item = await screen.findByRole('menuitem', { name: 'Remover' });
+        item.focus();
+        fireEvent.click(item);
+        const dialog = await screen.findByRole('dialog', { name: 'Remover arquivo' });
+        fireEvent.change(within(dialog).getByLabelText('Justificativa'), {
+          target: { value: 'Enviado em duplicidade' },
+        });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Remover arquivo' }));
+        expect(await screen.findByText(`${name} removido`)).toBeInTheDocument();
+        await waitFor(() =>
+          expect(screen.queryByRole('dialog', { name: 'Remover arquivo' })).not.toBeInTheDocument(),
+        );
+      }
+
+      it('o foco vai para o arquivo seguinte da mesma pasta', async () => {
+        await removeByKeyboard([ARQUIVO, OUTRO], 'presenca-marco.pdf');
+
+        const next = screen.getByRole('button', { name: 'Ações de fotos-abril.zip' });
+        await waitFor(() => expect(next).toHaveFocus());
+        expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(next);
+        expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+      });
+
+      it('sem outro arquivo na pasta, o foco fica na aba Arquivos', async () => {
+        await removeByKeyboard([ARQUIVO], 'presenca-marco.pdf');
+
+        const panel = screen.getByRole('tabpanel', { name: 'Arquivos' });
+        expect(within(panel).getByText('Nenhum arquivo neste projeto')).toBeInTheDocument();
+        await waitFor(() => expect(panel).toHaveFocus());
+        expect(document.activeElement).not.toBe(document.body);
+      });
+    });
   });
 
   describe('painel da meta', () => {
