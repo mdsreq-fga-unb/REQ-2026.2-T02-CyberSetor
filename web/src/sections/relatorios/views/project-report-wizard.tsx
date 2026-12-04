@@ -268,7 +268,12 @@ export function ProjectReportWizard({
         </Button>
       </div>
     ) : !preview.data ? (
-      <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando a prévia">
+      <div
+        role="status"
+        className="flex flex-col gap-3"
+        aria-busy="true"
+        aria-label="Carregando a prévia"
+      >
         <Skeleton className="h-20 w-full" />
         <Skeleton className="h-20 w-full" />
       </div>
