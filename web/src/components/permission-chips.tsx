@@ -1,6 +1,7 @@
 'use client';
 
 import { CheckIcon, MinusIcon } from 'lucide-react';
+import { useId } from 'react';
 import { cn } from 'cn';
 
 export interface PermissionColumn {
@@ -13,6 +14,8 @@ export interface PermissionRow {
   label: string;
   /** Texto curto abaixo do item. */
   note?: string;
+  /** Colunas cuja chave ligada não desliga; o motivo fica em `note`. */
+  lockedOn?: readonly string[];
   values: Record<string, boolean | undefined>;
 }
 
@@ -52,6 +55,7 @@ export function PermissionChips({
   onToggle?: (rowId: string, columnId: string, next: boolean) => void;
   label: string;
 }) {
+  const id = useId();
   return (
     <ul aria-label={label} className="divide-y rounded-xl border bg-card">
       {rows.map((row) => (
@@ -61,7 +65,11 @@ export function PermissionChips({
         >
           <span className="flex flex-col gap-0.5 lg:max-w-xs">
             <span className="font-medium">{row.label}</span>
-            {row.note && <span className="text-sm text-muted-foreground">{row.note}</span>}
+            {row.note && (
+              <span id={`${id}-${row.id}`} className="text-sm text-muted-foreground">
+                {row.note}
+              </span>
+            )}
           </span>
           <span className="flex flex-wrap gap-2 lg:justify-end">
             {columns.map((column) => {
@@ -78,6 +86,7 @@ export function PermissionChips({
               }
               // `disabled` tiraria o foco da chave durante a gravação; `aria-disabled` só trava o clique.
               const saving = pending === `${row.id}:${column.id}`;
+              const locked = on && !!row.lockedOn?.includes(column.id);
               return (
                 <button
                   key={column.id}
@@ -85,9 +94,10 @@ export function PermissionChips({
                   role="switch"
                   aria-checked={on}
                   aria-label={`${row.label}: ${column.label}`}
-                  aria-disabled={saving || undefined}
+                  aria-disabled={saving || locked || undefined}
+                  aria-describedby={locked && row.note ? `${id}-${row.id}` : undefined}
                   onClick={() => {
-                    if (!saving) onToggle(row.id, column.id, !on);
+                    if (!saving && !locked) onToggle(row.id, column.id, !on);
                   }}
                   className={cn(
                     CHIP,

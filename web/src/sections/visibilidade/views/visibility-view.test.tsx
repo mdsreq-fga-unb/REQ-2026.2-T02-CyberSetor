@@ -166,6 +166,71 @@ describe('o que cada perfil ve', () => {
     expect(screen.queryByText(/passa a ver/)).not.toBeInTheDocument();
   });
 
+  it('os nomes ficam ligados e travados para quem faz a chamada', async () => {
+    const calls = await signedInAs('PRESIDENCIA_GESTAO', {
+      'GET /visibility': () => ({ status: 200, body: WITH_DOCUMENT }),
+      'PUT /visibility': () => ({ status: 200, body: WITH_DOCUMENT }),
+    });
+    renderView();
+
+    const finance = await screen.findByRole('switch', {
+      name: 'Inscritos e presença: nomes das pessoas: Adm.-financeiro',
+    });
+    for (const perfil of ['Gestão', 'Pedagógico']) {
+      const locked = screen.getByRole('switch', {
+        name: `Inscritos e presença: nomes das pessoas: ${perfil}`,
+      });
+      expect(locked).toBeChecked();
+      expect(locked).toHaveAttribute('aria-disabled', 'true');
+      expect(locked).toHaveAccessibleDescription(/fazem a chamada e precisam ver os nomes/);
+      fireEvent.click(locked);
+    }
+    expect(calls.some((call) => call.key === 'PUT /visibility')).toBe(false);
+
+    expect(finance).not.toHaveAttribute('aria-disabled');
+    expect(
+      screen.getByRole('switch', { name: 'CPF e CNPJ: mostrar o número completo: Gestão' }),
+    ).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(finance);
+    await waitFor(() =>
+      expect(calls.find((call) => call.key === 'PUT /visibility')?.body).toEqual({
+        alteracoes: [
+          { item: 'NOMES_PESSOAS', perfil: 'ADMINISTRATIVO_FINANCEIRO', permitido: true },
+        ],
+      }),
+    );
+  });
+
+  it('nomes gravados desligados para o Pedagogico aparecem assim e so religam', async () => {
+    const off: Visibility = {
+      ...TABLE,
+      itens: [
+        {
+          ...TABLE.itens[0]!,
+          permitido: { ...TABLE.itens[0]!.permitido, NUCLEO_PEDAGOGICO: false },
+        },
+      ],
+    };
+    const calls = await signedInAs('PRESIDENCIA_GESTAO', {
+      'GET /visibility': () => ({ status: 200, body: off }),
+      'PUT /visibility': () => ({ status: 200, body: TABLE }),
+    });
+    renderView();
+
+    const chave = await screen.findByRole('switch', {
+      name: 'Inscritos e presença: nomes das pessoas: Pedagógico',
+    });
+    expect(chave).not.toBeChecked();
+    expect(chave).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(chave);
+
+    await waitFor(() => expect(chave).toBeChecked());
+    expect(chave).toHaveAttribute('aria-disabled', 'true');
+    expect(calls.find((call) => call.key === 'PUT /visibility')?.body).toEqual({
+      alteracoes: [{ item: 'NOMES_PESSOAS', perfil: 'NUCLEO_PEDAGOGICO', permitido: true }],
+    });
+  });
+
   it('a recusa da mudanca avisa em texto fixo e a chave continua como estava', async () => {
     const answers = [
       { status: 400, body: { code: 'PROFILE_NOT_CONFIGURABLE', message: 'Mensagem crua da API' } },

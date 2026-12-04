@@ -23,7 +23,9 @@ export const SHORT_PROFILE: Partial<Record<Perfil, string>> = {
 
 /** Nesta versão só a chamada lê a tabela, pelo item dos nomes; os outros ainda não mudam nada. */
 const IN_FORCE: ItemVisibilidade = 'NOMES_PESSOAS';
-const IN_FORCE_NOTE = 'Já vale na chamada.';
+const IN_FORCE_NOTE =
+  'Já vale na chamada. Gestão e Pedagógico fazem a chamada e precisam ver os nomes.';
+const CALL_TAKERS: readonly Perfil[] = ['PRESIDENCIA_GESTAO', 'NUCLEO_PEDAGOGICO'];
 const LATER_NOTE = 'Passa a valer numa próxima versão.';
 
 function failureOf(error: unknown): string {
@@ -98,6 +100,7 @@ export function VisibilityView() {
               id: entry.item,
               label: entry.rotulo,
               note: entry.item === IN_FORCE ? IN_FORCE_NOTE : LATER_NOTE,
+              lockedOn: entry.item === IN_FORCE ? CALL_TAKERS : undefined,
               values: entry.permitido,
             }))}
           />
