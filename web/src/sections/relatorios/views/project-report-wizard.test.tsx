@@ -226,6 +226,57 @@ describe('ProjectReportWizard', () => {
     expect(screen.getByRole('button', { name: 'Emitir relatório' })).toBeDisabled();
   });
 
+  it('o bloqueio por uma meta que mudou depois de abrir o assistente aparece no que falta e pode ser justificado', async () => {
+    const before = { ...PREVIEW, metas: [PREVIEW.metas[0]] };
+    const after = {
+      ...PREVIEW,
+      metas: [goal('m1', 1, 'Formar 40 jovens em percussão', 'PARCIALMENTE_CUMPRIDA')],
+    };
+    const previews = [before, after];
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({
+        status: 200,
+        body: previews.length > 1 ? previews.shift() : previews[0],
+      }),
+      [`POST /projects/${PROJECT_ID}/reports/finalize`]: () => ({
+        status: 422,
+        body: {
+          code: 'REPORT_FINALIZATION_BLOCKED',
+          message: 'Há metas pendentes.',
+          details: {
+            pendencias: [
+              {
+                metaId: 'm1',
+                ordem: 1,
+                descricao: 'Formar 40 jovens em percussão',
+                motivo: 'SEM_JUSTIFICATIVA',
+              },
+              {
+                metaId: 'm9',
+                ordem: 9,
+                descricao: 'Meta fora da prévia',
+                motivo: 'SEM_RESULTADO_REGISTRADO',
+              },
+            ],
+          },
+        },
+      }),
+    });
+    renderWizard();
+    chooseOctober();
+    await screen.findByText('Meta 1 · Formar 40 jovens em percussão');
+    fireEvent.click(step('Emitir'));
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir relatório' }));
+
+    const missing = screen.getByRole('region', { name: 'O que falta para emitir' });
+    expect(await within(missing).findByText('Meta 9')).toBeInTheDocument();
+    expect(within(missing).getByText('Meta 1')).toBeInTheDocument();
+    expect(within(missing).queryByText(/Nada pendente/)).not.toBeInTheDocument();
+
+    fireEvent.click(await within(missing).findByRole('button', { name: 'Justificar' }));
+    expect(await screen.findByLabelText('Justificativa da meta 1')).toBeInTheDocument();
+  });
+
   it('o bloqueio da emissao leva o foco ao que falta, para quem usa o teclado', async () => {
     await signedInAs('PRESIDENCIA_GESTAO', {
       [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({
@@ -301,6 +352,67 @@ describe('ProjectReportWizard', () => {
       screen.getByText('Resolva o que falta para emitir e tente de novo.'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Mensagem crua da API')).not.toBeInTheDocument();
+  });
+
+  it('sem a previa atualizada, o que falta segue a lista do bloqueio', async () => {
+    const previews = [{ status: 200, body: { ...PREVIEW, metas: [PREVIEW.metas[0]] } }];
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT_ID}/report-preview`]: () =>
+        previews.shift() ?? { status: 500, body: { code: 'INTERNAL', message: 'x' } },
+      [`POST /projects/${PROJECT_ID}/reports/finalize`]: () => ({
+        status: 422,
+        body: {
+          code: 'REPORT_FINALIZATION_BLOCKED',
+          message: 'x',
+          details: {
+            pendencias: [
+              {
+                metaId: 'm1',
+                ordem: 1,
+                descricao: 'Formar 40 jovens em percussão',
+                motivo: 'SEM_JUSTIFICATIVA',
+              },
+            ],
+          },
+        },
+      }),
+    });
+    renderWizard();
+    chooseOctober();
+    await screen.findByText('Meta 1 · Formar 40 jovens em percussão');
+    fireEvent.click(step('Emitir'));
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir relatório' }));
+
+    const missing = screen.getByRole('region', { name: 'O que falta para emitir' });
+    expect(await within(missing).findByText('Meta 1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Emitir relatório' })).toBeDisabled();
+  });
+
+  it('o bloqueio sem a lista do que falta nao diz que nada esta pendente', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({
+        status: 200,
+        body: { ...PREVIEW, metas: [PREVIEW.metas[0]] },
+      }),
+      [`POST /projects/${PROJECT_ID}/reports/finalize`]: () => ({
+        status: 422,
+        body: { code: 'REPORT_FINALIZATION_BLOCKED', message: 'x', details: { pendencias: [] } },
+      }),
+    });
+    renderWizard();
+    chooseOctober();
+    await screen.findByText('Meta 1 · Formar 40 jovens em percussão');
+    fireEvent.click(step('Emitir'));
+    const missing = screen.getByRole('region', { name: 'O que falta para emitir' });
+    expect(within(missing).getByText(/Nada pendente/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir relatório' }));
+
+    expect(
+      await within(missing).findByText(
+        'A emissão foi bloqueada. Recarregue a página para ver o que falta.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(missing).queryByText(/Nada pendente/)).not.toBeInTheDocument();
   });
 
   it('a emissao recusada pelo periodo avisa em texto fixo, sem a mensagem da API', async () => {

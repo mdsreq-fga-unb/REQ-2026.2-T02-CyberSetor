@@ -27,7 +27,7 @@ import {
   requiresJustification,
 } from '@/sections/metas/report-finalization';
 import type { GoalReach } from '@/types/metas';
-import type { Report, ReportPendencia, ReportPreviewGoal } from '@/types/relatorios';
+import type { Report, ReportPendencia, ReportPreview, ReportPreviewGoal } from '@/types/relatorios';
 import { ReportPdfDialog } from '../report-pdf-dialog';
 import { periodChoices, validPeriod } from '../report-periods';
 
@@ -123,6 +123,7 @@ export function ProjectReportWizard({
   const [customTo, setCustomTo] = useState('');
   const [justifications, setJustifications] = useState<Record<string, string>>({});
   const [apiPendencias, setApiPendencias] = useState<ReportPendencia[] | null>(null);
+  const [blockedPreview, setBlockedPreview] = useState<ReportPreview>();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [emitted, setEmitted] = useState<Report | null>(null);
   const [pdfOpen, setPdfOpen] = useState(false);
@@ -157,9 +158,12 @@ export function ProjectReportWizard({
   const active = goals.filter((goal) => !goal.rascunho && !goal.etapas);
   const drafts = goals.filter((goal) => goal.rascunho);
   const toJustify = active.filter((goal) => requiresJustification(goal.status));
+  // Até a prévia voltar atualizada, vale a lista do bloqueio: a prévia de antes não sabe o que mudou.
   const pending = preview.data
     ? apiPendencias
-      ? mergeUnresolvedPendencias(apiPendencias, goals, justifications)
+      ? preview.data === blockedPreview
+        ? apiPendencias
+        : mergeUnresolvedPendencias(apiPendencias, goals, justifications)
       : computePendingReportItems(goals, justifications)
     : [];
 
@@ -209,6 +213,8 @@ export function ProjectReportWizard({
       ) {
         const parsed = readReportPendencias(error.details);
         setApiPendencias(parsed.length > 0 ? parsed : pending);
+        setBlockedPreview(preview.data);
+        void preview.refetch();
         toast.add({
           type: 'warning',
           title: 'Emissão do relatório bloqueada',
@@ -569,7 +575,9 @@ export function ProjectReportWizard({
                   </h3>
                   {pending.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      Nada pendente. O relatório pode ser emitido.
+                      {apiPendencias
+                        ? 'A emissão foi bloqueada. Recarregue a página para ver o que falta.'
+                        : 'Nada pendente. O relatório pode ser emitido.'}
                     </p>
                   ) : (
                     <ul className="flex flex-col gap-2">
