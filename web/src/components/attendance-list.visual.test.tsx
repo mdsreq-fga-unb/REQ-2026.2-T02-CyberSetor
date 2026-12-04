@@ -21,6 +21,9 @@ function Attendance() {
   );
 }
 
+const settled = (element: Element) =>
+  Promise.all(element.getAnimations().map((animation) => animation.finished));
+
 describe.each([
   ['celular', 360],
   ['desktop', 1280],
@@ -36,5 +39,22 @@ describe.each([
     await expect.element(screen.getByText('2 de 2 presentes')).toBeVisible();
     expect(document.activeElement).toBe(markAll.element());
     await expect.element(markAll).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('com todos marcados, o botao nao muda de cor sob o mouse', async () => {
+    await page.viewport(width, 800);
+    const screen = await render(<Attendance />);
+    const markAll = screen.getByRole('button', { name: 'Marcar todos' });
+    await userEvent.click(markAll);
+    await expect.element(markAll).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.unhover(markAll);
+    await settled(markAll.element());
+    const idle = getComputedStyle(markAll.element()).backgroundColor;
+
+    await userEvent.hover(markAll, { force: true });
+    await settled(markAll.element());
+
+    expect(getComputedStyle(markAll.element()).backgroundColor).toBe(idle);
+    expect(document.activeElement).toBe(markAll.element());
   });
 });
