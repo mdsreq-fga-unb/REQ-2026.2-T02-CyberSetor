@@ -157,7 +157,11 @@ function PeopleTable({
   const contact = situacao === 'CANCELADA' ? undefined : onContact;
   return (
     <Table aria-busy={loading}>
-      <TableCaption className="sr-only">{CAPTION[situacao]}</TableCaption>
+      <TableCaption className="sr-only">
+        {situacao === 'LISTA_ESPERA' && !waiting
+          ? 'Pessoas aguardando confirmação, pela ordem de chegada.'
+          : CAPTION[situacao]}
+      </TableCaption>
       <TableHeader>
         <TableRow>
           <TableHead scope="col" className="px-4">

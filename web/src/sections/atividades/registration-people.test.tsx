@@ -160,6 +160,9 @@ describe('RegistrationPeople', () => {
     expect(within(confirmadas).getByText('Ana Souza')).toBeInTheDocument();
     expect(within(confirmadas).getByText('Cadastro já existente')).toBeInTheDocument();
     const espera = screen.getByRole('region', { name: 'Lista de espera (1)' });
+    expect(
+      within(espera).getByRole('table', { name: 'Pessoas na lista de espera, pela posição.' }),
+    ).toBeInTheDocument();
     expect(within(espera).getByText(/1º ·/)).toBeInTheDocument();
     expect(within(espera).getByText('Bruno Lima', { exact: false })).toBeInTheDocument();
     expect(within(espera).getByText('Menor')).toBeInTheDocument();
@@ -276,6 +279,11 @@ describe('RegistrationPeople', () => {
       `/folha-de-presenca/${ACTIVITY_1.projetoId}/${ACTIVITY_1.id}`,
     );
     const aguardando = screen.getByRole('region', { name: 'Aguardando confirmação (1)' });
+    expect(
+      within(aguardando).getByRole('table', {
+        name: 'Pessoas aguardando confirmação, pela ordem de chegada.',
+      }),
+    ).toBeInTheDocument();
     expect(within(aguardando).queryByText(/1º ·/)).not.toBeInTheDocument();
     fireEvent.click(within(aguardando).getByRole('button', { name: 'Ações de Bruno Lima' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Confirmar vaga' }));
