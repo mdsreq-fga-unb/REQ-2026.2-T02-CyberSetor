@@ -6,13 +6,6 @@ import { ListError, TableSkeleton } from '@/components/list/list-states';
 import { RowActionsMenu, type RowAction } from '@/components/list/row-actions-menu';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
   Table,
@@ -269,22 +262,9 @@ function contactFailure(error: unknown): string {
 }
 
 /**
- * Inscritos da atividade, para o Núcleo (HU-07c, RNF04): vagas confirmadas, lista de espera e
- * canceladas, com a confirmação da vaga de quem espera e o cancelamento a pedido da pessoa.
+ * Inscritos da atividade, na aba da página da inscrição: vagas confirmadas, espera e canceladas,
+ * com a confirmação da vaga e o cancelamento a pedido da pessoa.
  */
-export function RegistrationListDialog(props: {
-  open: boolean;
-  activity: Activity | null;
-  /** Instrumento ativo: confirmar e cancelar ficam disponíveis. */
-  editable: boolean;
-  /** Só o Núcleo abre a ficha completa do participante. */
-  opensRecord: boolean;
-  onClose: () => void;
-}) {
-  return <RegistrationList variant="dialog" {...props} />;
-}
-
-/** Os mesmos inscritos, na aba da página da inscrição. */
 export function RegistrationPeople({
   activity,
   editable,
@@ -295,31 +275,20 @@ export function RegistrationPeople({
   opensRecord: boolean;
 }) {
   return (
-    <RegistrationList
-      variant="page"
-      open
-      activity={activity}
-      editable={editable}
-      opensRecord={opensRecord}
-      onClose={() => undefined}
-    />
+    <RegistrationList open activity={activity} editable={editable} opensRecord={opensRecord} />
   );
 }
 
 function RegistrationList({
-  variant,
   open,
   activity,
   editable,
   opensRecord,
-  onClose,
 }: {
-  variant: 'dialog' | 'page';
   open: boolean;
   activity: Activity | null;
   editable: boolean;
   opensRecord: boolean;
-  onClose: () => void;
 }) {
   const [busca, setBusca] = useState('');
   const deferred = useDeferredValue(busca);
@@ -512,36 +481,15 @@ function RegistrationList({
 
   return (
     <>
-      {variant === 'page' ? (
-        <section aria-labelledby="inscritos-heading" className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 id="inscritos-heading" className="text-lg font-semibold">
-              Inscritos
-            </h2>
-            <p className="text-sm text-muted-foreground">{summary}</p>
-          </div>
-          {content}
-        </section>
-      ) : (
-        <Dialog
-          open={open}
-          onOpenChange={(next) => {
-            if (!next) {
-              setBusca('');
-              onClose();
-            }
-          }}
-        >
-          <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
-            <DialogHeader>
-              <DialogTitle>Inscritos: {activity?.titulo}</DialogTitle>
-              <DialogDescription>{summary}</DialogDescription>
-            </DialogHeader>
-
-            {content}
-          </DialogContent>
-        </Dialog>
-      )}
+      <section aria-labelledby="inscritos-heading" className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 id="inscritos-heading" className="text-lg font-semibold">
+            Inscritos
+          </h2>
+          <p className="text-sm text-muted-foreground">{summary}</p>
+        </div>
+        {content}
+      </section>
 
       <CancelRegistrationDialog
         activityId={activity?.id ?? ''}
