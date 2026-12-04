@@ -396,8 +396,8 @@ describe('RegistrationPeople', () => {
       const moved = within(confirmed).getByRole('button', { name: 'Ações de Bruno Lima' });
       await waitFor(() => expect(moved).toHaveFocus());
       expect(moved).not.toBe(before);
-      expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(moved);
-      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+      const scrolled = vi.mocked(Element.prototype.scrollIntoView).mock;
+      expect(scrolled.calls[scrolled.contexts.indexOf(moved)]).toEqual([{ block: 'center' }]);
     });
 
     it('depois de desfazer a confirmacao, o foco vai para a pessoa entre quem aguarda', async () => {
@@ -414,8 +414,8 @@ describe('RegistrationPeople', () => {
       const moved = within(waiting).getByRole('button', { name: 'Ações de Ana Souza' });
       await waitFor(() => expect(moved).toHaveFocus());
       expect(moved).not.toBe(before);
-      expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(moved);
-      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+      const scrolled = vi.mocked(Element.prototype.scrollIntoView).mock;
+      expect(scrolled.calls[scrolled.contexts.indexOf(moved)]).toEqual([{ block: 'center' }]);
     });
 
     it('o Esc no desfazer devolve o foco a pessoa, que fica onde estava', async () => {
