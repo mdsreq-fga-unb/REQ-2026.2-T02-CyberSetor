@@ -11,6 +11,8 @@ export interface PermissionColumn {
 export interface PermissionRow {
   id: string;
   label: string;
+  /** Texto curto abaixo do item. */
+  note?: string;
   values: Record<string, boolean | undefined>;
 }
 
@@ -57,7 +59,10 @@ export function PermissionChips({
           key={row.id}
           className="flex flex-col gap-2 p-4 lg:flex-row lg:items-center lg:justify-between"
         >
-          <span className="font-medium lg:max-w-xs">{row.label}</span>
+          <span className="flex flex-col gap-0.5 lg:max-w-xs">
+            <span className="font-medium">{row.label}</span>
+            {row.note && <span className="text-sm text-muted-foreground">{row.note}</span>}
+          </span>
           <span className="flex flex-wrap gap-2 lg:justify-end">
             {columns.map((column) => {
               const on = row.values[column.id] === true;

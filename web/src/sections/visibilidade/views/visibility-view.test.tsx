@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { clearLocalSession, signIn } from '@/auth/session';
 import { Toaster } from '@/components/ui/toast';
 import type { Visibility } from '@/types/visibilidade';
@@ -20,6 +20,23 @@ const TABLE: Visibility = {
     },
   ],
 };
+
+const DOCUMENT: Visibility['itens'][number] = {
+  item: 'DOCUMENTO_COMPLETO',
+  rotulo: 'CPF e CNPJ: mostrar o número completo',
+  permitido: {
+    PRESIDENCIA_GESTAO: true,
+    NUCLEO_PEDAGOGICO: false,
+    ADMINISTRATIVO_FINANCEIRO: false,
+    CAPTACAO: false,
+  },
+};
+
+const WITH_DOCUMENT: Visibility = { ...TABLE, itens: [...TABLE.itens, DOCUMENT] };
+
+function rowOf(label: string): HTMLElement {
+  return screen.getByText(label).closest('li') as HTMLElement;
+}
 
 type Route = (body: unknown) => { status: number; body?: unknown };
 
@@ -99,6 +116,54 @@ describe('o que cada perfil ve', () => {
         'Adm.-financeiro passa a ver: Inscritos e presença: nomes das pessoas',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('diz que os nomes ja valem na chamada e que os outros itens valem numa proxima versao', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      'GET /visibility': () => ({ status: 200, body: WITH_DOCUMENT }),
+    });
+    renderView();
+
+    await screen.findByRole('switch', { name: 'CPF e CNPJ: mostrar o número completo: Gestão' });
+    const names = rowOf('Inscritos e presença: nomes das pessoas');
+    const document = rowOf('CPF e CNPJ: mostrar o número completo');
+    expect(within(names).getByText(/Já vale na chamada/)).toBeInTheDocument();
+    expect(within(names).queryByText(/próxima versão/)).not.toBeInTheDocument();
+    expect(within(document).getByText('Passa a valer numa próxima versão.')).toBeInTheDocument();
+    expect(within(document).queryByText(/Já vale/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/os outros itens passam a valer numa próxima versão/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/na hora/)).not.toBeInTheDocument();
+  });
+
+  it('a mudanca em item que ainda nao vale nao promete que o perfil passa a ver', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      'GET /visibility': () => ({ status: 200, body: WITH_DOCUMENT }),
+      'PUT /visibility': () => ({
+        status: 200,
+        body: {
+          ...WITH_DOCUMENT,
+          itens: [
+            TABLE.itens[0],
+            { ...DOCUMENT, permitido: { ...DOCUMENT.permitido, ADMINISTRATIVO_FINANCEIRO: true } },
+          ],
+        },
+      }),
+    });
+    renderView();
+
+    const chave = await screen.findByRole('switch', {
+      name: 'CPF e CNPJ: mostrar o número completo: Adm.-financeiro',
+    });
+    fireEvent.click(chave);
+
+    await waitFor(() => expect(chave).toBeChecked());
+    expect(
+      await screen.findByText('Mudança salva: CPF e CNPJ: mostrar o número completo'),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Passa a valer numa próxima versão.')).toHaveLength(2);
+    expect(screen.queryByText(/passa a ver/)).not.toBeInTheDocument();
   });
 
   it('a recusa da mudanca avisa em texto fixo e a chave continua como estava', async () => {

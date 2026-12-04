@@ -21,6 +21,11 @@ export const SHORT_PROFILE: Partial<Record<Perfil, string>> = {
   CAPTACAO: 'Captação',
 };
 
+/** Nesta versão só a chamada lê a tabela, pelo item dos nomes; os outros ainda não mudam nada. */
+const IN_FORCE: ItemVisibilidade = 'NOMES_PESSOAS';
+const IN_FORCE_NOTE = 'Já vale na chamada.';
+const LATER_NOTE = 'Passa a valer numa próxima versão.';
+
 function failureOf(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) return 'Só a Gestão muda esta tabela.';
   if (error instanceof ApiError && error.code === 'PROFILE_NOT_CONFIGURABLE') {
@@ -29,7 +34,7 @@ function failureOf(error: unknown): string {
   return 'Não foi possível salvar a mudança. Tente de novo.';
 }
 
-/** "O que cada perfil vê": a Gestão liga e desliga; a mudança vale na hora para o perfil todo. */
+/** "O que cada perfil vê": a Gestão liga e desliga; a mudança vale para o perfil todo. */
 export function VisibilityView() {
   const { session } = useSession();
   const table = useVisibility();
@@ -43,11 +48,15 @@ export function VisibilityView() {
       await update.mutateAsync([
         { item: item as ItemVisibilidade, perfil: perfil as Perfil, permitido },
       ]);
-      const row = table.data?.itens.find((entry) => entry.item === item);
-      toast.add({
-        type: 'success',
-        title: `${SHORT_PROFILE[perfil as Perfil] ?? perfil} ${permitido ? 'passa a ver' : 'deixa de ver'}: ${row?.rotulo ?? item}`,
-      });
+      const label = table.data?.itens.find((entry) => entry.item === item)?.rotulo ?? item;
+      toast.add(
+        item === IN_FORCE
+          ? {
+              type: 'success',
+              title: `${SHORT_PROFILE[perfil as Perfil] ?? perfil} ${permitido ? 'passa a ver' : 'deixa de ver'}: ${label}`,
+            }
+          : { type: 'success', title: `Mudança salva: ${label}`, description: LATER_NOTE },
+      );
     } catch (error) {
       toast.add({ type: 'error', title: failureOf(error) });
     } finally {
@@ -59,7 +68,7 @@ export function VisibilityView() {
     <>
       <PageHeader
         title="O que cada perfil vê"
-        description="Vale para todas as pessoas do perfil, na hora. O que envolve dados pessoais, como nomes e imagens, é decisão do Instituto."
+        description="Vale para todas as pessoas do perfil. Nesta versão, só os nomes das pessoas na chamada seguem a tabela; os outros itens passam a valer numa próxima versão. O que envolve dados pessoais, como nomes e imagens, é decisão do Instituto."
       />
       {table.isPending ? (
         <div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando a tabela">
@@ -88,6 +97,7 @@ export function VisibilityView() {
             rows={table.data.itens.map((entry) => ({
               id: entry.item,
               label: entry.rotulo,
+              note: entry.item === IN_FORCE ? IN_FORCE_NOTE : LATER_NOTE,
               values: entry.permitido,
             }))}
           />
