@@ -138,10 +138,16 @@ function step(name: string) {
 }
 
 describe('ProjectReportWizard', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-30T15:00:00.000Z'));
+  });
+
   afterEach(() => {
     cleanup();
     clearLocalSession();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it('confere, justifica e emite o relatorio do periodo escolhido', async () => {
