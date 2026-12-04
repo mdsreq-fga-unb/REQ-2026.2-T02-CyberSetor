@@ -242,6 +242,8 @@ function RegistrationConfig({
   const [failure, setFailure] = useState<string | null>(null);
   const [currentRegistration, setCurrentRegistration] = useState<Registration | null>(null);
   const lastActivityIdRef = useRef<string | null>(null);
+  // A inscrição que os campos mostram; a que chega depois, mais nova, mudou fora do formulário.
+  const shownRef = useRef<Registration | null>(null);
 
   const existing = currentRegistration ?? registrationQuery.data ?? null;
   const isEditing = existing !== null;
@@ -262,9 +264,30 @@ function RegistrationConfig({
       lastActivityIdRef.current = activityId;
       setCurrentRegistration(null);
       setFailure(null);
+      shownRef.current = registrationQuery.data;
       form.reset(valuesFromRegistration(registrationQuery.data));
     }
   }, [open, activityId, registrationQuery.isSuccess, registrationQuery.data, form]);
+
+  // Encerrar ou reabrir pelo cabeçalho da página muda a inscrição por fora: os campos que mudaram
+  // lá acompanham, e o que a pessoa já editou nos outros fica.
+  useEffect(() => {
+    const shown = shownRef.current;
+    const latest = registrationQuery.data;
+    if (!open || !shown || !latest) return;
+    if (latest.atividadeId !== shown.atividadeId || latest.versao <= shown.versao) return;
+    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+    const before = valuesFromRegistration(shown);
+    const after = valuesFromRegistration(latest);
+    const current = form.getValues();
+    const edited = (Object.keys(after) as (keyof FormValues)[]).filter(
+      (name) => same(before[name], after[name]) && !same(current[name], before[name]),
+    );
+    shownRef.current = latest;
+    setCurrentRegistration(latest);
+    form.reset(after);
+    for (const name of edited) form.setValue(name, current[name], { shouldDirty: true });
+  }, [open, registrationQuery.data, form]);
 
   function close() {
     setFailure(null);
@@ -276,6 +299,7 @@ function RegistrationConfig({
     try {
       const latest = await freshRegistration(id);
       setCurrentRegistration(latest);
+      shownRef.current = latest;
       form.reset(valuesFromRegistration(latest));
       setFailure(
         'Outra pessoa alterou esta configuração. Os campos mostram a versão atual: refaça a alteração e salve de novo.',
@@ -323,6 +347,7 @@ function RegistrationConfig({
         close();
       } else {
         setCurrentRegistration(saved);
+        shownRef.current = saved;
         form.reset(valuesFromRegistration(saved));
       }
       onSaved(saved);

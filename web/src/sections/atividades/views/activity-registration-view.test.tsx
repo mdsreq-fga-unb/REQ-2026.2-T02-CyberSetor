@@ -244,6 +244,45 @@ describe('ActivityRegistrationView', () => {
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
   });
 
+  it('reaberta pelo cabecalho, o formulario mostra a inscricao aberta e salva sem encerrar de novo', async () => {
+    let registration: Registration = { ...REGISTRATION, aberta: false };
+    let activity: Activity = { ...OPEN, inscricao: { ...OPEN.inscricao, aberta: false } };
+    const calls = await signedInAs('PRESIDENCIA_GESTAO', activity, {
+      [`GET /projects/${PROJECT.id}/activities`]: () => ({ status: 200, body: [activity] }),
+      [`GET /activities/${ACTIVITY.id}/registration`]: () => ({ status: 200, body: registration }),
+      [`PATCH /activities/${ACTIVITY.id}/registration`]: (body) => {
+        registration = { ...registration, ...(body as object), versao: registration.versao + 1 };
+        activity = {
+          ...activity,
+          inscricao: { ...activity.inscricao!, aberta: registration.aberta },
+        };
+        return { status: 200, body: registration };
+      },
+    });
+    renderView();
+    const situation = await screen.findByRole('switch', { name: /Situação da inscrição/ });
+    expect(situation).not.toBeChecked();
+    fireEvent.change(screen.getByLabelText(/Número de vagas/), { target: { value: '3' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reabrir inscrições' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Reabrir inscrições' });
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Reabrir inscrições' }));
+    expect(await screen.findByRole('button', { name: 'Encerrar inscrições' })).toBeInTheDocument();
+
+    await waitFor(() => expect(situation).toBeChecked());
+    expect(situation).toHaveTextContent('Aberta');
+    expect(screen.getByLabelText(/Número de vagas/)).toHaveValue(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    await waitFor(() => expect(registration.versao).toBe(REGISTRATION.versao + 2));
+    const patches = calls.filter((call) => call.key.startsWith('PATCH /activities'));
+    expect(patches.map((call) => call.body)).toEqual([
+      expect.objectContaining({ versao: REGISTRATION.versao, aberta: true }),
+      expect.objectContaining({ versao: REGISTRATION.versao + 1, aberta: true, vagas: 3 }),
+    ]);
+    expect(registration.aberta).toBe(true);
+  });
+
   it('antes da abertura, a pagina publica e os inscritos apontam para a configuracao', async () => {
     await signedInAs('PRESIDENCIA_GESTAO', ACTIVITY);
     renderView();
