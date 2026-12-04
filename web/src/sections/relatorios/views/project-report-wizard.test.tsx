@@ -253,6 +253,17 @@ describe('ProjectReportWizard', () => {
     );
   });
 
+  it('o passo da emissao tem nome que se le inteiro, sem repetir a palavra', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', PREVIEW_ROUTE);
+    renderWizard();
+
+    const steps = within(screen.getByRole('list', { name: 'Passos do relatório' }));
+    expect(
+      steps.getByRole('button', { name: /^Conferir\s*resultado de cada meta$/ }),
+    ).toBeInTheDocument();
+    expect(steps.getByRole('button', { name: /^Emitir\s*relatório e PDF$/ })).toBeInTheDocument();
+  });
+
   it('mostra o bloqueio devolvido pela API e mantem a emissao travada', async () => {
     await signedInAs('PRESIDENCIA_GESTAO', {
       [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({

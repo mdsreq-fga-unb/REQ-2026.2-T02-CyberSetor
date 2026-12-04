@@ -254,7 +254,7 @@ export function ProjectReportWizard({
         ? `versão ${current.versao} emitida`
         : preview.data
           ? count(pending.length, 'pendência', 'pendências')
-          : 'emissão e PDF',
+          : 'relatório e PDF',
     },
   ];
 
