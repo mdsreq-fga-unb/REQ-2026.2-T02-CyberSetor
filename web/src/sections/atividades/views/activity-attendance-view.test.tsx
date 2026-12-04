@@ -251,7 +251,6 @@ describe('chamada da atividade', () => {
     const summary = await screen.findByRole('region', { name: 'Chamada registrada' });
     expect(summary).toHaveTextContent('1 de 2 presentes');
     expect(summary).toHaveTextContent('registrada por Paula Pedagógica em 20/11');
-    expect(screen.queryByText(/A lista dos inscritos fica com/)).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('list', { name: 'Pessoas da chamada' }))
         .getAllByRole('checkbox')
@@ -348,6 +347,17 @@ describe('chamada da atividade', () => {
       await screen.findByText('A chamada abre no dia da atividade, 20/11/2026.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Salvar chamada' })).not.toBeInTheDocument();
+  });
+
+  it('antes do dia, quem so consulta nao recebe o texto de quem registra', async () => {
+    today('2026-11-18T15:00:00.000Z');
+    await signedInAs('ADMINISTRATIVO_FINANCEIRO', {
+      [`GET ${ATTENDANCE}`]: () => ({ status: 200, body: EMPTY }),
+    });
+    renderView();
+
+    expect(await screen.findByText('Ainda sem chamada no sistema.')).toBeInTheDocument();
+    expect(screen.queryByText(/A chamada abre no dia da atividade/)).not.toBeInTheDocument();
   });
 
   it('a recusa da chamada aparece em texto fixo, sem a mensagem da API', async () => {

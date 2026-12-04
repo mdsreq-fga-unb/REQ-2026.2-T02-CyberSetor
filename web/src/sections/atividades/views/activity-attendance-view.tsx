@@ -388,7 +388,7 @@ export function ActivityAttendanceView({
         <p className="text-muted-foreground">
           O seu perfil vê só os totais da chamada, sem os nomes.
         </p>
-      ) : before ? (
+      ) : records && before ? (
         <p className="text-muted-foreground">
           A chamada abre no dia da atividade, {formatDate(activity.data)}.
         </p>
@@ -400,12 +400,6 @@ export function ActivityAttendanceView({
           {registrations.isError && (
             <p role="alert" className="text-sm text-destructive">
               Não foi possível carregar os inscritos. Recarregue a página.
-            </p>
-          )}
-          {!readsNames && activity.inscricao && (
-            <p className="text-sm text-muted-foreground">
-              A lista dos inscritos fica com a Gestão e o Núcleo Pedagógico. Aqui aparecem quem já
-              está na chamada e quem você incluir pelo nome.
             </p>
           )}
           <AttendanceForm
