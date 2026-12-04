@@ -239,6 +239,39 @@ describe('chamada da atividade', () => {
     ]);
   });
 
+  it('o aviso de marcar quem veio sai quando alguem e marcado', async () => {
+    today('2026-11-20T15:00:00.000Z');
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET ${ATTENDANCE}`]: () => ({ status: 200, body: EMPTY }),
+      [`GET /activities/${ACTIVITY.id}/registrations`]: () => ({ status: 200, body: PEOPLE }),
+    });
+    renderView();
+
+    for (const [mark, who] of [
+      [() => fireEvent.click(screen.getByRole('checkbox', { name: 'Ana Souza' })), 'Ana Souza'],
+      [() => fireEvent.click(screen.getByRole('button', { name: 'Marcar todos' })), 'Bruno Lima'],
+      [
+        () => {
+          fireEvent.change(screen.getByLabelText('Quem veio sem inscrição'), {
+            target: { value: 'Diego Avulso' },
+          });
+          fireEvent.click(screen.getByRole('button', { name: 'Incluir' }));
+        },
+        'Diego Avulso',
+      ],
+    ] as const) {
+      fireEvent.click(await screen.findByRole('button', { name: 'Salvar chamada' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Marque quem veio antes de salvar.',
+      );
+      mark();
+      expect(screen.getByRole('checkbox', { name: new RegExp(who) })).toBeChecked();
+      expect(screen.queryByText('Marque quem veio antes de salvar.')).not.toBeInTheDocument();
+      cleanup();
+      renderView();
+    }
+  });
+
   it('depois do dia, a correcao pede justificativa e reaproveita o id guardado', async () => {
     today('2026-11-22T15:00:00.000Z');
     const calls = await signedInAs('PRESIDENCIA_GESTAO', {

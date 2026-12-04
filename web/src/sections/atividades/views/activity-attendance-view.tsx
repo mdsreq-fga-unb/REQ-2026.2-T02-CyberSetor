@@ -119,6 +119,11 @@ function AttendanceForm({
   const rows = rowsBase(walkIns);
   const present = { ...initialPresence(rows), ...edits };
   const done = attendance.presentes + attendance.ausentes > 0;
+  const unmarked = 'Marque quem veio antes de salvar.';
+
+  function marked() {
+    setFailure((current) => (current === unmarked ? null : current));
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -128,7 +133,7 @@ function AttendanceForm({
       crypto.randomUUID(),
     );
     if (registros.length === 0 || (!done && untouched)) {
-      setFailure(done ? 'Nada mudou na chamada.' : 'Marque quem veio antes de salvar.');
+      setFailure(done ? 'Nada mudou na chamada.' : unmarked);
       return;
     }
     const text = justificativa.trim();
@@ -177,16 +182,21 @@ function AttendanceForm({
           removable: row.removable,
         }))}
         present={present}
-        onToggle={(key, checked) => setEdits((current) => ({ ...current, [key]: checked }))}
-        onMarkAll={() =>
+        onToggle={(key, checked) => {
+          marked();
+          setEdits((current) => ({ ...current, [key]: checked }));
+        }}
+        onMarkAll={() => {
+          marked();
           setEdits((current) => ({
             ...current,
             ...Object.fromEntries(rows.map((row) => [row.key, true])),
-          }))
-        }
-        onAddWalkIn={(nome) =>
-          setWalkIns((current) => [...current, { id: crypto.randomUUID(), nome }])
-        }
+          }));
+        }}
+        onAddWalkIn={(nome) => {
+          marked();
+          setWalkIns((current) => [...current, { id: crypto.randomUUID(), nome }]);
+        }}
         onRemove={(key) =>
           setWalkIns((current) => current.filter((item) => `n:${item.id}` !== key))
         }
