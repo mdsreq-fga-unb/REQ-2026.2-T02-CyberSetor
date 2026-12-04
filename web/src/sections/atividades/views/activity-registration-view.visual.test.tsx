@@ -137,7 +137,7 @@ function json(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200 });
 }
 
-function routeOf(path: string, perfil: string): unknown {
+function routeOf(path: string, perfil: string, people = PEOPLE): unknown {
   if (path.endsWith('/auth/login')) {
     return { accessToken: 't', perfil, deveTrocarSenha: false };
   }
@@ -147,15 +147,15 @@ function routeOf(path: string, perfil: string): unknown {
   if (path.endsWith('/activities')) return [ACTIVITY];
   if (path.endsWith('/registration')) return REGISTRATION;
   if (path.endsWith('/registration/questions')) return [];
-  if (path.endsWith('/registrations')) return PEOPLE;
+  if (path.endsWith('/registrations')) return people;
   if (path.includes('/public/registrations/')) return PUBLISHED;
   return {};
 }
 
-async function show(perfil: string, hash: string) {
+async function show(perfil: string, hash: string, people = PEOPLE) {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string) => json(routeOf(new URL(url).pathname, perfil))),
+    vi.fn(async (url: string) => json(routeOf(new URL(url).pathname, perfil, people))),
   );
   await signIn('teste@instituto.org.br', 'senha-de-teste-longa');
   window.history.replaceState(null, '', hash ? `/#${hash}` : '/');
@@ -202,6 +202,32 @@ describe.each([
 
     await expect.element(page.getByText('Bruno Lima')).toBeVisible();
     await expect.element(page.getByRole('main')).toMatchScreenshot(`inscritos-${device}`);
+  });
+
+  it('a ultima pessoa inscrita sobe acima do aviso no fim da pagina', async () => {
+    const [ana] = PEOPLE.inscricoes;
+    const inscricoes = Array.from({ length: 20 }, (_, index) => ({
+      ...ana,
+      id: `i${index + 1}`,
+      participanteId: `p${index + 1}`,
+      nome: `Pessoa ${index + 1}`,
+    }));
+    await show('NUCLEO_PEDAGOGICO', 'inscritos', {
+      ...PEOPLE,
+      confirmadas: inscricoes.length,
+      emEspera: 0,
+      inscricoes,
+    });
+
+    await expect
+      .element(page.getByRole('button', { name: 'Ações de Pessoa 20' }))
+      .toBeInTheDocument();
+    const last = [...document.querySelectorAll('button[aria-label^="Ações de Pessoa"]')].at(-1)!;
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    expect(window.scrollY).toBeGreaterThan(0);
+    const row = last.closest('tr') ?? last.closest('li')!;
+    expect(window.innerHeight - row.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(96);
+    window.scrollTo(0, 0);
   });
 
   it('pagina publica na moldura de celular', async () => {
