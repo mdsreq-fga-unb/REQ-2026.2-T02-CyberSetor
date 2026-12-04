@@ -103,6 +103,14 @@ export function useOpenRegistration(activityId: string) {
 
 export function useUpdateRegistration(activityId: string) {
   const queryClient = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: registrationKey(activityId) }),
+      // Mais vagas promovem a lista de espera, e a ficha do participante mostra a situação.
+      queryClient.invalidateQueries({ queryKey: registrationListsKey(activityId) }),
+      queryClient.invalidateQueries({ queryKey: ['participantes'] }),
+      queryClient.invalidateQueries(PROJECT_ACTIVITIES),
+    ]);
   return useMutation({
     mutationFn: (data: UpdateRegistrationInput) =>
       authorizedRequest<Registration>(
@@ -112,14 +120,10 @@ export function useUpdateRegistration(activityId: string) {
           body: data,
         },
       ),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: registrationKey(activityId) }),
-        // Mais vagas promovem a lista de espera, e a ficha do participante mostra a situação.
-        queryClient.invalidateQueries({ queryKey: registrationListsKey(activityId) }),
-        queryClient.invalidateQueries({ queryKey: ['participantes'] }),
-        queryClient.invalidateQueries(PROJECT_ACTIVITIES),
-      ]),
+    onSuccess: refresh,
+    // No conflito, o que outra pessoa salvou também vale para o cabeçalho e os inscritos.
+    onError: (error) =>
+      error instanceof ApiError && error.code === 'VERSION_CONFLICT' ? refresh() : undefined,
   });
 }
 

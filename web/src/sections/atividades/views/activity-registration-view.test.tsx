@@ -328,6 +328,33 @@ describe('ActivityRegistrationView', () => {
     expect(screen.getByLabelText(/Número de vagas/)).toHaveValue(5);
   });
 
+  it('depois do aviso de conflito, o selo do cabecalho mostra as vagas da outra pessoa', async () => {
+    let registration: Registration = { ...REGISTRATION };
+    let activity: Activity = OPEN;
+    await signedInAs('PRESIDENCIA_GESTAO', activity, {
+      [`GET /projects/${PROJECT.id}/activities`]: () => ({ status: 200, body: [activity] }),
+      [`GET /activities/${ACTIVITY.id}/registration`]: () => ({ status: 200, body: registration }),
+      [`PATCH /activities/${ACTIVITY.id}/registration`]: () => ({
+        status: 409,
+        body: { code: 'VERSION_CONFLICT', message: 'Versão desatualizada' },
+      }),
+    });
+    renderView();
+    const vagas = await screen.findByLabelText(/Número de vagas/);
+    await waitFor(() => expect(vagas).toHaveValue(2));
+    expect(screen.getByText('Inscrição aberta · 1 de 2 · 1 na espera')).toBeInTheDocument();
+    fireEvent.change(vagas, { target: { value: '3' } });
+
+    registration = { ...registration, vagas: 5, versao: registration.versao + 1 };
+    activity = { ...OPEN, inscricao: { ...OPEN.inscricao, vagas: 5 } };
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText(/Outra pessoa alterou esta configuração/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Número de vagas/)).toHaveValue(5);
+    expect(await screen.findByText('Inscrição aberta · 1 de 5 · 1 na espera')).toBeInTheDocument();
+    expect(screen.queryByText('Inscrição aberta · 1 de 2 · 1 na espera')).not.toBeInTheDocument();
+  });
+
   it('com as vagas mudadas por outra pessoa para o mesmo numero digitado, salva sem conflito', async () => {
     const { calls, saved } = await editWhileSomeoneElseSavesVagas('5');
 
