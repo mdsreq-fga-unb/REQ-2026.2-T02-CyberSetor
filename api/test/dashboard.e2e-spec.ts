@@ -391,28 +391,59 @@ describe('Painel da tela inicial (e2e)', () => {
           descricao: 'Meta 2 do outro projeto',
         },
       });
+      // Com prazo antes de todas as outras sem responsável: ficam no topo, longe do corte.
+      const datado = await prisma.projeto.create({
+        data: {
+          instrumentoId: instrumento.id,
+          coordenadorId: ids[Perfil.NUCLEO_PEDAGOGICO],
+          codigo: 'L01',
+          titulo: 'Projeto L01',
+          inicio: new Date('2026-02-01T00:00:00.000Z'),
+          fim: new Date('2027-11-30T00:00:00.000Z'),
+        },
+      });
+      const comPrazo = async (
+        ordem: number,
+        objetivo: string,
+        fim: string,
+        extra: { metaPaiId?: string; responsavelId?: string } = {},
+      ) =>
+        prisma.meta.create({
+          data: {
+            projetoId: datado.id,
+            ordem,
+            origem: 'EDITAL',
+            objetivo,
+            descricao: objetivo,
+            periodoFim: new Date(`${fim}T00:00:00.000Z`),
+            ...extra,
+          },
+        });
+      await comPrazo(7, 'Meta datada sem etapas', '2026-12-05');
+      const datadaComEtapa = await comPrazo(8, 'Meta datada com etapa', '2026-12-06', {
+        responsavelId: ids[Perfil.NUCLEO_PEDAGOGICO],
+      });
+      await comPrazo(1, 'Etapa datada', '2026-12-06', { metaPaiId: datadaComEtapa.id });
     });
 
     it('metas sem responsavel trazem o numero da etapa pela meta mae', async () => {
       const painel = (await get(Perfil.PRESIDENCIA_GESTAO)).painel!;
-      const numeros = Object.fromEntries(
-        painel.semResponsavel.map((goal) => [goal.objetivo, [goal.numero, goal.ordem]]),
-      );
-      expect(numeros).toMatchObject({
-        'Primeira etapa': ['4.1', 1],
-        'Meta sem etapas': ['2', 2],
-        'Meta com etapa': ['4', 4],
-      });
+      expect(
+        painel.semResponsavel.slice(0, 2).map((goal) => [goal.objetivo, goal.numero, goal.ordem]),
+      ).toEqual([
+        ['Meta datada sem etapas', '7', 7],
+        ['Etapa datada', '8.1', 1],
+      ]);
     });
 
     it('metas sem responsavel seguem o plano no empate de prazo e o corte fica com as primeiras', async () => {
       const painel = (await get(Perfil.PRESIDENCIA_GESTAO)).painel!;
       expect(painel.semResponsavel.map((goal) => [goal.projeto.codigo, goal.numero])).toEqual([
+        ['L01', '7'],
+        ['L01', '8.1'],
         ['P01', '2'],
         ['M01', '2'],
         ['N01', '2'],
-        ['N01', '4'],
-        ['N01', '4.1'],
       ]);
     });
   });
