@@ -204,6 +204,42 @@ describe('ActivityRegistrationView', () => {
     });
   });
 
+  it('o Esc no Divulgar que abre ao salvar devolve o foco ao botao de salvar', async () => {
+    let activity: Activity = ACTIVITY;
+    await signedInAs('PRESIDENCIA_GESTAO', ACTIVITY, {
+      [`GET /projects/${PROJECT.id}/activities`]: () => ({ status: 200, body: [activity] }),
+      [`GET /activities/${ACTIVITY.id}/registration`]: () =>
+        activity.inscricao
+          ? { status: 200, body: REGISTRATION }
+          : {
+              status: 404,
+              body: { code: 'REGISTRATION_NOT_OPENED', message: 'Inscrição não aberta.' },
+            },
+      [`POST /activities/${ACTIVITY.id}/registration`]: () => {
+        activity = {
+          ...ACTIVITY,
+          inscricao: { aberta: true, vagas: 30, inscritos: 0, emEspera: 0 },
+        };
+        return { status: 201, body: REGISTRATION };
+      },
+    });
+    renderView();
+    const save = await screen.findByRole('button', { name: 'Abrir inscrição' });
+    save.focus();
+    fireEvent.click(save);
+
+    const share = await screen.findByRole('dialog', { name: 'Divulgar inscrição da atividade' });
+    fireEvent.keyDown(share, { key: 'Escape' });
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Divulgar inscrição da atividade' }),
+      ).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(save).toHaveFocus());
+    expect(save).toHaveTextContent('Salvar alterações');
+  });
+
   it('antes da abertura, a pagina publica e os inscritos apontam para a configuracao', async () => {
     await signedInAs('PRESIDENCIA_GESTAO', ACTIVITY);
     renderView();

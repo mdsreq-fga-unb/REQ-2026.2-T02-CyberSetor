@@ -1,6 +1,6 @@
 'use client';
 
-import { useDeferredValue, useId, useState } from 'react';
+import { useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import { ChevronDownIcon, PrinterIcon, SearchIcon } from 'lucide-react';
 import { ListError, TableSkeleton } from '@/components/list/list-states';
 import { RowActionsMenu, type RowAction } from '@/components/list/row-actions-menu';
@@ -181,7 +181,7 @@ function PeopleTable({
           <TableSkeleton columns={actionsFor ? COLUMNS + 1 : COLUMNS} rows={2} />
         ) : (
           people.map((person) => (
-            <TableRow key={person.id}>
+            <TableRow key={person.id} data-inscricao={person.id}>
               <TableCell className="px-4 py-3 whitespace-normal">
                 <div className="flex flex-col gap-1">
                   <span className="flex flex-wrap items-center gap-2 font-medium">
@@ -251,6 +251,12 @@ function PersonActions({ person, actions }: { person: RegisteredPerson; actions:
   ) : null;
 }
 
+function rowActions(person: RegisteredPerson): HTMLElement | null {
+  return document.querySelector<HTMLElement>(
+    `[data-inscricao="${person.id}"] button[aria-label="Ações de ${person.nome}"]`,
+  );
+}
+
 function confirmFailure(error: unknown): string {
   if (error instanceof ApiError && [403, 404, 409].includes(error.status)) return error.message;
   return 'Não foi possível confirmar a vaga. Tente de novo.';
@@ -300,6 +306,17 @@ function RegistrationList({
   const [cancelling, setCancelling] = useState<RegisteredPerson | null>(null);
   const undoing = useDialogState<RegisteredPerson>();
   const record = useDialogState<string>();
+  const moving = useRef<RegisteredPerson | null>(null);
+
+  // Confirmada, a pessoa muda de seção e o botão de ações dela é outro; o foco vai junto.
+  useEffect(() => {
+    const person = moving.current;
+    const now = person && list.data?.inscricoes.find((item) => item.id === person.id);
+    if (!now || now.situacao === person.situacao) return;
+    moving.current = null;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    rowActions(person)?.focus();
+  }, [list.data]);
 
   const teamConfirms = list.data?.confirmacaoPelaEquipe === true;
   const hasFreeVacancy = list.data ? list.data.confirmadas < list.data.vagas : false;
@@ -318,9 +335,11 @@ function RegistrationList({
 
   async function confirmVacancy(person: RegisteredPerson) {
     try {
+      moving.current = person;
       await confirm.mutateAsync(person.id);
       toast.add({ type: 'success', title: `Vaga de ${person.nome} confirmada` });
     } catch (error) {
+      moving.current = null;
       toast.add({ type: 'error', title: confirmFailure(error) });
     }
   }
@@ -510,6 +529,13 @@ function RegistrationList({
       <UndoConfirmationDialog
         open={undoing.open}
         person={undoing.value}
+        // O diálogo devolve o foco sem rolar a página; numa lista longa, quem aguarda fica
+        // abaixo, fora da tela.
+        finalFocus={() => {
+          const target = undoing.value && rowActions(undoing.value);
+          target?.scrollIntoView({ block: 'nearest' });
+          return target ?? true;
+        }}
         onConfirm={async (person) => {
           await undo.mutateAsync(person.id);
           undoing.close();

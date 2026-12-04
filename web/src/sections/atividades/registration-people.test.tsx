@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearLocalSession, signIn } from '@/auth/session';
 import type { Activity } from '@/types/atividades';
 import type { RegisteredPerson, SituacaoInscricao } from '@/types/inscricoes';
@@ -115,10 +115,15 @@ function renderPeople(activity: Activity = ACTIVITY_1, editable = true, opensRec
 }
 
 describe('RegistrationPeople', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
   afterEach(() => {
     cleanup();
     clearLocalSession();
     vi.restoreAllMocks();
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 
   it('Nucleo ve os inscritos confirmados e a lista de espera pela posicao', async () => {
@@ -305,6 +310,76 @@ describe('RegistrationPeople', () => {
     expect(
       await screen.findByRole('region', { name: 'Aguardando confirmação (1)' }),
     ).toBeInTheDocument();
+  });
+
+  describe('foco quando a pessoa muda de secao', () => {
+    const ana = person('Ana Souza', 'CONFIRMADA', null);
+    const anaAguardando = { ...ana, situacao: 'LISTA_ESPERA' as const, posicaoEspera: 1 };
+    const bruno = person('Bruno Lima', 'LISTA_ESPERA', 1);
+    const brunoConfirmado = { ...bruno, situacao: 'CONFIRMADA' as const, posicaoEspera: null };
+
+    async function teamList(routes: Record<string, Route>) {
+      await signedInAs('NUCLEO_PEDAGOGICO', {
+        [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => listaEquipe([ana], [bruno]),
+        [`GET /activities/${ACTIVITY_1.id}/registration`]: () => ({
+          status: 200,
+          body: { promocaoAutomatica: false, listaEspera: true, confirmacaoPelaEquipe: true },
+        }),
+        ...routes,
+      });
+      renderPeople();
+      await screen.findByText('Confirmadas 1 de 2 · Aguardando 1');
+    }
+
+    async function openMenu(region: string, nome: string) {
+      const trigger = within(screen.getByRole('region', { name: region })).getByRole('button', {
+        name: `Ações de ${nome}`,
+      });
+      trigger.focus();
+      fireEvent.click(trigger);
+      return trigger;
+    }
+
+    it('depois de confirmar a vaga, o foco vai para a pessoa entre as confirmadas', async () => {
+      await teamList({
+        [`POST /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(bruno.id)}/confirmation`]:
+          () => listaEquipe([ana, brunoConfirmado], []),
+      });
+      const before = await openMenu('Aguardando confirmação (1)', 'Bruno Lima');
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Confirmar vaga' }));
+
+      const confirmed = await screen.findByRole('region', { name: 'Vagas confirmadas (2)' });
+      const moved = within(confirmed).getByRole('button', { name: 'Ações de Bruno Lima' });
+      await waitFor(() => expect(moved).toHaveFocus());
+      expect(moved).not.toBe(before);
+    });
+
+    it('depois de desfazer a confirmacao, o foco vai para a pessoa entre quem aguarda', async () => {
+      await teamList({
+        [`DELETE /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(ana.id)}/confirmation`]:
+          () => listaEquipe([], [anaAguardando, bruno]),
+      });
+      const before = await openMenu('Vagas confirmadas (1)', 'Ana Souza');
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Desfazer confirmação' }));
+      const dialog = await screen.findByRole('alertdialog');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Desfazer confirmação' }));
+
+      const waiting = await screen.findByRole('region', { name: 'Aguardando confirmação (2)' });
+      const moved = within(waiting).getByRole('button', { name: 'Ações de Ana Souza' });
+      await waitFor(() => expect(moved).toHaveFocus());
+      expect(moved).not.toBe(before);
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(moved);
+    });
+
+    it('o Esc no desfazer devolve o foco a pessoa, que fica onde estava', async () => {
+      await teamList({});
+      const before = await openMenu('Vagas confirmadas (1)', 'Ana Souza');
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Desfazer confirmação' }));
+      fireEvent.keyDown(await screen.findByRole('alertdialog'), { key: 'Escape' });
+
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      await waitFor(() => expect(before).toHaveFocus());
+    });
   });
 
   it('clicar no telefone marca o contato feito, e o menu limpa o contato', async () => {

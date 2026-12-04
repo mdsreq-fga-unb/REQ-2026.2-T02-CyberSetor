@@ -2,6 +2,7 @@
 
 import { ArrowLeftIcon, ExternalLinkIcon, QrCodeIcon, UserPlusIcon, UsersIcon } from 'lucide-react';
 import Link from 'next/link';
+import { useRef } from 'react';
 import { useSession } from '@/auth/hooks/use-session';
 import type { Perfil } from '@/auth/types';
 import { ListEmpty, ListError } from '@/components/list/list-states';
@@ -187,6 +188,7 @@ export function ActivityRegistrationView({
   const share = useDialogState<{ initialRegistration?: Registration }>();
   const toggle = useDialogState<Activity>();
   const assisted = useDialogState<Activity>();
+  const saveButton = useRef<HTMLButtonElement>(null);
 
   const singlePart = parts.data?.length === 1;
   const projectName =
@@ -347,6 +349,7 @@ export function ActivityRegistrationView({
             <RegistrationConfigForm
               activity={activity}
               instrumentAtivo={active}
+              submitRef={saveButton}
               onSaved={(result) => {
                 toast.add({ type: 'success', title: 'Configuração da inscrição salva' });
                 if (!activity.inscricao) share.show({ initialRegistration: result });
@@ -442,6 +445,8 @@ export function ActivityRegistrationView({
         activity={activity}
         initialRegistration={share.value?.initialRegistration}
         onClose={share.close}
+        // Aberto sozinho depois de salvar: o botão de salvar, desabilitado enquanto salvava, perdeu o foco.
+        finalFocus={share.value?.initialRegistration ? saveButton : undefined}
       />
       <RegistrationToggleDialog
         activity={toggle.open ? (toggle.value ?? null) : null}

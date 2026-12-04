@@ -3,7 +3,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from 'cn';
 import { ShieldCheckIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { DateField, PhoneField, TimeField } from '@/components/form/fields';
@@ -177,6 +185,7 @@ export function RegistrationConfigForm({
   onSaved,
   preview,
   after,
+  submitRef,
 }: {
   activity: Activity;
   instrumentAtivo?: boolean;
@@ -184,6 +193,7 @@ export function RegistrationConfigForm({
   preview?: (values: RegistrationConfigValues, saved: Registration | null) => ReactNode;
   /** Bloco abaixo do formulário, na mesma coluna, ao lado da prévia. */
   after?: ReactNode;
+  submitRef?: Ref<HTMLButtonElement>;
 }) {
   return (
     <RegistrationConfig
@@ -195,6 +205,7 @@ export function RegistrationConfigForm({
       onSaved={onSaved}
       preview={preview}
       after={after}
+      submitRef={submitRef}
     />
   );
 }
@@ -209,6 +220,7 @@ function RegistrationConfig({
   onOpenShare,
   preview,
   after,
+  submitRef,
 }: {
   variant: 'dialog' | 'page';
   open: boolean;
@@ -219,6 +231,7 @@ function RegistrationConfig({
   onOpenShare?: (registration: Registration) => void;
   preview?: (values: RegistrationConfigValues, saved: Registration | null) => ReactNode;
   after?: ReactNode;
+  submitRef?: Ref<HTMLButtonElement>;
 }) {
   const activityId = activity?.id ?? '';
   const registrationQuery = useRegistration(activityId, open);
@@ -724,7 +737,7 @@ function RegistrationConfig({
             Descartar alterações
           </Button>
         )}
-        <Button type="submit" disabled={!canSave} className="h-12 min-h-12">
+        <Button ref={submitRef} type="submit" disabled={!canSave} className="h-12 min-h-12">
           {isSubmitting ? 'Salvando…' : isEditing ? 'Salvar alterações' : 'Abrir inscrição'}
         </Button>
       </Footer>

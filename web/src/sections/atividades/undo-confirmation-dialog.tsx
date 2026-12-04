@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,11 +24,13 @@ export function UndoConfirmationDialog({
   person,
   onConfirm,
   onClose,
+  finalFocus,
 }: {
   open: boolean;
   person: RegisteredPerson | null;
   onConfirm: (person: RegisteredPerson) => Promise<void>;
   onClose: () => void;
+  finalFocus?: ComponentProps<typeof AlertDialogContent>['finalFocus'];
 }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -54,7 +56,7 @@ export function UndoConfirmationDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && close()}>
-      <AlertDialogContent>
+      <AlertDialogContent finalFocus={finalFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>Desfazer confirmação</AlertDialogTitle>
           <AlertDialogDescription>

@@ -8,7 +8,7 @@ import {
   MessageCircleIcon,
   QrCodeIcon,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { ListError } from '@/components/list/list-states';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,12 +35,14 @@ export function RegistrationShareDialog({
   initialRegistration,
   onClose,
   onOpenConfigure,
+  finalFocus,
 }: {
   open: boolean;
   activity: Activity | null;
   initialRegistration?: Registration | null;
   onClose: () => void;
   onOpenConfigure?: () => void;
+  finalFocus?: ComponentProps<typeof DialogContent>['finalFocus'];
 }) {
   const activityId = activity?.id ?? '';
   const registrationQuery = useRegistration(activityId, open && !initialRegistration);
@@ -149,7 +151,10 @@ export function RegistrationShareDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && handleClose()}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
+      <DialogContent
+        finalFocus={finalFocus}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl"
+      >
         <DialogHeader>
           <DialogTitle>Divulgar inscrição da atividade</DialogTitle>
           <DialogDescription>
