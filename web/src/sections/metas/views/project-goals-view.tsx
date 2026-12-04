@@ -997,7 +997,8 @@ export function ProjectGoalsView({
         )}
 
         {folders.length > 0 && (
-          <TabsPanel value="arquivos">
+          // A folga no fim deixa rolar o último arquivo para cima do aviso de removido.
+          <TabsPanel value="arquivos" className="mb-24">
             <ProjectFilesSection
               projectId={projectId}
               folders={folders}
