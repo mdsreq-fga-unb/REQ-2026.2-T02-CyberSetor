@@ -536,6 +536,7 @@ export function ProjectGoalsView({
   const forwarding = useDialogState<{ goal: Goal }>();
   const opener = useRef<Element | null>(null);
   const moved = useRef<Goal | null>(null);
+  const activeFilter = useRef<HTMLButtonElement>(null);
   const [openGoalId, setOpenGoalId] = useState<string | null>(null);
   const openedGoal = goals.data?.find((goal) => goal.id === openGoalId) ?? null;
   const active = instrument.data?.ativo === true;
@@ -568,13 +569,15 @@ export function ProjectGoalsView({
   // Encaminhada em Por equipe, ou com outra situação no Quadro, a meta muda de grupo ou de coluna
   // e o botão que abriu o menu deixa de existir. O diálogo devolve o foco sem rolar a página, e o
   // lugar novo pode estar fora da tela, acima ou abaixo; no centro, o cabeçalho fixo não o cobre.
+  // Fora do filtro ligado, a meta some da lista e o foco vai para o filtro.
   const focusMovedGoal = () => {
     const goal = moved.current;
     moved.current = null;
     if (!goal || opener.current?.isConnected) return true;
-    const target = document.querySelector<HTMLElement>(
-      `button[aria-label="Ações da ${goalLabel(goal).toLowerCase()}"]`,
-    );
+    const target =
+      document.querySelector<HTMLElement>(
+        `button[aria-label="Ações da ${goalLabel(goal).toLowerCase()}"]`,
+      ) ?? activeFilter.current;
     target?.scrollIntoView({ block: 'center' });
     return target ?? true;
   };
@@ -805,6 +808,7 @@ export function ProjectGoalsView({
                   {filtersFor(viewer).map((option) => (
                     <Button
                       key={option}
+                      ref={option === filter ? activeFilter : undefined}
                       variant={option === filter ? 'default' : 'outline'}
                       aria-pressed={option === filter}
                       onClick={() => chooseFilter(option === standard ? null : option)}

@@ -1587,6 +1587,41 @@ describe('metas do projeto', () => {
         ).not.toHaveFocus();
       });
 
+      it('com o filtro da equipe, a meta encaminhada sai da lista e o foco vai para o filtro', async () => {
+        let goals = [META, DIVULGAR];
+        await signedInAs(
+          'NUCLEO_PEDAGOGICO',
+          panelRoutes({
+            'GET /auth/session': () => ({
+              status: 200,
+              body: { ...ME, setor: { id: COMPLETA.setor?.id, nome: COMPLETA.setor?.nome } },
+            }),
+            [`GET ${GOALS}`]: () => ({ status: 200, body: goals }),
+            'GET /sectors': () => ({ status: 200, body: [{ ...COMUNICACAO, versao: 1 }] }),
+            [`POST /goals/${COMPLETA.id}/forward`]: () => {
+              goals = [{ ...META, versao: META.versao + 1, setor: COMUNICACAO }, DIVULGAR];
+              return { status: 200, body: goals[0] };
+            },
+          }),
+        );
+        window.localStorage.setItem('cybersetor-metas-visao', 'LISTA');
+        renderView();
+        const mine = await screen.findByRole('button', { name: 'Da minha equipe' });
+        expect(mine).toHaveAttribute('aria-pressed', 'true');
+        const actions = await screen.findByRole('button', { name: 'Ações da meta 1' });
+        actions.focus();
+        fireEvent.click(actions);
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Encaminhar para equipe' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Encaminhar a meta 1' });
+        await within(dialog).findByRole('option', { name: 'Comunicação' });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+
+        expect(await screen.findByText('Meta 1 encaminhada para Comunicação')).toBeInTheDocument();
+        await waitFor(() => expect(mine).toHaveFocus());
+        expect(actions).not.toBeInTheDocument();
+        expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(mine);
+      });
+
       it('no quadro, com outra situacao, o foco vai para as acoes da meta na coluna nova', async () => {
         let goals = [META, DIVULGAR];
         await signedInAs(
