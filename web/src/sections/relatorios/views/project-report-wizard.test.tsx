@@ -415,6 +415,49 @@ describe('ProjectReportWizard', () => {
     expect(within(missing).queryByText(/Nada pendente/)).not.toBeInTheDocument();
   });
 
+  it('com a previa nova resolvendo o bloqueio, diz que ja da para emitir de novo', async () => {
+    const resolved = goal('m1', 1, 'Formar 40 jovens em percussão', 'CUMPRIDA');
+    const previews = [
+      { ...PREVIEW, metas: [PREVIEW.metas[0]] },
+      { ...PREVIEW, metas: [{ ...resolved, resultado: { ...resolved.resultado!, id: 'novo' } }] },
+    ];
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({
+        status: 200,
+        body: previews.length > 1 ? previews.shift() : previews[0],
+      }),
+      [`POST /projects/${PROJECT_ID}/reports/finalize`]: () => ({
+        status: 422,
+        body: {
+          code: 'REPORT_FINALIZATION_BLOCKED',
+          message: 'x',
+          details: {
+            pendencias: [
+              {
+                metaId: 'm1',
+                ordem: 1,
+                descricao: 'Formar 40 jovens em percussão',
+                motivo: 'SEM_RESULTADO_REGISTRADO',
+              },
+            ],
+          },
+        },
+      }),
+    });
+    renderWizard();
+    chooseOctober();
+    await screen.findByText('Meta 1 · Formar 40 jovens em percussão');
+    fireEvent.click(step('Emitir'));
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir relatório' }));
+
+    const missing = screen.getByRole('region', { name: 'O que falta para emitir' });
+    expect(
+      await within(missing).findByText('Já está tudo resolvido. Emita o relatório de novo.'),
+    ).toBeInTheDocument();
+    expect(within(missing).queryByText(/Recarregue/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Emitir relatório' })).toBeEnabled();
+  });
+
   it('a emissao recusada pelo periodo avisa em texto fixo, sem a mensagem da API', async () => {
     await signedInAs('PRESIDENCIA_GESTAO', {
       [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({

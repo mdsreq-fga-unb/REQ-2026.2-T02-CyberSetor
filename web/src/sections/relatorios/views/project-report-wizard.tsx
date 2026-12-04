@@ -575,9 +575,11 @@ export function ProjectReportWizard({
                   </h3>
                   {pending.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      {apiPendencias
-                        ? 'A emissão foi bloqueada. Recarregue a página para ver o que falta.'
-                        : 'Nada pendente. O relatório pode ser emitido.'}
+                      {!apiPendencias
+                        ? 'Nada pendente. O relatório pode ser emitido.'
+                        : preview.data === blockedPreview
+                          ? 'A emissão foi bloqueada. Recarregue a página para ver o que falta.'
+                          : 'Já está tudo resolvido. Emita o relatório de novo.'}
                     </p>
                   ) : (
                     <ul className="flex flex-col gap-2">
