@@ -8,7 +8,12 @@ import { InstrumentProjectsView } from './instrument-projects-view';
 
 const push = vi.fn();
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }) }));
+// Na navegação pelo app, o roteador já tem o endereço novo antes de o navegador trocá-lo.
+let routerSearch: string | null = null;
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push, replace }),
+  useSearchParams: () => new URLSearchParams(routerSearch ?? window.location.search),
+}));
 
 const INSTRUMENT: Instrument = {
   id: '00000000-0000-4000-8000-000000000101',
@@ -123,6 +128,7 @@ describe('projetos do instrumento', () => {
     clearLocalSession();
     vi.unstubAllGlobals();
     replace.mockReset();
+    routerSearch = null;
     window.history.replaceState(null, '', '/');
   });
 
@@ -133,6 +139,16 @@ describe('projetos do instrumento', () => {
     await vi.waitFor(() =>
       expect(replace).toHaveBeenCalledWith(`/instrumentos/${INSTRUMENT.id}/projetos/${DANCA.id}`),
     );
+  });
+
+  it('pelo link de partes, a parte unica fica na lista sem voltar para a pagina dela', async () => {
+    window.history.replaceState(null, '', `/instrumentos/${INSTRUMENT.id}/projetos/${DANCA.id}`);
+    routerSearch = '?partes';
+    await signedInAs('PEDAGOGICO', page(INSTRUMENT, [DANCA]));
+    renderView();
+    const table = await screen.findByRole('table', { name: 'Partes do projeto.' });
+    expect(await within(table).findByText('Oficinas de dança', { exact: false })).toBeTruthy();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('com mais de uma parte, lista as partes', async () => {
