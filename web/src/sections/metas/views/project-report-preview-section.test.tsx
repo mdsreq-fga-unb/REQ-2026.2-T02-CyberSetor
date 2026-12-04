@@ -652,7 +652,7 @@ describe('ProjectReportPreviewSection', () => {
     expect(screen.queryByText(/detalhe interno/)).not.toBeInTheDocument();
   });
 
-  it('exibe erro retornado pela API quando o período já foi finalizado ou ainda não encerrou', async () => {
+  it('exibe aviso fixo, sem a mensagem da API, quando o período já foi finalizado', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -693,8 +693,9 @@ describe('ProjectReportPreviewSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Finalizar relatório' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'O relatório deste período já foi finalizado. Para corrigir, utilize a retificação.',
+      'O relatório deste período já foi emitido. Para corrigir, use Retificar relatório em Relatórios emitidos.',
     );
+    expect(screen.queryByText(/utilize a retificação/)).not.toBeInTheDocument();
   });
 
   it('permite abrir os campos de justificativa proativamente e emitir direto sem passar por erro 422', async () => {

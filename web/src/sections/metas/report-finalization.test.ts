@@ -244,9 +244,52 @@ describe('report-finalization helpers', () => {
     expect(finalizeFailureMessage(new ApiError(403, 'FORBIDDEN', 'Proibido'))).toContain(
       'Presidência e Gestão',
     );
-    expect(
-      finalizeFailureMessage(new ApiError(409, 'REPORT_ALREADY_FINALIZED', 'Já finalizado.')),
-    ).toBe('Já finalizado.');
+  });
+
+  it('cada recusa da emissao vira texto fixo com o que fazer, sem a mensagem da API', () => {
+    const cases: [number, string, string][] = [
+      [
+        400,
+        'OUTSIDE_PROJECT_EXECUTION',
+        'O período sai das datas de execução do projeto. Escolha datas dentro da execução e tente de novo.',
+      ],
+      [
+        400,
+        'PERIOD_NOT_FINISHED',
+        'O período ainda não terminou. Escolha um período que já acabou e tente de novo.',
+      ],
+      [
+        409,
+        'REPORT_ALREADY_FINALIZED',
+        'O relatório deste período já foi emitido. Para corrigir, use Retificar relatório em Relatórios emitidos.',
+      ],
+      [
+        409,
+        'REPORT_PERIOD_OVERLAP',
+        'O período cruza um relatório já emitido. Escolha outro período e tente de novo.',
+      ],
+      [409, 'INSTRUMENT_INACTIVE', 'O projeto está inativo e não emite nem retifica relatório.'],
+      [
+        409,
+        'REPORT_NOT_LATEST_VERSION',
+        'Só a versão mais recente pode ser retificada. Recarregue a página e use a última versão.',
+      ],
+      [
+        422,
+        'REPORT_EMPTY_PERIOD',
+        'Não há metas previstas neste período. Escolha outro período e tente de novo.',
+      ],
+      [
+        400,
+        'JUSTIFICATION_NOT_APPLICABLE',
+        'As metas mudaram enquanto o relatório era preenchido. Recarregue a página e confira as justificativas.',
+      ],
+      [404, 'NOT_FOUND', 'O projeto não foi encontrado. Recarregue a página.'],
+      [400, 'CODIGO_NOVO', 'Não foi possível finalizar o relatório. Tente de novo.'],
+    ];
+    for (const [status, code, text] of cases) {
+      expect(finalizeFailureMessage(new ApiError(status, code, 'Mensagem crua da API'))).toBe(text);
+    }
   });
 
   it('reaproveita na retificação apenas justificativa cujo resultado permaneceu o mesmo e indica mudança de resultado', () => {

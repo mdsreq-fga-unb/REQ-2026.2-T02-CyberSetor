@@ -265,6 +265,31 @@ describe('ProjectReportWizard', () => {
     expect(screen.queryByText('Mensagem crua da API')).not.toBeInTheDocument();
   });
 
+  it('a emissao recusada pelo periodo avisa em texto fixo, sem a mensagem da API', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({
+        status: 200,
+        body: { ...PREVIEW, metas: [PREVIEW.metas[0]] },
+      }),
+      [`POST /projects/${PROJECT_ID}/reports/finalize`]: () => ({
+        status: 400,
+        body: { code: 'OUTSIDE_PROJECT_EXECUTION', message: 'Mensagem crua da API' },
+      }),
+    });
+    renderWizard();
+    chooseOctober();
+    await screen.findByText('Meta 1 · Formar 40 jovens em percussão');
+    fireEvent.click(step('Emitir'));
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir relatório' }));
+
+    expect(
+      await screen.findByText(
+        'O período sai das datas de execução do projeto. Escolha datas dentro da execução e tente de novo.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Mensagem crua da API')).not.toBeInTheDocument();
+  });
+
   it('a recusa da previa aparece em texto fixo, sem a mensagem da API', async () => {
     const answers = [
       { status: 400, body: { code: 'INVALID_PERIOD', message: 'Mensagem crua da API' } },

@@ -169,6 +169,27 @@ export function mergeUnresolvedPendencias(
   return resolved;
 }
 
+const CHANGED_GOALS =
+  'As metas mudaram enquanto o relatório era preenchido. Recarregue a página e confira as justificativas.';
+
+const FINALIZE_FAILURES: Record<string, string> = {
+  OUTSIDE_PROJECT_EXECUTION:
+    'O período sai das datas de execução do projeto. Escolha datas dentro da execução e tente de novo.',
+  PERIOD_NOT_FINISHED:
+    'O período ainda não terminou. Escolha um período que já acabou e tente de novo.',
+  REPORT_ALREADY_FINALIZED:
+    'O relatório deste período já foi emitido. Para corrigir, use Retificar relatório em Relatórios emitidos.',
+  REPORT_PERIOD_OVERLAP:
+    'O período cruza um relatório já emitido. Escolha outro período e tente de novo.',
+  INSTRUMENT_INACTIVE: 'O projeto está inativo e não emite nem retifica relatório.',
+  REPORT_NOT_LATEST_VERSION:
+    'Só a versão mais recente pode ser retificada. Recarregue a página e use a última versão.',
+  REPORT_EMPTY_PERIOD:
+    'Não há metas previstas neste período. Escolha outro período e tente de novo.',
+  JUSTIFICATION_NOT_APPLICABLE: CHANGED_GOALS,
+  INVALID_REPORT_GOAL: CHANGED_GOALS,
+};
+
 export function finalizeFailureMessage(error: unknown): string {
   if (!(error instanceof ApiError)) {
     return 'Não foi possível falar com o servidor para finalizar o relatório. Tente de novo.';
@@ -176,9 +197,9 @@ export function finalizeFailureMessage(error: unknown): string {
   if (error.status === 403) {
     return 'Apenas o perfil Presidência e Gestão de Projetos pode finalizar relatórios.';
   }
-  if ([400, 404, 409, 422].includes(error.status)) {
-    return error.message;
-  }
+  const known = FINALIZE_FAILURES[error.code];
+  if (known) return known;
+  if (error.status === 404) return 'O projeto não foi encontrado. Recarregue a página.';
   return 'Não foi possível finalizar o relatório. Tente de novo.';
 }
 
