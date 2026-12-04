@@ -165,6 +165,7 @@ describe('ActivityRegistrationView', () => {
     clearLocalSession();
     vi.unstubAllGlobals();
     window.history.replaceState(null, '', '/');
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 
   it('abre a inscricao pela aba Configurar, com a previa acompanhando o que se digita', async () => {
@@ -223,6 +224,7 @@ describe('ActivityRegistrationView', () => {
         return { status: 201, body: REGISTRATION };
       },
     });
+    Element.prototype.scrollIntoView = vi.fn();
     renderView();
     const save = await screen.findByRole('button', { name: 'Abrir inscrição' });
     save.focus();
@@ -238,6 +240,8 @@ describe('ActivityRegistrationView', () => {
     );
     await waitFor(() => expect(save).toHaveFocus());
     expect(save).toHaveTextContent('Salvar alterações');
+    expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([save]);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
   });
 
   it('antes da abertura, a pagina publica e os inscritos apontam para a configuracao', async () => {

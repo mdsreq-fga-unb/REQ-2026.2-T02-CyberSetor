@@ -533,11 +533,15 @@ function RegistrationList({
       <UndoConfirmationDialog
         open={undoing.open}
         person={undoing.value}
-        // O diálogo devolve o foco sem rolar a página; numa lista longa, quem aguarda fica
-        // abaixo, fora da tela.
+        // Desfeita, a pessoa muda de seção e pode ir para fora da tela ou para baixo do aviso; o
+        // diálogo devolve o foco sem rolar a página. No Esc, ela fica onde estava.
         finalFocus={() => {
-          const target = undoing.value && rowActions(undoing.value);
-          target?.scrollIntoView({ block: 'nearest' });
+          const person = undoing.value;
+          const target = person && rowActions(person);
+          const moved = list.data?.inscricoes.some(
+            (item) => item.id === person?.id && item.situacao !== person.situacao,
+          );
+          if (moved) target?.scrollIntoView({ block: 'center' });
           return target ?? true;
         }}
         onConfirm={async (person) => {

@@ -377,6 +377,7 @@ describe('RegistrationPeople', () => {
       await waitFor(() => expect(moved).toHaveFocus());
       expect(moved).not.toBe(before);
       expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(moved);
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
     });
 
     it('o Esc no desfazer devolve o foco a pessoa, que fica onde estava', async () => {
@@ -387,6 +388,7 @@ describe('RegistrationPeople', () => {
 
       await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
       await waitFor(() => expect(before).toHaveFocus());
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
     });
   });
 

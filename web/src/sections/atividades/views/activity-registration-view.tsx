@@ -446,7 +446,16 @@ export function ActivityRegistrationView({
         initialRegistration={share.value?.initialRegistration}
         onClose={share.close}
         // Aberto sozinho depois de salvar: o botão de salvar, desabilitado enquanto salvava, perdeu o foco.
-        finalFocus={share.value?.initialRegistration ? saveButton : undefined}
+        // O diálogo devolve o foco sem rolar a página, e o botão pode estar abaixo da dobra.
+        finalFocus={
+          share.value?.initialRegistration
+            ? () => {
+                const button = saveButton.current;
+                button?.scrollIntoView({ block: 'center' });
+                return button ?? true;
+              }
+            : undefined
+        }
       />
       <RegistrationToggleDialog
         activity={toggle.open ? (toggle.value ?? null) : null}

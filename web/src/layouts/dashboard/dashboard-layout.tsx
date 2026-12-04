@@ -21,7 +21,8 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                 <AccountMenu />
               </div>
             </header>
-            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
+            {/* A folga no fim deixa rolar o último controle para cima do aviso flutuante. */}
+            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 pb-28 md:p-6 md:pb-28">
               {children}
             </div>
           </SidebarInset>
