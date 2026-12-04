@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { deadlineAlert, DEADLINE_WARNING_DAYS, todayInBrasilia } from '../goals/goal-deadline.js';
+import { goalNumber } from '../goals/goal-steps.js';
 import { Perfil, SituacaoInscricao, SituacaoMeta } from '../generated/prisma/enums.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { INSTRUMENT_READERS } from '../instruments/instruments.controller.js';
@@ -25,6 +26,7 @@ const PROJECT_REF = { select: { id: true, codigo: true, titulo: true, instrument
 const GOAL_REF = {
   id: true,
   ordem: true,
+  metaPai: { select: { ordem: true } },
   objetivo: true,
   periodoFim: true,
   situacao: true,
@@ -57,6 +59,7 @@ function goalRef(row: GoalRow, today: string): GoalRefResponse {
   return {
     metaId: row.id,
     ordem: row.ordem,
+    numero: goalNumber(row.ordem, row.metaPai),
     objetivo: row.objetivo,
     periodoFim,
     alerta: deadlineAlert(periodoFim, row.situacao, today),

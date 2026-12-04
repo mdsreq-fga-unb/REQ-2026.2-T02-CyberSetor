@@ -19,7 +19,7 @@ interface Panel {
     alerta: string | null;
     responsavel: { nome: string; ativo: boolean } | null;
   }[];
-  semResponsavel: { objetivo: string }[];
+  semResponsavel: { objetivo: string; ordem: number; numero: string }[];
   proximasAtividades: {
     titulo: string;
     inscricao: {
@@ -317,5 +317,57 @@ describe('Painel da tela inicial (e2e)', () => {
       contas: null,
     });
     await request(app.getHttpServer()).get('/v1/dashboard').expect(401);
+  });
+
+  describe('número da meta e da etapa', () => {
+    beforeAll(async () => {
+      const instrumento = await prisma.instrumento.create({
+        data: {
+          tipo: TipoInstrumento.PARCERIA,
+          orgaoConcedente: 'Secretaria de Cultura',
+          numeroProcesso: 'P-NUMERO',
+          valorGlobal: '50000.00',
+          dataCelebracao: new Date('2026-01-05T00:00:00.000Z'),
+          vigenciaInicio: new Date('2026-01-10T00:00:00.000Z'),
+          vigenciaFim: new Date('2027-12-31T00:00:00.000Z'),
+        },
+      });
+      const projeto = await prisma.projeto.create({
+        data: {
+          instrumentoId: instrumento.id,
+          coordenadorId: ids[Perfil.NUCLEO_PEDAGOGICO],
+          codigo: 'N01',
+          titulo: 'Projeto N01',
+          inicio: new Date('2026-02-01T00:00:00.000Z'),
+          fim: new Date('2027-11-30T00:00:00.000Z'),
+        },
+      });
+      const meta = async (ordem: number, objetivo: string, metaPaiId: string | null = null) =>
+        prisma.meta.create({
+          data: {
+            projetoId: projeto.id,
+            metaPaiId,
+            ordem,
+            origem: 'EDITAL',
+            objetivo,
+            descricao: objetivo,
+          },
+        });
+      await meta(2, 'Meta sem etapas');
+      const mae = await meta(4, 'Meta com etapa');
+      await meta(1, 'Primeira etapa', mae.id);
+    });
+
+    it('metas sem responsavel trazem o numero da etapa pela meta mae', async () => {
+      const painel = (await get(Perfil.PRESIDENCIA_GESTAO)).painel!;
+      const numeros = Object.fromEntries(
+        painel.semResponsavel.map((goal) => [goal.objetivo, [goal.numero, goal.ordem]]),
+      );
+      expect(numeros).toMatchObject({
+        'Primeira etapa': ['4.1', 1],
+        'Meta sem etapas': ['2', 2],
+        'Meta com etapa': ['4', 4],
+      });
+    });
   });
 });

@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { draftFields } from '../goals/goal-completion.js';
 import { deadlineAlert, todayInBrasilia } from '../goals/goal-deadline.js';
+import { goalNumber } from '../goals/goal-steps.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { SituacaoMeta } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -58,6 +59,7 @@ export class ProjectTimelineService {
             ...COMPLETION,
             id: true,
             ordem: true,
+            metaPai: { select: { ordem: true } },
             objetivo: true,
             situacao: true,
             responsavel: { select: { id: true, ativo: true, pessoa: { select: { nome: true } } } },
@@ -85,6 +87,7 @@ export class ProjectTimelineService {
                         ...COMPLETION,
                         id: true,
                         ordem: true,
+                        metaPai: { select: { ordem: true } },
                         objetivo: true,
                         situacao: true,
                         projeto: { select: { id: true, codigo: true } },
@@ -113,6 +116,7 @@ export class ProjectTimelineService {
       return {
         metaId: goal.id,
         ordem: goal.ordem,
+        numero: goalNumber(goal.ordem, goal.metaPai),
         objetivo: goal.objetivo,
         periodoFim,
         situacao: goal.situacao,
@@ -156,6 +160,7 @@ export class ProjectTimelineService {
         const goals = requirement.metas.map(({ meta }) => ({
           metaId: meta.id,
           ordem: meta.ordem,
+          numero: goalNumber(meta.ordem, meta.metaPai),
           objetivo: meta.objetivo,
           situacao: meta.situacao,
           rascunho: isDraft(meta),
