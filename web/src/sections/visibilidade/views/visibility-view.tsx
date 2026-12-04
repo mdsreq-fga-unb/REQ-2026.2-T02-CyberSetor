@@ -23,7 +23,9 @@ export const SHORT_PROFILE: Partial<Record<Perfil, string>> = {
 
 function failureOf(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) return 'Só a Gestão muda esta tabela.';
-  if (error instanceof ApiError && error.status === 400) return error.message;
+  if (error instanceof ApiError && error.code === 'PROFILE_NOT_CONFIGURABLE') {
+    return 'Este perfil não entra na tabela. Recarregue a página.';
+  }
   return 'Não foi possível salvar a mudança. Tente de novo.';
 }
 

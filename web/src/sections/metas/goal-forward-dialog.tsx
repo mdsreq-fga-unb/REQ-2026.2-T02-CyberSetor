@@ -21,7 +21,11 @@ import { goalLabel } from './goal-tree';
 function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
   if (error.status === 403) return 'O seu perfil não encaminha esta meta.';
-  if ([400, 404, 409].includes(error.status)) return error.message;
+  if (error.code === 'INVALID_SECTOR') {
+    return 'A equipe escolhida não está mais ativa. Escolha outra equipe.';
+  }
+  if (error.code === 'INSTRUMENT_INACTIVE') return 'O projeto está inativo e não encaminha metas.';
+  if (error.status === 404) return 'A meta não foi encontrada. Feche e confira a lista.';
   return 'Não foi possível encaminhar. Tente de novo.';
 }
 

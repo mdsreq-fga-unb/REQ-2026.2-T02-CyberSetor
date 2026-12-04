@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { clearLocalSession, signIn } from '@/auth/session';
 import { Toaster } from '@/components/ui/toast';
 import type { Instrument } from '@/types/instrumentos';
@@ -1408,6 +1408,39 @@ describe('metas do projeto', () => {
       });
     });
 
+    it('a recusa do encaminhamento aparece em texto fixo, sem a mensagem da API', async () => {
+      const answers = [
+        {
+          status: 400,
+          body: { code: 'INVALID_SECTOR', message: 'Escolha o setor entre os ativos.' },
+        },
+        { status: 409, body: { code: 'CODIGO_NOVO', message: 'Mensagem crua da API' } },
+      ];
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        panelRoutes({
+          'GET /sectors': () => ({ status: 200, body: [{ ...COMUNICACAO, versao: 1 }] }),
+          [`POST /goals/${COMPLETA.id}/forward`]: () => answers.shift() ?? { status: 500 },
+        }),
+      );
+      const panel = await openPanel();
+      fireEvent.click(within(panel).getByRole('button', { name: 'Encaminhar para equipe' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Encaminhar a meta 1' });
+      await within(dialog).findByRole('option', { name: 'Comunicação' });
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'A equipe escolhida não está mais ativa. Escolha outra equipe.',
+      );
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+      await waitFor(() =>
+        expect(within(dialog).getByRole('alert')).toHaveTextContent(
+          'Não foi possível encaminhar. Tente de novo.',
+        ),
+      );
+      expect(within(dialog).queryByText(/Mensagem crua da API/)).not.toBeInTheDocument();
+    });
+
     it('a equipe da meta encaminha a meta', async () => {
       await signedInAs(
         'NUCLEO_PEDAGOGICO',
@@ -1591,6 +1624,39 @@ describe('metas do projeto', () => {
       expect(calls.find((call) => call.key === `POST /goals/${SOLTA.id}/steps`)?.body).toEqual({
         linhas: ['Inscrições', 'Oficinas'],
       });
+    });
+
+    it('a recusa ao colar etapas aparece em texto fixo, sem a mensagem da API', async () => {
+      const answers = [
+        {
+          status: 409,
+          body: { code: 'GOAL_HAS_RESULTS', message: 'Texto da API sobre resultado' },
+        },
+        { status: 400, body: { code: 'VALIDATION_ERROR', message: 'Mensagem crua da API' } },
+      ];
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        stepsPage({
+          [`POST /goals/${SOLTA.id}/steps`]: () => answers.shift() ?? { status: 500 },
+        }),
+      );
+      renderByGoal();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Ações da meta 2' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Colar etapas' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Colar etapas na meta 2' });
+      fill('Etapas, uma por linha', 'Inscrições');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Criar etapas' }));
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'A meta já tem resultado registrado e não pode ser dividida em etapas.',
+      );
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Criar etapas' }));
+      await waitFor(() =>
+        expect(within(dialog).getByRole('alert')).toHaveTextContent(
+          'Não foi possível salvar. Tente de novo.',
+        ),
+      );
+      expect(within(dialog).queryByText(/Texto da API|Mensagem crua/)).not.toBeInTheDocument();
     });
 
     it('a etapa nao oferece nova etapa, mas recebe resultado', async () => {

@@ -314,23 +314,77 @@ describe('chamada da atividade', () => {
     expect(screen.queryByRole('button', { name: 'Salvar chamada' })).not.toBeInTheDocument();
   });
 
-  it('a recusa por justificativa do servidor aparece no campo', async () => {
+  it('a recusa da chamada aparece em texto fixo, sem a mensagem da API', async () => {
+    today('2026-11-20T15:00:00.000Z');
+    const answers = [
+      { status: 400, body: { code: 'MARKED_IN_FUTURE', message: 'Texto da API sobre o relógio' } },
+      { status: 409, body: { code: 'CODIGO_NOVO', message: 'Mensagem crua da API' } },
+    ];
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET ${ATTENDANCE}`]: () => ({ status: 200, body: EMPTY }),
+      [`GET /activities/${ACTIVITY.id}/registrations`]: () => ({ status: 200, body: PEOPLE }),
+      [`PUT ${ATTENDANCE}`]: () => answers.shift() ?? { status: 500 },
+    });
+    renderView();
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Ana Souza' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar chamada' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'A hora do aparelho está adiantada. Acerte o relógio do aparelho e salve de novo.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar chamada' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Não foi possível salvar a chamada. Tente de novo.',
+      ),
+    );
+    expect(screen.queryByText(/Texto da API|Mensagem crua/)).not.toBeInTheDocument();
+  });
+
+  it('depois do dia, a justificativa recusada pelo servidor aparece no campo', async () => {
+    today('2026-11-22T15:00:00.000Z');
+    const calls = await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET ${ATTENDANCE}`]: () => ({ status: 200, body: EMPTY }),
+      [`GET /activities/${ACTIVITY.id}/registrations`]: () => ({ status: 200, body: PEOPLE }),
+      [`PUT ${ATTENDANCE}`]: () => ({
+        status: 400,
+        body: { code: 'JUSTIFICATION_REQUIRED', message: 'Mensagem crua da API' },
+      }),
+    });
+    renderView();
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Ana Souza' }));
+    fireEvent.change(screen.getByLabelText('Justificativa: a chamada é de 20/11/2026'), {
+      target: { value: 'Sem conexão no galpão no dia.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar chamada' }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText('Justificativa: a chamada é de 20/11/2026'),
+      ).toHaveAccessibleDescription('Escreva por que a chamada não foi registrada no dia.'),
+    );
+    expect(calls.some((call) => call.key === `PUT ${ATTENDANCE}`)).toBe(true);
+    expect(screen.queryByText('Mensagem crua da API')).not.toBeInTheDocument();
+  });
+
+  it('no dia, se o servidor ja pede justificativa, a tela pede para recarregar', async () => {
     today('2026-11-20T15:00:00.000Z');
     await signedInAs('NUCLEO_PEDAGOGICO', {
       [`GET ${ATTENDANCE}`]: () => ({ status: 200, body: EMPTY }),
       [`GET /activities/${ACTIVITY.id}/registrations`]: () => ({ status: 200, body: PEOPLE }),
       [`PUT ${ATTENDANCE}`]: () => ({
         status: 400,
-        body: {
-          code: 'MARKED_IN_FUTURE',
-          message: 'A hora da marcação está à frente da hora atual. Confira o relógio do aparelho.',
-        },
+        body: { code: 'JUSTIFICATION_REQUIRED', message: 'Mensagem crua da API' },
       }),
     });
     renderView();
 
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Ana Souza' }));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar chamada' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Confira o relógio do aparelho.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O dia da atividade já passou. Recarregue a página e justifique a chamada.',
+    );
+    expect(screen.queryByText('Mensagem crua da API')).not.toBeInTheDocument();
   });
 });

@@ -101,6 +101,32 @@ describe('o que cada perfil ve', () => {
     ).toBeInTheDocument();
   });
 
+  it('a recusa da mudanca avisa em texto fixo e a chave continua como estava', async () => {
+    const answers = [
+      { status: 400, body: { code: 'PROFILE_NOT_CONFIGURABLE', message: 'Mensagem crua da API' } },
+      { status: 409, body: { code: 'CODIGO_NOVO', message: 'Outra mensagem crua' } },
+    ];
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      'GET /visibility': () => ({ status: 200, body: TABLE }),
+      'PUT /visibility': () => answers.shift() ?? { status: 500 },
+    });
+    renderView();
+
+    const chave = await screen.findByRole('switch', {
+      name: 'Inscritos e presença: nomes das pessoas: Adm.-financeiro',
+    });
+    fireEvent.click(chave);
+    expect(
+      await screen.findByText('Este perfil não entra na tabela. Recarregue a página.'),
+    ).toBeInTheDocument();
+    fireEvent.click(chave);
+    expect(
+      await screen.findByText('Não foi possível salvar a mudança. Tente de novo.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Mensagem crua|Outra mensagem/)).not.toBeInTheDocument();
+    expect(chave).not.toBeChecked();
+  });
+
   it('os demais perfis leem a tabela, sem chaves', async () => {
     await signedInAs('NUCLEO_PEDAGOGICO', {
       'GET /visibility': () => ({ status: 200, body: TABLE }),

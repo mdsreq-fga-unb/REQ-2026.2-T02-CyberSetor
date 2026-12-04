@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { clearLocalSession, signIn } from '@/auth/session';
+import { Toaster } from '@/components/ui/toast';
 import type { GoalReach } from '@/types/metas';
 import type { Report, ReportPreview, ReportPreviewGoal } from '@/types/relatorios';
 import { ProjectReportWizard } from './project-report-wizard';
@@ -223,6 +224,68 @@ describe('ProjectReportWizard', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Meta 9')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Emitir relatório' })).toBeDisabled();
+  });
+
+  it('o bloqueio da emissao avisa em texto fixo, sem a mensagem da API', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({
+        status: 200,
+        body: { ...PREVIEW, metas: [PREVIEW.metas[0]] },
+      }),
+      [`POST /projects/${PROJECT_ID}/reports/finalize`]: () => ({
+        status: 422,
+        body: {
+          code: 'REPORT_FINALIZATION_BLOCKED',
+          message: 'Mensagem crua da API',
+          details: { pendencias: [] },
+        },
+      }),
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <Toaster>
+          <ProjectReportWizard
+            projectId={PROJECT_ID}
+            projectStart="2026-02-01"
+            projectEnd="2026-12-31"
+          />
+        </Toaster>
+      </QueryClientProvider>,
+    );
+    chooseOctober();
+    await screen.findByText('Meta 1 · Formar 40 jovens em percussão');
+    fireEvent.click(step('Emitir'));
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir relatório' }));
+
+    expect(await screen.findByText('Emissão do relatório bloqueada')).toBeInTheDocument();
+    expect(
+      screen.getByText('Resolva o que falta para emitir e tente de novo.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Mensagem crua da API')).not.toBeInTheDocument();
+  });
+
+  it('a recusa da previa aparece em texto fixo, sem a mensagem da API', async () => {
+    const answers = [
+      { status: 400, body: { code: 'INVALID_PERIOD', message: 'Mensagem crua da API' } },
+      { status: 409, body: { code: 'CODIGO_NOVO', message: 'Outra mensagem crua' } },
+    ];
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT_ID}/report-preview`]: () => answers.shift() ?? { status: 500 },
+    });
+    renderWizard();
+    chooseOctober();
+
+    expect(
+      await screen.findByText(
+        'O período não vale para a prévia. Volte ao passo Período e confira as datas.',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(
+      await screen.findByText('Não foi possível carregar a prévia do relatório. Tente de novo.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Mensagem crua|Outra mensagem/)).not.toBeInTheDocument();
   });
 
   it('a meta com etapas fica fora da conferencia e cada etapa aparece pelo numero', async () => {

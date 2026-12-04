@@ -69,7 +69,12 @@ function previewFailure(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) {
     return 'O seu perfil não consulta a prévia do relatório.';
   }
-  if (error instanceof ApiError && [400, 404, 422].includes(error.status)) return error.message;
+  if (error instanceof ApiError && error.status === 400) {
+    return 'O período não vale para a prévia. Volte ao passo Período e confira as datas.';
+  }
+  if (error instanceof ApiError && error.status === 404) {
+    return 'O projeto não foi encontrado. Volte à lista de projetos.';
+  }
   return 'Não foi possível carregar a prévia do relatório. Tente de novo.';
 }
 
@@ -196,7 +201,7 @@ export function ProjectReportWizard({
         toast.add({
           type: 'warning',
           title: 'Emissão do relatório bloqueada',
-          description: error.message,
+          description: 'Resolva o que falta para emitir e tente de novo.',
         });
         return;
       }

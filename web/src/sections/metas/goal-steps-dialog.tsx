@@ -22,7 +22,15 @@ const MAX_STEPS = 50;
 function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
   if (error.status === 403) return 'Só a Presidência e Gestão de Projetos cadastra etapas.';
-  if ([400, 404, 409].includes(error.status)) return error.message;
+  if (error.code === 'STEPS_EMPTY') return 'Cole ao menos uma linha com o texto da etapa.';
+  if (error.code === 'STEP_CANNOT_HAVE_STEPS') {
+    return 'Uma etapa não recebe etapas: cole as novas etapas na meta.';
+  }
+  if (error.code === 'GOAL_HAS_RESULTS') {
+    return 'A meta já tem resultado registrado e não pode ser dividida em etapas.';
+  }
+  if (error.code === 'INSTRUMENT_INACTIVE') return 'O projeto está inativo e não recebe etapas.';
+  if (error.status === 404) return 'A meta não foi encontrada. Feche e confira a lista.';
   return 'Não foi possível salvar. Tente de novo.';
 }
 

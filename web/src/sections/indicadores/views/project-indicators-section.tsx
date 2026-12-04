@@ -53,8 +53,8 @@ function ChoiceForm({ choice, onClose }: { choice: IndicatorChoice; onClose: () 
       onClose();
     } catch (failure) {
       setError(
-        failure instanceof ApiError && failure.status === 400
-          ? failure.message
+        failure instanceof ApiError && failure.code === 'INDICATOR_NOT_AVAILABLE'
+          ? 'Um dos indicadores escolhidos não está disponível para o seu perfil. Recarregue a página.'
           : 'Não foi possível salvar a escolha. Tente de novo.',
       );
     }

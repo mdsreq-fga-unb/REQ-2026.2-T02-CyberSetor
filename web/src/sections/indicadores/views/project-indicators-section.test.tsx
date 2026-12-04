@@ -149,6 +149,32 @@ describe('indicadores do projeto', () => {
     expect(screen.queryByRole('region', { name: 'Etapas por situação' })).not.toBeInTheDocument();
   });
 
+  it('a recusa da escolha aparece em texto fixo, sem a mensagem da API', async () => {
+    const answers = [
+      { status: 400, body: { code: 'INDICATOR_NOT_AVAILABLE', message: 'Mensagem crua da API' } },
+      { status: 400, body: { code: 'VALIDATION_ERROR', message: 'Outra mensagem crua' } },
+    ];
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [DATA]: () => ({ status: 200, body: INDICATORS }),
+      'GET /users/me/indicators': () => ({ status: 200, body: CHOICE }),
+      'PUT /users/me/indicators': () => answers.shift() ?? { status: 500 },
+    });
+    renderSection();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Escolher indicadores' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar escolha' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Um dos indicadores escolhidos não está disponível para o seu perfil. Recarregue a página.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar escolha' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Não foi possível salvar a escolha. Tente de novo.',
+      ),
+    );
+    expect(screen.queryByText(/Mensagem crua|Outra mensagem/)).not.toBeInTheDocument();
+  });
+
   it('sem nenhum marcado, nao grava', async () => {
     const calls = await signedInAs('PRESIDENCIA_GESTAO', {
       [DATA]: () => ({ status: 200, body: INDICATORS }),

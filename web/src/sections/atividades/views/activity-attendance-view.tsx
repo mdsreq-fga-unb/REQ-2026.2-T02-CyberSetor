@@ -52,7 +52,14 @@ function saveFailure(error: unknown): string {
   if (error.code === 'INVALID_REGISTRATION') {
     return 'Uma das inscrições foi cancelada nesse meio-tempo. A lista foi recarregada.';
   }
-  if ([400, 404, 409].includes(error.status)) return error.message;
+  if (error.code === 'MARKED_IN_FUTURE') {
+    return 'A hora do aparelho está adiantada. Acerte o relógio do aparelho e salve de novo.';
+  }
+  if (error.code === 'MARKED_BEFORE_ACTIVITY') {
+    return 'A chamada só pode ser feita a partir do dia da atividade.';
+  }
+  if (error.code === 'INSTRUMENT_INACTIVE') return 'O projeto está inativo e a chamada não muda.';
+  if (error.status === 404) return 'A atividade não foi encontrada. Volte às atividades.';
   if (error.status === 403) return 'O seu perfil não registra a chamada.';
   return 'Não foi possível salvar a chamada. Tente de novo.';
 }
@@ -145,7 +152,9 @@ function AttendanceForm({
       });
     } catch (error) {
       if (error instanceof ApiError && error.code === 'JUSTIFICATION_REQUIRED') {
-        setJustificationError(error.message);
+        if (late) setJustificationError('Escreva por que a chamada não foi registrada no dia.');
+        else
+          setFailure('O dia da atividade já passou. Recarregue a página e justifique a chamada.');
         return;
       }
       if (

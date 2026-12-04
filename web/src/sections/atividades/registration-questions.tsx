@@ -26,7 +26,21 @@ export function questionFailure(error: unknown): string {
   if (error.code === 'QUESTION_FROZEN') {
     return 'Esta pergunta já recebeu resposta e só pode ser desativada.';
   }
-  if ([400, 404, 409].includes(error.status)) return error.message;
+  if (error.code === 'INVALID_OPTIONS') {
+    return 'Só as perguntas de escolha têm opções: de 2 a 8, sem repetir.';
+  }
+  if (error.code === 'INVALID_ORDER') {
+    return 'A lista de perguntas mudou. Ela foi recarregada: confira a ordem e tente de novo.';
+  }
+  if (error.code === 'INSTRUMENT_INACTIVE') {
+    return 'O projeto está inativo e não altera as perguntas da inscrição.';
+  }
+  if (error.code === 'REGISTRATION_NOT_OPENED') {
+    return 'Abra a inscrição desta atividade antes de incluir perguntas.';
+  }
+  if (error.status === 404) {
+    return 'A pergunta não foi encontrada. A lista foi recarregada: confira e tente de novo.';
+  }
   if (error.status === 403) return 'O seu perfil não altera as perguntas da inscrição.';
   return 'Não foi possível salvar a pergunta. Tente de novo.';
 }

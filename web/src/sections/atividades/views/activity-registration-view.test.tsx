@@ -347,6 +347,44 @@ describe('ActivityRegistrationView', () => {
     ).toBeInTheDocument();
   });
 
+  it('a recusa da pergunta aparece em texto fixo, sem a mensagem da API', async () => {
+    const answers = [
+      { status: 400, body: { code: 'INVALID_OPTIONS', message: 'Texto da API sobre opções' } },
+      { status: 409, body: { code: 'CODIGO_NOVO', message: 'Mensagem crua da API' } },
+    ];
+    await signedInAs('PRESIDENCIA_GESTAO', OPEN, {
+      [`GET /activities/${ACTIVITY.id}/registration`]: () => ({ status: 200, body: REGISTRATION }),
+      [`GET /public/registrations/${REGISTRATION.codigoPublico}`]: () => ({
+        status: 200,
+        body: PUBLISHED,
+      }),
+      [`GET /activities/${ACTIVITY.id}/registration/questions`]: () => ({ status: 200, body: [] }),
+      [`POST /activities/${ACTIVITY.id}/registration/questions`]: () =>
+        answers.shift() ?? { status: 500 },
+    });
+    renderView();
+
+    const block = await screen.findByRole('region', { name: 'Perguntas desta atividade' });
+    fireEvent.click(await within(block).findByRole('button', { name: 'Adicionar pergunta' }));
+    fireEvent.change(within(block).getByLabelText('Pergunta'), {
+      target: { value: 'Tamanho da camiseta' },
+    });
+    fireEvent.change(within(block).getByLabelText('Para que serve esta pergunta'), {
+      target: { value: 'Para a camiseta da turma' },
+    });
+    fireEvent.click(within(block).getByRole('button', { name: 'Incluir pergunta' }));
+    expect(await within(block).findByRole('alert')).toHaveTextContent(
+      'Só as perguntas de escolha têm opções: de 2 a 8, sem repetir.',
+    );
+    fireEvent.click(within(block).getByRole('button', { name: 'Incluir pergunta' }));
+    await waitFor(() =>
+      expect(within(block).getByRole('alert')).toHaveTextContent(
+        'Não foi possível salvar a pergunta. Tente de novo.',
+      ),
+    );
+    expect(within(block).queryByText(/Texto da API|Mensagem crua/)).not.toBeInTheDocument();
+  });
+
   it('atividade de outro projeto nao abre', async () => {
     await signedInAs('PRESIDENCIA_GESTAO', ACTIVITY);
     renderView('outra-atividade');
