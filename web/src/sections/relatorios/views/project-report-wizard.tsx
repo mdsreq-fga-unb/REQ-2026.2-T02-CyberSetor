@@ -129,11 +129,13 @@ export function ProjectReportWizard({
   const textareas = useRef<Record<string, HTMLTextAreaElement | null>>({});
   const panel = useRef<HTMLDivElement>(null);
   const refusal = useRef<HTMLDivElement>(null);
+  const missing = useRef<HTMLElement>(null);
 
-  // O botão fica desabilitado enquanto emite e, com isso, perde o foco; o aviso da recusa o recebe.
+  // O botão fica desabilitado enquanto emite e, com isso, perde o foco; a recusa o recebe.
   useEffect(() => {
     if (submitError) refusal.current?.focus();
-  }, [submitError]);
+    else if (apiPendencias) missing.current?.focus();
+  }, [submitError, apiPendencias]);
 
   const chosen = choices.find((item) => item.key === choice);
   const from = chosen?.from ?? customFrom;
@@ -548,8 +550,10 @@ export function ProjectReportWizard({
                 </div>
 
                 <section
+                  ref={missing}
                   aria-labelledby="pendencias-heading"
-                  className="flex flex-col gap-2 rounded-lg border p-4"
+                  tabIndex={-1}
+                  className="flex flex-col gap-2 rounded-lg border p-4 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <h3
                     id="pendencias-heading"
@@ -593,7 +597,11 @@ export function ProjectReportWizard({
                 </section>
 
                 {submitError && (
-                  <div ref={refusal} tabIndex={-1} className="outline-none">
+                  <div
+                    ref={refusal}
+                    tabIndex={-1}
+                    className="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
                     <ListError message={submitError} />
                   </div>
                 )}

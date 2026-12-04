@@ -226,6 +226,44 @@ describe('ProjectReportWizard', () => {
     expect(screen.getByRole('button', { name: 'Emitir relatório' })).toBeDisabled();
   });
 
+  it('o bloqueio da emissao leva o foco ao que falta, para quem usa o teclado', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({
+        status: 200,
+        body: { ...PREVIEW, metas: [PREVIEW.metas[0]] },
+      }),
+      [`POST /projects/${PROJECT_ID}/reports/finalize`]: () => ({
+        status: 422,
+        body: {
+          code: 'REPORT_FINALIZATION_BLOCKED',
+          message: 'Há metas pendentes.',
+          details: {
+            pendencias: [
+              {
+                metaId: 'm9',
+                ordem: 9,
+                descricao: 'Meta fora da prévia',
+                motivo: 'SEM_RESULTADO_REGISTRADO',
+              },
+            ],
+          },
+        },
+      }),
+    });
+    renderWizard();
+    chooseOctober();
+    await screen.findByText('Meta 1 · Formar 40 jovens em percussão');
+    fireEvent.click(step('Emitir'));
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Emitir' })).toHaveFocus());
+    const emit = screen.getByRole('button', { name: 'Emitir relatório' });
+    emit.focus();
+    fireEvent.click(emit);
+
+    const missing = screen.getByRole('region', { name: 'O que falta para emitir' });
+    await within(missing).findByText('Meta 9');
+    await waitFor(() => expect(missing).toHaveFocus());
+  });
+
   it('o bloqueio da emissao avisa em texto fixo, sem a mensagem da API', async () => {
     await signedInAs('PRESIDENCIA_GESTAO', {
       [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({
