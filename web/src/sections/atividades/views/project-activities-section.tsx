@@ -28,9 +28,11 @@ import { ApiError } from '@/lib/api';
 import { useActivities } from '@/queries/atividades';
 import type { Activity } from '@/types/atividades';
 import type { Instrument } from '@/types/instrumentos';
+import type { Goal } from '@/types/metas';
 import type { Project } from '@/types/projetos';
 import { formatActivityWhen, formatTime, todayInBrasilia } from '@/lib/br';
 import { paths } from '@/routes/paths';
+import { goalLabel, goalNumber } from '@/sections/metas/goal-tree';
 import { ActivityFormDialog } from '../activity-form-dialog';
 import { AssistedRegistrationDialog } from '../assisted-registration-dialog';
 import { RegistrationShareDialog } from '../registration-share-dialog';
@@ -131,18 +133,25 @@ function RegistrationStatus({
   );
 }
 
-function ActivitySummary({ activity }: { activity: Activity }) {
+function ActivitySummary({ activity, goals }: { activity: Activity; goals: Goal[] }) {
+  const metas = activity.metas.map((meta) => {
+    const goal = goals.find((item) => item.id === meta.id);
+    return {
+      id: meta.id,
+      number: goal ? goalNumber(goal) : String(meta.ordem),
+      label: goal ? goalLabel(goal) : metaBadgeLabel(meta),
+    };
+  });
   return (
     <div className="flex flex-col gap-1">
       <span className="font-medium">{activity.titulo}</span>
       <span className="text-sm text-muted-foreground">{activity.modalidade.nome}</span>
       <div className="mt-1 flex flex-wrap gap-1">
-        {activity.metas
-          .slice()
-          .sort((a, b) => a.ordem - b.ordem)
+        {metas
+          .sort((a, b) => a.number.localeCompare(b.number, 'pt-BR', { numeric: true }))
           .map((meta) => (
             <Badge key={meta.id} variant="secondary">
-              {metaBadgeLabel(meta)}
+              {meta.label}
             </Badge>
           ))}
       </div>
@@ -162,9 +171,11 @@ function ActivitySummary({ activity }: { activity: Activity }) {
 export function ProjectActivitiesSection({
   instrument,
   project,
+  goals,
 }: {
   instrument: Instrument;
   project: Project;
+  goals: Goal[];
 }) {
   const { session } = useSession();
   const activities = useActivities(project.id);
@@ -310,7 +321,7 @@ export function ProjectActivitiesSection({
                 pagination.pageRows.map((activity) => (
                   <TableRow key={activity.id}>
                     <TableCell className="px-4 py-3 whitespace-normal">
-                      <ActivitySummary activity={activity} />
+                      <ActivitySummary activity={activity} goals={goals} />
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <div className="flex flex-col gap-1">

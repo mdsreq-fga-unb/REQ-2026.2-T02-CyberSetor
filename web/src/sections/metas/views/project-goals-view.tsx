@@ -891,6 +891,7 @@ export function ProjectGoalsView({
         <TabsPanel value="prazos">
           <ProjectDeadlinesSection
             projectId={projectId}
+            goals={goals.data ?? []}
             createGoal={createButton || undefined}
             onSelectGoal={openGoal}
           />
@@ -919,7 +920,11 @@ export function ProjectGoalsView({
 
         <TabsPanel value="atividades">
           {instrument.data && project.data && (
-            <ProjectActivitiesSection instrument={instrument.data} project={project.data} />
+            <ProjectActivitiesSection
+              instrument={instrument.data}
+              project={project.data}
+              goals={goals.data ?? []}
+            />
           )}
         </TabsPanel>
 

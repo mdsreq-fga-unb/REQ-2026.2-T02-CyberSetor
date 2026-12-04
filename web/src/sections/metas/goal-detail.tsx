@@ -15,7 +15,14 @@ import type { Goal } from '@/types/metas';
 import { resultText } from './format';
 import { useGoalResults } from './goal-queries';
 import { goalSignal, linkedActivities, measurementMeans, missingEvidence } from './goal-signal';
-import { goalLabel, goalNumber, isConcludedSignal, leafSignal, parentSignal } from './goal-tree';
+import {
+  goalKind,
+  goalLabel,
+  goalNumber,
+  isConcludedSignal,
+  leafSignal,
+  parentSignal,
+} from './goal-tree';
 
 function period(goal: Goal): string | null {
   if (!goal.periodoInicio && !goal.periodoFim) return null;
@@ -74,9 +81,17 @@ function Results({ projectId, goal }: { projectId: string; goal: Goal }) {
   );
 }
 
-function Activities({ activities, today }: { activities: Activity[]; today: string }) {
+function Activities({
+  activities,
+  kind,
+  today,
+}: {
+  activities: Activity[];
+  kind: string;
+  today: string;
+}) {
   if (activities.length === 0) {
-    return <p className="text-muted-foreground">Nenhuma atividade ligada a esta meta.</p>;
+    return <p className="text-muted-foreground">Nenhuma atividade ligada a esta {kind}.</p>;
   }
   return (
     <ul className="divide-y rounded-lg border">
@@ -354,7 +369,9 @@ function LeafDetail({
               Não foi possível carregar as comprovações. Tente de novo.
             </p>
           ) : files.data.length === 0 ? (
-            <p className="text-muted-foreground">Nenhuma comprovação ligada a esta meta.</p>
+            <p className="text-muted-foreground">
+              Nenhuma comprovação ligada a esta {goalKind(goal).toLowerCase()}.
+            </p>
           ) : (
             <FilesTable
               caption={`Comprovações da ${goalLabel(goal).toLowerCase()}.`}
@@ -370,7 +387,7 @@ function LeafDetail({
 
       <Section title="Atividades ligadas" count={linked?.length}>
         {linked ? (
-          <Activities activities={linked} today={today} />
+          <Activities activities={linked} kind={goalKind(goal).toLowerCase()} today={today} />
         ) : (
           <Skeleton className="h-12 w-full" aria-hidden="true" />
         )}

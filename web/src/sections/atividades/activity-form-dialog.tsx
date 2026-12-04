@@ -21,6 +21,7 @@ import { ApiError } from '@/lib/api';
 import { dateSchema, decimalSchema, timeSchema } from '@/lib/schemas';
 import { useEligibleResponsibles, useFreshActivity, useSaveActivity } from '@/queries/atividades';
 import { useGoals } from '@/queries/metas';
+import { goalLabel } from '@/sections/metas/goal-tree';
 import { useModalities } from '@/queries/modalidades';
 import type { Activity } from '@/types/atividades';
 import type { Project } from '@/types/projetos';
@@ -390,7 +391,7 @@ export function ActivityFormDialog({
                           className="size-5 rounded border-input text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         />
                         <span>
-                          <strong className="font-medium">Meta {goal.ordem}</strong> —{' '}
+                          <strong className="font-medium">{goalLabel(goal)}</strong> —{' '}
                           {goal.objetivo}
                         </span>
                       </label>

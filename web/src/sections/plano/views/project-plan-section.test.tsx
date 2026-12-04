@@ -131,6 +131,78 @@ describe('ProjectPlanSection', () => {
     expect(screen.getByText(/A meta 1 tem prazo fora da vigência/)).toBeInTheDocument();
   });
 
+  it('a etapa aparece pelo numero dela no comparativo, na versao e no aviso de vigencia', async () => {
+    const step = { ...GOAL, id: 'meta-2', ordem: 2, numero: '1.2', metaPaiId: GOAL.id } as Goal;
+    const meta = { ...GOAL, numero: '1', metaPaiId: null } as Goal;
+    const [version] = WITH_VERSION.versoes;
+    const [repactuada] = WITH_VERSION.repactuadas;
+    const changed = {
+      metaId: '',
+      ordem: 0,
+      objetivo: '',
+      parametroAntes: null,
+      parametroDepois: null,
+      periodoInicioAntes: null,
+      periodoInicioDepois: null,
+      periodoFimAntes: null,
+      periodoFimDepois: null,
+    };
+    await signedIn({
+      [PLAN]: () => ({
+        status: 200,
+        body: {
+          versoes: [
+            {
+              ...version,
+              metas: [
+                { ...changed, metaId: meta.id, ordem: 1 },
+                { ...changed, metaId: step.id, ordem: 2 },
+              ],
+            },
+          ],
+          repactuadas: [
+            repactuada,
+            { ...repactuada, metaId: step.id, ordem: 2, objetivo: 'Ensaio' },
+          ],
+          foraDaVigencia: [step.id],
+        } satisfies WorkPlan,
+      }),
+    });
+    renderSection(true, [meta, step]);
+
+    const comparison = within(await screen.findByRole('region', { name: 'Metas repactuadas' }));
+    expect(comparison.getByText('1 · Formar jovens')).toBeInTheDocument();
+    expect(comparison.getByText('1.2 · Ensaio')).toBeInTheDocument();
+    expect(screen.getByText('Metas repactuadas: 1, 1.2')).toBeInTheDocument();
+    expect(
+      screen.getByText('A etapa 1.2 tem prazo fora da vigência e precisa de revisão.'),
+    ).toBeInTheDocument();
+  });
+
+  it('uma etapa repactuada e metas com etapas fora da vigencia saem pelo numero', async () => {
+    const step = { ...GOAL, id: 'meta-2', ordem: 2, numero: '1.2', metaPaiId: GOAL.id } as Goal;
+    const meta = { ...GOAL, numero: '1', metaPaiId: null } as Goal;
+    const [version] = WITH_VERSION.versoes;
+    await signedIn({
+      [PLAN]: () => ({
+        status: 200,
+        body: {
+          versoes: [{ ...version, metas: [{ ...version.metas[0], metaId: step.id, ordem: 2 }] }],
+          repactuadas: [],
+          foraDaVigencia: [meta.id, step.id],
+        } satisfies WorkPlan,
+      }),
+    });
+    renderSection(true, [meta, step]);
+
+    expect(await screen.findByText('Etapa repactuada: 1.2')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'As metas e etapas 1, 1.2 têm prazo fora da vigência e precisam de revisão.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('sem permissao, nao oferece o registro', async () => {
     await signedIn({ [PLAN]: () => ({ status: 200, body: EMPTY }) });
     renderSection(false);

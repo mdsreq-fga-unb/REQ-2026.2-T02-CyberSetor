@@ -17,6 +17,7 @@ import { ApiError } from '@/lib/api';
 import { useChangeSituation } from '@/queries/metas';
 import type { Goal, GoalSituation } from '@/types/metas';
 import { SITUATIONS, SITUATION_ORDER } from './format';
+import { goalLabel } from './goal-tree';
 
 function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
@@ -92,7 +93,7 @@ export function GoalSituationDialog({
     <Dialog open={open} onOpenChange={(next) => !next && !change.isPending && close()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Situação da meta {goal?.ordem}</DialogTitle>
+          <DialogTitle>Situação da {goal ? goalLabel(goal).toLowerCase() : 'meta'}</DialogTitle>
           <DialogDescription>{goal?.objetivo}</DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={onSubmit}>

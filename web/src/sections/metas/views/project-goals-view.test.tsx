@@ -1603,6 +1603,77 @@ describe('metas do projeto', () => {
       expect(screen.getByRole('menuitem', { name: 'Registrar resultado' })).toBeInTheDocument();
     });
 
+    it('situacao, resultado e comprovacoes da etapa dizem etapa e o numero dela', async () => {
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        stepsPage({ [`GET /projects/${PROJECT.id}/files`]: () => ({ status: 200, body: [] }) }),
+      );
+      renderByGoal();
+
+      const open = async (actions: string, item: string, dialog: string) => {
+        fireEvent.click(await screen.findByRole('button', { name: actions }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: item }));
+        return screen.findByRole('dialog', { name: dialog });
+      };
+      const close = async (dialog: HTMLElement) => {
+        fireEvent.keyDown(dialog, { key: 'Escape' });
+        await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      };
+
+      await close(await open('Ações da meta 2', 'Mudar situação', 'Situação da meta 2'));
+      await close(await open('Ações da etapa 1.1', 'Mudar situação', 'Situação da etapa 1.1'));
+      await close(
+        await open('Ações da etapa 1.1', 'Registrar resultado', 'Resultado da etapa 1.1'),
+      );
+
+      const goalFiles = await open('Ações da meta 2', 'Ver comprovações', 'Comprovações da meta 2');
+      expect(
+        await within(goalFiles).findByText('Nenhuma comprovação ligada a esta meta.'),
+      ).toBeInTheDocument();
+      await close(goalFiles);
+      const stepFiles = await open(
+        'Ações da etapa 1.1',
+        'Ver comprovações',
+        'Comprovações da etapa 1.1',
+      );
+      expect(
+        await within(stepFiles).findByText('Nenhuma comprovação ligada a esta etapa.'),
+      ).toBeInTheDocument();
+    });
+
+    it('o painel da etapa diz etapa quando nao ha comprovacao nem atividade', async () => {
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        stepsPage({
+          [`GET /projects/${PROJECT.id}/files`]: () => ({ status: 200, body: [] }),
+          [`GET /projects/${PROJECT.id}/activities`]: () => ({ status: 200, body: [] }),
+        }),
+      );
+      renderByGoal();
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: '2 · Promover a formação artística de jovens' }),
+      );
+      const goalPanel = await screen.findByRole('dialog');
+      expect(
+        await within(goalPanel).findByText('Nenhuma comprovação ligada a esta meta.'),
+      ).toBeInTheDocument();
+      expect(
+        await within(goalPanel).findByText('Nenhuma atividade ligada a esta meta.'),
+      ).toBeInTheDocument();
+      fireEvent.keyDown(goalPanel, { key: 'Escape' });
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole('button', { name: '1.1 · Ensaio aberto' }));
+      const stepPanel = await screen.findByRole('dialog', { name: /Ensaio aberto/ });
+      expect(
+        await within(stepPanel).findByText('Nenhuma comprovação ligada a esta etapa.'),
+      ).toBeInTheDocument();
+      expect(
+        await within(stepPanel).findByText('Nenhuma atividade ligada a esta etapa.'),
+      ).toBeInTheDocument();
+    });
+
     it('os arquivos mostram a etapa pelo numero dela', async () => {
       const arquivo = {
         id: '00000000-0000-4000-8000-000000000c11',

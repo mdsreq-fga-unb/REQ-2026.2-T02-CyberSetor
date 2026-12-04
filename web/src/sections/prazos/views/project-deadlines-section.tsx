@@ -25,6 +25,8 @@ import {
   TermList,
 } from '@/sections/inicio/home-widgets';
 import { REACHES, SITUATIONS } from '@/sections/metas/format';
+import { goalLabel } from '@/sections/metas/goal-tree';
+import type { Goal } from '@/types/metas';
 import type {
   ProjectTimeline,
   RequirementSituation,
@@ -33,6 +35,11 @@ import type {
 } from '@/types/prazos';
 import { REQUIREMENT_SITUATIONS } from '../format';
 import { attentionGoals, buildTimeline, type TimelineEvent } from '../timeline';
+
+function labelOf(goals: Goal[], goal: { metaId: string; ordem: number }): string {
+  const found = goals.find((item) => item.id === goal.metaId);
+  return found ? goalLabel(found) : `Meta ${goal.ordem}`;
+}
 
 function dotClass(event: TimelineEvent): string {
   if (event.kind === 'hoje') return 'size-3.5 bg-primary ring-4 ring-primary/20';
@@ -43,11 +50,21 @@ function dotClass(event: TimelineEvent): string {
   return 'size-3 bg-muted-foreground';
 }
 
-function GoalEvent({ goal, date, hoje }: { goal: TimelineGoal; date: string; hoje: string }) {
+function GoalEvent({
+  goal,
+  goals,
+  date,
+  hoje,
+}: {
+  goal: TimelineGoal;
+  goals: Goal[];
+  date: string;
+  hoje: string;
+}) {
   return (
     <>
       <p className="font-medium wrap-break-word">
-        Meta {goal.ordem} · {goal.objetivo}
+        {labelOf(goals, goal)} · {goal.objetivo}
       </p>
       <GoalOwner
         responsavel={goal.responsavel}
@@ -78,7 +95,7 @@ function Milestone({ title, date, current }: { title: string; date: string; curr
 }
 
 /** Linha do tempo em lista vertical, que cabe em 360 px (RF07, CA-02b.1). */
-function Timeline({ timeline }: { timeline: ProjectTimeline }) {
+function Timeline({ timeline, goals }: { timeline: ProjectTimeline; goals: Goal[] }) {
   const { events, undated } = buildTimeline(timeline);
   return (
     <div className="flex flex-col gap-4">
@@ -95,7 +112,7 @@ function Timeline({ timeline }: { timeline: ProjectTimeline }) {
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 pb-5">
               {event.kind === 'meta' ? (
-                <GoalEvent goal={event.goal} date={event.date} hoje={timeline.hoje} />
+                <GoalEvent goal={event.goal} goals={goals} date={event.date} hoje={timeline.hoje} />
               ) : (
                 <Milestone
                   title={event.kind === 'hoje' ? 'Hoje' : event.title}
@@ -116,7 +133,7 @@ function Timeline({ timeline }: { timeline: ProjectTimeline }) {
             {undated.map((goal) => (
               <li key={goal.metaId} className="min-w-0">
                 <p className="text-sm wrap-break-word">
-                  Meta {goal.ordem} · {goal.objetivo}
+                  {labelOf(goals, goal)} · {goal.objetivo}
                 </p>
                 <GoalOwner responsavel={goal.responsavel} setor={goal.setor} />
               </li>
@@ -136,17 +153,21 @@ function RequirementBadge({ situacao }: { situacao: RequirementSituation }) {
   return <Badge variant={situacao === 'PENDENTE' ? 'secondary' : 'outline'}>{label}</Badge>;
 }
 
-function linkedGoalText(goal: TimelineRequirement['metas'][number], projectId: string): string {
+function linkedGoalText(
+  goal: TimelineRequirement['metas'][number],
+  projectId: string,
+  goals: Goal[],
+): string {
   return [
     ...(goal.projetoId === projectId ? [] : [goal.projetoCodigo]),
-    `Meta ${goal.ordem}`,
+    labelOf(goals, goal),
     goal.rascunho ? 'Rascunho' : SITUATIONS[goal.situacao],
     ...(goal.alcance ? [REACHES[goal.alcance]] : []),
   ].join(' · ');
 }
 
 /** Requisitos do instrumento e as metas que os atendem, de qualquer projeto (RN-01). */
-function RequirementList({ timeline }: { timeline: ProjectTimeline }) {
+function RequirementList({ timeline, goals }: { timeline: ProjectTimeline; goals: Goal[] }) {
   return (
     <ul className="divide-y">
       {timeline.requisitos.map((requirement) => (
@@ -160,7 +181,7 @@ function RequirementList({ timeline }: { timeline: ProjectTimeline }) {
             <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
               {requirement.metas.map((goal) => (
                 <li key={goal.metaId} className="wrap-break-word">
-                  {linkedGoalText(goal, timeline.projeto.id)}
+                  {linkedGoalText(goal, timeline.projeto.id, goals)}
                 </li>
               ))}
             </ul>
@@ -193,10 +214,12 @@ function Loading() {
 
 function Panel({
   timeline,
+  goals,
   createGoal,
   onSelectGoal,
 }: {
   timeline: ProjectTimeline;
+  goals: Goal[];
   createGoal?: ReactNode;
   onSelectGoal?: (metaId: string) => void;
 }) {
@@ -261,11 +284,16 @@ function Panel({
               description="Vencidas, com prazo em até 30 dias ou sem responsável"
               empty={attention.length === 0 ? 'Nenhuma pendência de prazo.' : null}
             >
-              <DeadlineList goals={attention} hoje={hoje} onSelect={onSelectGoal} />
+              <DeadlineList
+                goals={attention}
+                hoje={hoje}
+                onSelect={onSelectGoal}
+                label={(goal) => labelOf(goals, goal)}
+              />
             </PanelCard>
           )}
           <PanelCard id="linha-do-tempo" title="Linha do tempo">
-            <Timeline timeline={timeline} />
+            <Timeline timeline={timeline} goals={goals} />
           </PanelCard>
         </div>
 
@@ -281,7 +309,7 @@ function Panel({
               requisitos.length === 0 ? 'O instrumento ainda não tem exigências cadastradas.' : null
             }
           >
-            <RequirementList timeline={timeline} />
+            <RequirementList timeline={timeline} goals={goals} />
           </PanelCard>
         </div>
       </div>
@@ -292,10 +320,12 @@ function Panel({
 /** Painel do projeto: prazos, linha do tempo e requisitos atendidos (HU-02b). */
 export function ProjectDeadlinesSection({
   projectId,
+  goals,
   createGoal,
   onSelectGoal,
 }: {
   projectId: string;
+  goals: Goal[];
   createGoal?: ReactNode;
   /** Abre a meta escolhida no cartão de pendências. */
   onSelectGoal?: (metaId: string) => void;
@@ -319,7 +349,12 @@ export function ProjectDeadlinesSection({
           </div>
         ))}
       {timeline.data && (
-        <Panel timeline={timeline.data} createGoal={createGoal} onSelectGoal={onSelectGoal} />
+        <Panel
+          timeline={timeline.data}
+          goals={goals}
+          createGoal={createGoal}
+          onSelectGoal={onSelectGoal}
+        />
       )}
     </div>
   );

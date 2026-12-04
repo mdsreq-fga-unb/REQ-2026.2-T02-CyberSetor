@@ -25,7 +25,11 @@ async function show(timeline: ProjectTimeline, waitFor: string, name: string) {
   const screen = await render(
     <QueryClientProvider client={client}>
       <div data-testid="frame" className="flex flex-col gap-6 bg-background p-4 text-foreground">
-        <ProjectDeadlinesSection projectId={PROJECT_ID} createGoal={<Button>Nova meta</Button>} />
+        <ProjectDeadlinesSection
+          projectId={PROJECT_ID}
+          goals={[]}
+          createGoal={<Button>Nova meta</Button>}
+        />
       </div>
     </QueryClientProvider>,
   );

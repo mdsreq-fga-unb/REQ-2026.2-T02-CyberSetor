@@ -237,15 +237,17 @@ export function DeadlineList({
   goals,
   hoje,
   onSelect,
+  label = (goal) => `Meta ${goal.ordem}`,
 }: {
   goals: DeadlineGoal[];
   hoje: string;
   onSelect?: (metaId: string) => void;
+  label?: (goal: DeadlineGoal) => string;
 }) {
   return (
     <ul className="divide-y">
       {goals.map((goal) => {
-        const title = `Meta ${goal.ordem} · ${goal.objetivo}`;
+        const title = `${label(goal)} · ${goal.objetivo}`;
         return (
           <li
             key={goal.metaId}

@@ -72,7 +72,7 @@ describe.each([
     await render(
       <QueryClientProvider client={client}>
         <main className="flex flex-col gap-6 p-4 md:p-6">
-          <ProjectActivitiesSection instrument={INSTRUMENT} project={PROJECT} />
+          <ProjectActivitiesSection instrument={INSTRUMENT} project={PROJECT} goals={[]} />
         </main>
       </QueryClientProvider>,
     );

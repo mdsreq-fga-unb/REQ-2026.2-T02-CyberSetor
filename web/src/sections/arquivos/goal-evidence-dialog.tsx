@@ -12,7 +12,7 @@ import {
 import { useProjectFiles } from '@/queries/arquivos';
 import type { Pasta, ProjectFile } from '@/types/arquivos';
 import type { Goal } from '@/types/metas';
-import { goalLabel } from '../metas/goal-tree';
+import { goalKind, goalLabel } from '../metas/goal-tree';
 import { FilesTable } from './files-table';
 
 export function GoalEvidenceDialog({
@@ -34,6 +34,7 @@ export function GoalEvidenceDialog({
 }) {
   const files = useProjectFiles(projectId, goal?.id, open && Boolean(goal));
   const label = goal ? goalLabel(goal).toLowerCase() : 'meta';
+  const kind = goal ? goalKind(goal).toLowerCase() : 'meta';
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
@@ -46,7 +47,7 @@ export function GoalEvidenceDialog({
         ) : files.error && !files.data ? (
           <ListError message="Não foi possível carregar as comprovações. Tente de novo." />
         ) : files.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhuma comprovação ligada a esta meta.</p>
+          <p className="text-sm text-muted-foreground">Nenhuma comprovação ligada a esta {kind}.</p>
         ) : (
           <FilesTable
             caption={`Comprovações da ${label}.`}

@@ -29,7 +29,7 @@ import type { Instrument, SavedInstrument } from '@/types/instrumentos';
 import type { Goal } from '@/types/metas';
 import { sendableFolders } from '@/sections/arquivos/format';
 import { InstrumentFormDialog } from '@/sections/instrumentos/instrument-form-dialog';
-import { goalLabel, goalNumber, goalTree } from '@/sections/metas/goal-tree';
+import { goalKind, goalLabel, goalNumber, goalTree } from '@/sections/metas/goal-tree';
 import { measurementMeans } from '@/sections/metas/goal-signal';
 import type { PlanVersion, RepactuatedGoal } from '@/types/plano';
 import { TIPO_LABEL } from '../format';
@@ -56,7 +56,12 @@ function withUnit(value: string | number | null, unit: string | null): string {
   return unit ? `${shown} ${unit}` : shown;
 }
 
-function Comparison({ goals }: { goals: RepactuatedGoal[] }) {
+function numberOf(projectGoals: Goal[], goal: { metaId: string; ordem: number }): string {
+  const found = projectGoals.find((item) => item.id === goal.metaId);
+  return found ? goalNumber(found) : String(goal.ordem);
+}
+
+function Comparison({ goals, projectGoals }: { goals: RepactuatedGoal[]; projectGoals: Goal[] }) {
   return (
     <section aria-labelledby="plano-comparativo" className="flex flex-col gap-2">
       <h3 id="plano-comparativo" className="text-sm font-semibold">
@@ -81,7 +86,7 @@ function Comparison({ goals }: { goals: RepactuatedGoal[] }) {
             {goals.map((goal) => (
               <TableRow key={goal.metaId}>
                 <TableCell className="px-4 py-3 whitespace-normal">
-                  {goal.ordem} · {goal.objetivo}
+                  {numberOf(projectGoals, goal)} · {goal.objetivo}
                 </TableCell>
                 <TableCell>{withUnit(goal.previstoOriginal, goal.unidade)}</TableCell>
                 <TableCell>{withUnit(goal.reprogramado, goal.unidade)}</TableCell>
@@ -102,7 +107,8 @@ function Comparison({ goals }: { goals: RepactuatedGoal[] }) {
   );
 }
 
-function VersionItem({ version }: { version: PlanVersion }) {
+function VersionItem({ version, projectGoals }: { version: PlanVersion; projectGoals: Goal[] }) {
+  const single = projectGoals.find((item) => item.id === version.metas[0]?.metaId);
   return (
     <li className="flex flex-col gap-1 p-3 text-sm">
       <span className="flex flex-wrap items-center gap-2 font-medium">
@@ -125,8 +131,8 @@ function VersionItem({ version }: { version: PlanVersion }) {
       {version.metas.length > 0 && (
         <span className="text-muted-foreground">
           {version.metas.length === 1
-            ? `Meta repactuada: ${version.metas[0].ordem}`
-            : `Metas repactuadas: ${version.metas.map((meta) => meta.ordem).join(', ')}`}
+            ? `${single ? goalKind(single) : 'Meta'} repactuada: ${numberOf(projectGoals, version.metas[0])}`
+            : `Metas repactuadas: ${version.metas.map((meta) => numberOf(projectGoals, meta)).join(', ')}`}
         </span>
       )}
       <span className="text-muted-foreground">
@@ -351,6 +357,8 @@ export function ProjectPlanSection({
     );
   }
   const outside = goals.filter((goal) => plan.data?.foraDaVigencia.includes(goal.id));
+  const kinds = new Set(outside.map(goalKind));
+  const outsideKinds = kinds.size > 1 ? 'metas e etapas' : kinds.has('Etapa') ? 'etapas' : 'metas';
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="plano-heading">
@@ -446,19 +454,21 @@ export function ProjectPlanSection({
               <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <p>
                 {outside.length === 1
-                  ? `A meta ${outside[0].ordem} tem prazo fora da vigência e precisa de revisão.`
-                  : `As metas ${outside.map((goal) => goal.ordem).join(', ')} têm prazo fora da vigência e precisam de revisão.`}
+                  ? `A ${goalLabel(outside[0]).toLowerCase()} tem prazo fora da vigência e precisa de revisão.`
+                  : `As ${outsideKinds} ${outside.map(goalNumber).join(', ')} têm prazo fora da vigência e precisam de revisão.`}
               </p>
             </div>
           )}
-          {plan.data.repactuadas.length > 0 && <Comparison goals={plan.data.repactuadas} />}
+          {plan.data.repactuadas.length > 0 && (
+            <Comparison goals={plan.data.repactuadas} projectGoals={goals} />
+          )}
           <section aria-labelledby="plano-versoes" className="flex flex-col gap-2">
             <h3 id="plano-versoes" className="text-sm font-semibold">
               Versões do plano
             </h3>
             <ul className="flex flex-col divide-y rounded-lg border">
               {plan.data.versoes.map((version) => (
-                <VersionItem key={version.id} version={version} />
+                <VersionItem key={version.id} version={version} projectGoals={goals} />
               ))}
               <li className="p-3 text-sm">
                 <span className="font-medium">Versão 1</span> · Pactuação original

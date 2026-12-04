@@ -6,6 +6,7 @@ import { shiftMonth } from '@/components/month-agenda';
 import { todayInBrasilia } from '@/lib/br';
 import type { Activity } from '@/types/atividades';
 import type { Instrument } from '@/types/instrumentos';
+import type { Goal } from '@/types/metas';
 import type { Project } from '@/types/projetos';
 import { ProjectActivitiesSection } from './project-activities-section';
 
@@ -112,11 +113,11 @@ async function signedInAs(perfil: string, routes: Record<string, Route>) {
 const REGISTRATION_PAGE = (activity: Activity) =>
   `/instrumentos/${INSTRUMENT.id}/projetos/${PROJECT.id}/atividades/${activity.id}/inscricao`;
 
-function renderSection(instrument = INSTRUMENT, project = PROJECT) {
+function renderSection(instrument = INSTRUMENT, project = PROJECT, goals: Goal[] = []) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <ProjectActivitiesSection instrument={instrument} project={project} />
+      <ProjectActivitiesSection instrument={instrument} project={project} goals={goals} />
     </QueryClientProvider>,
   );
 }
@@ -182,6 +183,20 @@ describe('ProjectActivitiesSection', () => {
     expect(
       screen.getByRole('button', { name: `Ações da atividade ${ACTIVITY_1.titulo}` }),
     ).toBeInTheDocument();
+  });
+
+  it('a etapa ligada a atividade aparece pelo numero dela', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT.id}/activities`]: () => ({ status: 200, body: [ACTIVITY_2] }),
+    });
+    renderSection(INSTRUMENT, PROJECT, [
+      { id: 'meta-1', ordem: 1, numero: '4.1', metaPaiId: 'meta-4' } as Goal,
+      { id: 'meta-2', ordem: 2, numero: '2', metaPaiId: null } as Goal,
+    ]);
+
+    const [step] = await screen.findAllByText('Etapa 4.1');
+    expect(step.parentElement).toHaveTextContent(/^Meta 2Etapa 4\.1$/);
+    expect(screen.queryByText('Meta 1')).not.toBeInTheDocument();
   });
 
   it('mostra a situacao da inscricao com a acao visivel de abrir ou divulgar', async () => {

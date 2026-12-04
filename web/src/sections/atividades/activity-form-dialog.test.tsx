@@ -183,6 +183,25 @@ describe('ActivityFormDialog', () => {
     vi.restoreAllMocks();
   });
 
+  it('lista a etapa pelo numero dela e a meta sem etapas como Meta N', async () => {
+    const step: Goal = { ...GOAL_2, numero: '1.2', metaPaiId: GOAL_1.id };
+    await signedInAs(
+      'PRESIDENCIA_GESTAO',
+      baseRoutes({
+        [`GET /projects/${PROJECT.id}/goals`]: () => ({
+          status: 200,
+          body: [{ ...GOAL_1, numero: '1', metaPaiId: null }, step],
+        }),
+      }),
+    );
+    renderDialog();
+
+    const options = (await screen.findAllByRole('checkbox')).map(
+      (box) => box.closest('label')?.textContent,
+    );
+    expect(options).toEqual([`Meta 1 — ${GOAL_1.objetivo}`, `Etapa 1.2 — ${GOAL_2.objetivo}`]);
+  });
+
   it('exibe campos vazios e valida campos obrigatorios no cadastro', async () => {
     await signedInAs('PRESIDENCIA_GESTAO', baseRoutes());
     renderDialog();
