@@ -134,6 +134,55 @@ describe('O que cada perfil vê e indicadores (e2e)', () => {
       expect(await prisma.trilhaAuditoria.count({ where: { acao: 'VISIBILITY_UPDATED' } })).toBe(1);
     });
 
+    it('item que volta ao padrão sai da tabela gravada, e o item mudado continua gravado', async () => {
+      const gestao = as(Perfil.PRESIDENCIA_GESTAO);
+      await gestao
+        .put('/v1/visibility', {
+          alteracoes: [
+            { perfil: 'ADMINISTRATIVO_FINANCEIRO', item: 'NOMES_PESSOAS', permitido: true },
+            { perfil: 'CAPTACAO', item: 'COMPROVANTES_DESPESA', permitido: true },
+          ],
+        })
+        .expect(200);
+      const tabela = (
+        await gestao
+          .put('/v1/visibility', {
+            alteracoes: [
+              { perfil: 'ADMINISTRATIVO_FINANCEIRO', item: 'NOMES_PESSOAS', permitido: false },
+            ],
+          })
+          .expect(200)
+      ).body as VisibilityBody;
+
+      expect(
+        tabela.itens.find(({ item }) => item === 'NOMES_PESSOAS')?.permitido
+          .ADMINISTRATIVO_FINANCEIRO,
+      ).toBe(false);
+      const gravadas = await prisma.visibilidadePerfil.findMany({
+        select: { perfil: true, item: true, permitido: true },
+      });
+      expect(gravadas).toEqual([
+        { perfil: 'CAPTACAO', item: 'COMPROVANTES_DESPESA', permitido: true },
+      ]);
+      const trilha = await prisma.trilhaAuditoria.findMany({
+        where: { acao: 'VISIBILITY_UPDATED' },
+        orderBy: { criadoEm: 'asc' },
+      });
+      expect(trilha.map(({ depois }) => depois)).toEqual([
+        {
+          alteracoes: [
+            { perfil: 'ADMINISTRATIVO_FINANCEIRO', item: 'NOMES_PESSOAS', permitido: true },
+            { perfil: 'CAPTACAO', item: 'COMPROVANTES_DESPESA', permitido: true },
+          ],
+        },
+        {
+          alteracoes: [
+            { perfil: 'ADMINISTRATIVO_FINANCEIRO', item: 'NOMES_PESSOAS', permitido: false },
+          ],
+        },
+      ]);
+    });
+
     it('recusa perfil fora da tabela e item desconhecido', async () => {
       const foraDaTabela = await as(Perfil.PRESIDENCIA_GESTAO)
         .put('/v1/visibility', {

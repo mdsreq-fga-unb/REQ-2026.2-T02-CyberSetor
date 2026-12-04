@@ -79,6 +79,12 @@ export class VisibilityService {
       if (changed.length === 0) return this.table(tx);
 
       for (const change of changed) {
+        if (change.permitido === defaultVisibility(change.perfil, change.item)) {
+          await tx.visibilidadePerfil.deleteMany({
+            where: { perfil: change.perfil, item: change.item },
+          });
+          continue;
+        }
         await tx.visibilidadePerfil.upsert({
           where: { perfil_item: { perfil: change.perfil, item: change.item } },
           create: {
