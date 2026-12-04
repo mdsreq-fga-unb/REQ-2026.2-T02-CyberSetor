@@ -12,8 +12,8 @@ import { toDate } from '../instruments/instruments.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { draftFields } from '../goals/goal-completion.js';
 import { todayInBrasilia } from '../goals/goal-deadline.js';
-import { goalNumber } from '../goals/goal-steps.js';
-import { toResult, treeOrder, WITH_AUTHOR } from '../goals/goals.service.js';
+import { compareGoalNumber, goalNumber } from '../goals/goal-steps.js';
+import { toResult, WITH_AUTHOR } from '../goals/goals.service.js';
 import type {
   CoordinatorResponse,
   CreateProjectDto,
@@ -261,7 +261,8 @@ export class ProjectsService {
       },
     });
 
-    const metas = treeOrder(goals).map((goal) => {
+    // A etapa cuja meta ficou fora do período entra no lugar dela na ordem do plano.
+    const metas = goals.sort(compareGoalNumber).map((goal) => {
       const periodoInicio = goal.periodoInicio ? isoDate(goal.periodoInicio) : null;
       const periodoFim = goal.periodoFim ? isoDate(goal.periodoFim) : null;
       const etapas = goal._count.etapas;
