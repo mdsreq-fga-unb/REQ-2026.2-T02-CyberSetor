@@ -10,12 +10,16 @@ import { PrismaService } from '../src/prisma/prisma.service.js';
 
 const PASSWORD = 'senha longa de quem testa';
 const DAY = 24 * 60 * 60 * 1000;
+// 03/12/2026, 23:30 em Brasília: já é 04/12 em UTC.
+const NOW = new Date('2026-12-04T02:30:00.000Z');
 
 interface Panel {
   hoje: string;
   resumo: Record<string, number>;
   prazos: {
     objetivo: string;
+    numero: string;
+    projeto: { codigo: string };
     alerta: string | null;
     responsavel: { nome: string; ativo: boolean } | null;
   }[];
@@ -59,6 +63,7 @@ describe('Painel da tela inicial (e2e)', () => {
   const ids = {} as Record<Perfil, string>;
 
   beforeAll(async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
     setupApp(app, { corsOrigin: '' });
@@ -228,6 +233,7 @@ describe('Painel da tela inicial (e2e)', () => {
   });
 
   afterAll(async () => {
+    vi.useRealTimers();
     await app.close();
   });
 
@@ -407,6 +413,75 @@ describe('Painel da tela inicial (e2e)', () => {
         ['N01', '2'],
         ['N01', '4'],
         ['N01', '4.1'],
+      ]);
+    });
+  });
+
+  describe('empate de prazo na borda do corte', () => {
+    beforeAll(async () => {
+      const instrumento = await prisma.instrumento.create({
+        data: {
+          tipo: TipoInstrumento.PARCERIA,
+          orgaoConcedente: 'Secretaria de Cultura',
+          numeroProcesso: 'P-EMPATE',
+          valorGlobal: '50000.00',
+          dataCelebracao: new Date('2026-01-05T00:00:00.000Z'),
+          vigenciaInicio: new Date('2026-01-10T00:00:00.000Z'),
+          vigenciaFim: new Date('2027-12-31T00:00:00.000Z'),
+        },
+      });
+      const projeto = async (codigo: string) =>
+        prisma.projeto.create({
+          data: {
+            instrumentoId: instrumento.id,
+            coordenadorId: ids[Perfil.NUCLEO_PEDAGOGICO],
+            codigo,
+            titulo: `Projeto ${codigo}`,
+            inicio: new Date('2026-02-01T00:00:00.000Z'),
+            fim: new Date('2027-11-30T00:00:00.000Z'),
+          },
+        });
+      const e01 = await projeto('E01');
+      const d01 = await projeto('D01');
+      const meta = async (
+        projetoId: string,
+        ordem: number,
+        fim: string,
+        metaPaiId: string | null = null,
+      ) =>
+        prisma.meta.create({
+          data: {
+            projetoId,
+            metaPaiId,
+            ordem,
+            origem: 'EDITAL',
+            objetivo: `Meta ${ordem} com prazo ${fim}`,
+            descricao: 'Empate de prazo',
+            periodoFim: new Date(`${fim}T00:00:00.000Z`),
+            responsavelId: ids[Perfil.NUCLEO_PEDAGOGICO],
+          },
+        });
+      await meta(e01.id, 9, '2026-12-02');
+      const tres = await meta(e01.id, 3, '2026-12-01');
+      await meta(e01.id, 1, '2026-12-01', tres.id);
+      await meta(e01.id, 8, '2026-12-01');
+      await meta(d01.id, 3, '2026-12-01');
+      const seis = await meta(e01.id, 6, '2026-12-03');
+      await meta(e01.id, 1, '2026-12-03', seis.id);
+      await meta(d01.id, 6, '2026-12-03');
+    });
+
+    it('vencidas e as que vao vencer ficam com as primeiras do plano no empate da borda', async () => {
+      const painel = (await get(Perfil.PRESIDENCIA_GESTAO)).painel!;
+      expect(painel.hoje).toBe('2026-12-03');
+      // Tres vagas para cada lado: 3.1 e 8 ficam fora das vencidas, 6.1 das que vao vencer.
+      expect(painel.prazos.map((goal) => [goal.projeto.codigo, goal.numero, goal.alerta])).toEqual([
+        ['D01', '3', 'VENCIDA'],
+        ['E01', '3', 'VENCIDA'],
+        ['E01', '9', 'VENCIDA'],
+        ['P01', '5', 'VENCENDO'],
+        ['D01', '6', 'VENCENDO'],
+        ['E01', '6', 'VENCENDO'],
       ]);
     });
   });
