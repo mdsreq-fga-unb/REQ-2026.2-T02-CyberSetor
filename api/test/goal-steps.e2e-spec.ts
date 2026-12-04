@@ -302,6 +302,63 @@ describe('Etapas da meta (e2e)', () => {
     expect((lista.body as { metas: { numero: string }[] }[])[0].metas[0].numero).toBe('1.1');
   });
 
+  it('a emissao e a retificacao gravam a etapa no lugar da meta dela quando a meta fica fora do periodo', async () => {
+    const semEtapas = await goal('Oficina de abertura', projetoId, LEAF);
+    const foraDoPeriodo = await goal('Mostra de fim de ano', projetoId, {
+      ...LEAF,
+      periodoInicio: '2025-08-01',
+      periodoFim: '2025-11-30',
+    });
+    const terceira = await goal('Oficina de encerramento', projetoId, LEAF);
+    const [etapa] = (await steps(foraDoPeriodo.id, ['Ensaios']).expect(201)).body as GoalBody[];
+    await gestao()
+      .patch(`/v1/goals/${etapa.id}`, { versao: etapa.versao, ...LEAF })
+      .expect(200);
+    for (const { id } of [semEtapas, etapa, terceira]) {
+      await gestao()
+        .post(`/v1/goals/${id}/results`, {
+          dataReferencia: '2025-05-31',
+          descricao: 'Quatro ensaios abertos',
+          valorAlcancado: 4,
+        })
+        .expect(201);
+    }
+    const gravadas = async (relatorioId: string) =>
+      (
+        await prisma.relatorioMeta.findMany({
+          where: { relatorioId },
+          orderBy: { posicao: 'asc' },
+          select: { metaId: true, numero: true, posicao: true },
+        })
+      ).map(({ metaId, numero, posicao }) => [metaId, numero, posicao]);
+    const naOrdemDoPlano = [
+      [semEtapas.id, '1', 1],
+      [etapa.id, '2.1', 2],
+      [terceira.id, '3', 3],
+    ];
+
+    const v1 = (
+      await gestao()
+        .post(`/v1/projects/${projetoId}/reports/finalize`, {
+          from: '2025-01-01',
+          to: '2025-06-30',
+        })
+        .expect(201)
+    ).body as { id: string; metas: { numero: string }[] };
+    expect(v1.metas.map(({ numero }) => numero)).toEqual(['1', '2.1', '3']);
+    expect(await gravadas(v1.id)).toEqual(naOrdemDoPlano);
+
+    const v2 = (
+      await gestao()
+        .post(`/v1/projects/${projetoId}/reports/${v1.id}/rectify`, {
+          motivo: 'Conferência das listas de presença.',
+        })
+        .expect(201)
+    ).body as { id: string; metas: { numero: string }[] };
+    expect(v2.metas.map(({ numero }) => numero)).toEqual(['1', '2.1', '3']);
+    expect(await gravadas(v2.id)).toEqual(naOrdemDoPlano);
+  });
+
   it('valida as linhas, o perfil e a meta', async () => {
     const mae = await goal('Desfile da escola');
 

@@ -136,6 +136,11 @@ describe('O que cada perfil vê e indicadores (e2e)', () => {
 
     it('item que volta ao padrão sai da tabela gravada, e o item mudado continua gravado', async () => {
       const gestao = as(Perfil.PRESIDENCIA_GESTAO);
+      const novasNaTrilha = (vistas: { id: string }[]) =>
+        prisma.trilhaAuditoria.findMany({
+          where: { acao: 'VISIBILITY_UPDATED', id: { notIn: vistas.map(({ id }) => id) } },
+          select: { id: true, depois: true },
+        });
       await gestao
         .put('/v1/visibility', {
           alteracoes: [
@@ -144,6 +149,7 @@ describe('O que cada perfil vê e indicadores (e2e)', () => {
           ],
         })
         .expect(200);
+      const aoLigar = await novasNaTrilha([]);
       const tabela = (
         await gestao
           .put('/v1/visibility', {
@@ -164,17 +170,15 @@ describe('O que cada perfil vê e indicadores (e2e)', () => {
       expect(gravadas).toEqual([
         { perfil: 'CAPTACAO', item: 'COMPROVANTES_DESPESA', permitido: true },
       ]);
-      const trilha = await prisma.trilhaAuditoria.findMany({
-        where: { acao: 'VISIBILITY_UPDATED' },
-        orderBy: { criadoEm: 'asc' },
-      });
-      expect(trilha.map(({ depois }) => depois)).toEqual([
+      expect(aoLigar.map(({ depois }) => depois)).toEqual([
         {
           alteracoes: [
             { perfil: 'ADMINISTRATIVO_FINANCEIRO', item: 'NOMES_PESSOAS', permitido: true },
             { perfil: 'CAPTACAO', item: 'COMPROVANTES_DESPESA', permitido: true },
           ],
         },
+      ]);
+      expect((await novasNaTrilha(aoLigar)).map(({ depois }) => depois)).toEqual([
         {
           alteracoes: [
             { perfil: 'ADMINISTRATIVO_FINANCEIRO', item: 'NOMES_PESSOAS', permitido: false },
