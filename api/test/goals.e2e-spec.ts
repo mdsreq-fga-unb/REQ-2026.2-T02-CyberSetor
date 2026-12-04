@@ -82,8 +82,18 @@ describe('Metas do projeto (e2e)', () => {
     );
     instrumentoId = await instrument();
     projetoId = await project(instrumentoId);
-    frequencia = await requirement(instrumentoId, 'Frequência mínima de 70%', 'TR, item 24.1');
-    certificado = await requirement(instrumentoId, 'Certificado para quem concluir', null);
+    frequencia = await requirement(
+      instrumentoId,
+      'Frequência mínima de 70%',
+      'TR, item 24.1',
+      new Date('2026-01-05T12:00:00.000Z'),
+    );
+    certificado = await requirement(
+      instrumentoId,
+      'Certificado para quem concluir',
+      null,
+      new Date('2026-01-05T12:00:01.000Z'),
+    );
   });
 
   afterAll(async () => {
@@ -135,9 +145,10 @@ describe('Metas do projeto (e2e)', () => {
     id: string,
     descricao: string,
     referencia: string | null,
+    criadoEm?: Date,
   ): Promise<string> {
     const row = await prisma.requisitoInstrumento.create({
-      data: { instrumentoId: id, descricao, referencia },
+      data: { instrumentoId: id, descricao, referencia, criadoEm },
     });
     return row.id;
   }
