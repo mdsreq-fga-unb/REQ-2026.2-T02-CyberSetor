@@ -215,11 +215,13 @@ describe('RegistrationPeople', () => {
     renderPeople();
 
     expect(
-      await screen.findByText('30 anos · Autoriza comunicados · revogou imagem em 04/12/2026'),
+      await screen.findByText(
+        '30 anos · Autoriza comunicados · Imagem e voz: revogada em 04/12/2026 (telefone)',
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        '30 anos · Sem autorizações · revogou comunicados em 30/11/2026 · revogou imagem em 01/12/2026',
+        '30 anos · Sem autorizações · Comunicados: revogada em 30/11/2026 (e-mail) · Imagem e voz: revogada em 01/12/2026 (presencial)',
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('30 anos · Autoriza comunicados')).toBeInTheDocument();

@@ -63,16 +63,26 @@ function Authorizations({ person }: { person: RegisteredPerson }) {
   const kinds = [
     {
       name: 'comunicados',
+      label: 'Comunicados',
       given: person.autorizaComunicados,
       revoked: person.comunicadosRevogacao,
     },
-    { name: 'imagem', given: person.autorizaImagem, revoked: person.imagemRevogacao },
+    {
+      name: 'imagem',
+      label: 'Imagem e voz',
+      given: person.autorizaImagem,
+      revoked: person.imagemRevogacao,
+    },
   ];
   const current = kinds.filter((kind) => kind.given && !kind.revoked).map((kind) => kind.name);
   return [
     current.length > 0 ? `Autoriza ${current.join(' e ')}` : 'Sem autorizações',
-    ...kinds.flatMap(({ name, given, revoked }) =>
-      given && revoked ? [`revogou ${name} em ${formatDate(revoked.pedidoEm)}`] : [],
+    ...kinds.flatMap(({ label, given, revoked }) =>
+      given && revoked
+        ? [
+            `${label}: revogada em ${formatDate(revoked.pedidoEm)} (${CANAL_LABEL[revoked.canal].toLowerCase()})`,
+          ]
+        : [],
     ),
   ].join(' · ');
 }
