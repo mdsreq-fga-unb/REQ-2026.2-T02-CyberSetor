@@ -172,7 +172,7 @@ describe('visao geral: pendencias e primeiros passos', () => {
     renderOverview();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Não foi possível carregar as comprovações que faltam e as inscrições aguardando.',
+      'Não foi possível carregar as comprovações que faltam e as inscrições aguardando. Recarregue a página.',
     );
     expect(screen.getByRole('heading', { name: 'Metas por equipe' })).toBeInTheDocument();
   });

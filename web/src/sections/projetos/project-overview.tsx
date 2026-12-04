@@ -377,6 +377,7 @@ export function ProjectOverview({
       {overview.error && !overview.data && (
         <p role="alert" className="text-destructive lg:col-span-2">
           Não foi possível carregar as comprovações que faltam e as inscrições aguardando.
+          Recarregue a página.
         </p>
       )}
       <Card>
