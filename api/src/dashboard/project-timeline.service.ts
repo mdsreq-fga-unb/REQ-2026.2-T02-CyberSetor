@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { draftFields } from '../goals/goal-completion.js';
 import { deadlineAlert, todayInBrasilia } from '../goals/goal-deadline.js';
-import { goalNumber } from '../goals/goal-steps.js';
+import { compareGoalNumber, goalNumber } from '../goals/goal-steps.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { SituacaoMeta } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -65,7 +65,6 @@ export class ProjectTimelineService {
             responsavel: { select: { id: true, ativo: true, pessoa: { select: { nome: true } } } },
             setor: { select: { id: true, nome: true, ativo: true } },
           },
-          orderBy: [{ periodoFim: { sort: 'asc', nulls: 'last' } }, { ordem: 'asc' }],
         },
         instrumento: {
           select: {
@@ -99,7 +98,6 @@ export class ProjectTimelineService {
                       },
                     },
                   },
-                  orderBy: { meta: { ordem: 'asc' } },
                 },
               },
               orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }],
@@ -111,7 +109,13 @@ export class ProjectTimelineService {
     if (!row) throw new NotFoundException('Projeto não encontrado.');
 
     const today = todayInBrasilia(now);
-    const metas = row.metas.map((goal): TimelineGoalResponse => {
+    // Do prazo mais antigo ao mais distante, sem prazo por último; no empate, a ordem do plano.
+    const byDeadline = [...row.metas].sort(
+      (a, b) =>
+        (a.periodoFim?.getTime() ?? Infinity) - (b.periodoFim?.getTime() ?? Infinity) ||
+        compareGoalNumber(a, b),
+    );
+    const metas = byDeadline.map((goal): TimelineGoalResponse => {
       const periodoFim = goal.periodoFim ? isoDate(goal.periodoFim) : null;
       return {
         metaId: goal.id,
@@ -157,7 +161,8 @@ export class ProjectTimelineService {
       pendencias: pending(metas),
       metas,
       requisitos: instrumento.requisitos.map((requirement) => {
-        const goals = requirement.metas.map(({ meta }) => ({
+        const linked = requirement.metas.map(({ meta }) => meta).sort(compareGoalNumber);
+        const goals = linked.map((meta) => ({
           metaId: meta.id,
           ordem: meta.ordem,
           numero: goalNumber(meta.ordem, meta.metaPai),

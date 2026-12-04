@@ -326,10 +326,12 @@ describe('Linha do tempo do projeto (e2e)', () => {
       const semEtapas = await meta(2, 'Meta sem etapas');
       const mae = await meta(4, 'Meta com etapa');
       const etapa = await meta(1, 'Primeira etapa', mae.id);
+      const segunda = await meta(2, 'Segunda etapa', mae.id);
+      const depois = await meta(5, 'Meta depois das etapas');
       const requisito = await prisma.requisitoInstrumento.create({
         data: { instrumentoId: instrumento.id, descricao: 'Exigencia com etapa' },
       });
-      for (const metaId of [semEtapas.id, etapa.id]) {
+      for (const metaId of [depois.id, segunda.id, etapa.id, mae.id, semEtapas.id]) {
         await prisma.metaRequisito.create({ data: { metaId, requisitoId: requisito.id } });
       }
     });
@@ -337,17 +339,37 @@ describe('Linha do tempo do projeto (e2e)', () => {
     it('numera a etapa pela meta mãe nas metas do projeto e na exigência vista de outro projeto', async () => {
       const proprio = (await get(comEtapas, Perfil.PRESIDENCIA_GESTAO).expect(200))
         .body as Timeline;
-      expect(proprio.metas.map((goal) => [goal.objetivo, goal.numero, goal.ordem])).toEqual([
-        ['Primeira etapa', '4.1', 1],
-        ['Meta sem etapas', '2', 2],
-        ['Meta com etapa', '4', 4],
-      ]);
+      expect(
+        Object.fromEntries(proprio.metas.map((goal) => [goal.objetivo, [goal.numero, goal.ordem]])),
+      ).toEqual({
+        'Meta sem etapas': ['2', 2],
+        'Meta com etapa': ['4', 4],
+        'Primeira etapa': ['4.1', 1],
+        'Segunda etapa': ['4.2', 2],
+        'Meta depois das etapas': ['5', 5],
+      });
       const outro = (await get(vizinha, Perfil.PRESIDENCIA_GESTAO).expect(200)).body as Timeline;
       expect(
-        outro.requisitos[0].metas.map((goal) => [goal.objetivo, goal.numero, goal.projetoCodigo]),
-      ).toEqual([
-        ['Primeira etapa', '4.1', 'N01'],
-        ['Meta sem etapas', '2', 'N01'],
+        Object.fromEntries(
+          outro.requisitos[0].metas.map((goal) => [
+            goal.objetivo,
+            [goal.numero, goal.projetoCodigo],
+          ]),
+        ),
+      ).toMatchObject({ 'Primeira etapa': ['4.1', 'N01'], 'Meta sem etapas': ['2', 'N01'] });
+    });
+
+    it('põe a meta antes das etapas dela e as etapas pelo número, nas metas e na exigência', async () => {
+      const proprio = (await get(comEtapas, Perfil.PRESIDENCIA_GESTAO).expect(200))
+        .body as Timeline;
+      expect(proprio.metas.map((goal) => goal.numero)).toEqual(['2', '4', '4.1', '4.2', '5']);
+      const outro = (await get(vizinha, Perfil.PRESIDENCIA_GESTAO).expect(200)).body as Timeline;
+      expect(outro.requisitos[0].metas.map((goal) => goal.numero)).toEqual([
+        '2',
+        '4',
+        '4.1',
+        '4.2',
+        '5',
       ]);
     });
   });
