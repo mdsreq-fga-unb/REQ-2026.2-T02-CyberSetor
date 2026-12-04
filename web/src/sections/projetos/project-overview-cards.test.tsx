@@ -50,6 +50,7 @@ const OVERVIEW: ProjectOverviewData = {
     {
       metaId: 'meta',
       metaOrdem: 2,
+      numero: '2',
       metaObjetivo: 'Divulgar as apresentações',
       atividadeId: 'a1',
       atividadeTitulo: 'Ensaio aberto',
@@ -147,12 +148,12 @@ describe('visao geral: pendencias e primeiros passos', () => {
     expect(waiting).toHaveTextContent('05/12/2026 · 3 aguardando · 18 confirmadas de 20 vagas');
   });
 
-  it('rotula a etapa pelo numero quando a API manda, e a meta pela posicao quando nao manda', async () => {
+  it('rotula a etapa e a meta pelo numero que a API manda', async () => {
     await withOverview(200, {
       ...OVERVIEW,
       comprovacoesFaltando: [
         { ...OVERVIEW.comprovacoesFaltando[0], numero: '1.2', metaOrdem: 2 },
-        { ...OVERVIEW.comprovacoesFaltando[0], metaId: 'outra', metaOrdem: 3 },
+        { ...OVERVIEW.comprovacoesFaltando[0], metaId: 'outra', numero: '3', metaOrdem: 1 },
       ],
     });
     renderOverview();
@@ -163,22 +164,17 @@ describe('visao geral: pendencias e primeiros passos', () => {
     expect(missing).toHaveTextContent('Etapa 1.2 · Divulgar as apresentações');
     expect(within(missing).getByRole('button', { name: 'Abrir a etapa 1.2' })).toBeInTheDocument();
     expect(missing).toHaveTextContent('Meta 3 · Divulgar as apresentações');
-    expect(missing).not.toHaveTextContent('Meta 2');
+    expect(missing).not.toHaveTextContent('Meta 1');
   });
 
-  it('sem a rota na API, os cartoes nao aparecem e nada acusa erro', async () => {
-    await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' });
+  it('a visao geral que nao carrega avisa, sem esconder o erro', async () => {
+    await withOverview(404, { code: 'NOT_FOUND', message: 'Projeto não encontrado.' });
     renderOverview();
 
-    await screen.findByRole('heading', { name: 'Metas por equipe' });
-    await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledTimes(4));
-    expect(
-      screen.queryByRole('heading', { name: /Comprovações que faltam/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('heading', { name: /Inscrições aguardando/ }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar as comprovações que faltam e as inscrições aguardando.',
+    );
+    expect(screen.getByRole('heading', { name: 'Metas por equipe' })).toBeInTheDocument();
   });
 
   it('listas vazias escondem os cartoes', async () => {

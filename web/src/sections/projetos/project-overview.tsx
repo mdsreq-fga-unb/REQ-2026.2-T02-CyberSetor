@@ -100,7 +100,6 @@ function stepAction(
 }
 
 function evidenceLabel(item: MissingEvidence): string {
-  if (!item.numero) return `Meta ${item.metaOrdem}`;
   return `${item.numero.includes('.') ? 'Etapa' : 'Meta'} ${item.numero}`;
 }
 
