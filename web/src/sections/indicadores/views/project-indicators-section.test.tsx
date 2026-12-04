@@ -169,4 +169,21 @@ describe('indicadores do projeto', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Escolha pelo menos um indicador.');
     expect(calls.some((call) => call.key === 'PUT /users/me/indicators')).toBe(false);
   });
+
+  it('ao cancelar a escolha, o foco volta ao botao que abriu a lista', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [DATA]: () => ({ status: 200, body: INDICATORS }),
+      'GET /users/me/indicators': () => ({ status: 200, body: CHOICE }),
+    });
+    renderSection();
+
+    const open = await screen.findByRole('button', { name: 'Escolher indicadores' });
+    fireEvent.click(open);
+    const cancel = screen.getByRole('button', { name: 'Cancelar' });
+    cancel.focus();
+    fireEvent.click(cancel);
+
+    expect(screen.queryByRole('button', { name: 'Salvar escolha' })).not.toBeInTheDocument();
+    expect(open).toHaveFocus();
+  });
 });

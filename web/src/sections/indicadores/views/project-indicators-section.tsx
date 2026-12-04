@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { BarList } from '@/components/bar-list';
 import { ListError } from '@/components/list/list-states';
 import { Button } from '@/components/ui/button';
@@ -113,6 +113,12 @@ export function ProjectIndicatorsSection({ projectId }: { projectId: string }) {
   const choice = useMyIndicators();
   const data = useProjectIndicators(projectId);
   const [choosing, setChoosing] = useState(false);
+  const chooseButton = useRef<HTMLButtonElement>(null);
+
+  function closeChoice() {
+    setChoosing(false);
+    chooseButton.current?.focus();
+  }
 
   const loading = choice.isPending || data.isPending;
   const failed = choice.isError || data.isError;
@@ -132,6 +138,7 @@ export function ProjectIndicatorsSection({ projectId }: { projectId: string }) {
         </div>
         {choice.data && choice.data.disponiveis.length > 0 && (
           <Button
+            ref={chooseButton}
             variant="outline"
             aria-expanded={choosing}
             onClick={() => setChoosing((open) => !open)}
@@ -141,9 +148,7 @@ export function ProjectIndicatorsSection({ projectId }: { projectId: string }) {
         )}
       </div>
 
-      {choosing && choice.data && (
-        <ChoiceForm choice={choice.data} onClose={() => setChoosing(false)} />
-      )}
+      {choosing && choice.data && <ChoiceForm choice={choice.data} onClose={closeChoice} />}
 
       {loading ? (
         <div className="grid gap-4 md:grid-cols-2" aria-busy="true" aria-label="Carregando">
