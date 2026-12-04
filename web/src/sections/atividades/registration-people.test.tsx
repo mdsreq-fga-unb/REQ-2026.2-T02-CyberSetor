@@ -253,6 +253,29 @@ describe('RegistrationPeople', () => {
     }
   });
 
+  it('a pessoa anonimizada, sem telefone, fica sem link e sem separador solto', async () => {
+    const ana = person('Ana Souza', 'CONFIRMADA', null);
+    const anonima = { ...person('Participante anonimizado', 'CONFIRMADA', null), telefone: '' };
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET /projects/${PROJECT_ID}/activities`]: () => ({
+        status: 200,
+        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 2, emEspera: 0 } }],
+      }),
+      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => lista([ana, anonima], []),
+    });
+    const { container } = renderPeople();
+    expect(
+      await screen.findAllByRole('link', { name: /confirmar a participação de Ana Souza/ }),
+    ).not.toHaveLength(0);
+
+    const row = container.querySelector<HTMLElement>(`[data-inscricao="${anonima.id}"]`)!;
+    expect(within(row).getAllByText(/28\/10\/2026/)).not.toHaveLength(0);
+    expect(within(row).queryByText(/^·/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /confirmar a participação de Participante anonimizado/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it('as respostas as perguntas proprias abrem na linha da pessoa', async () => {
     const ana = {
       ...person('Ana Souza', 'CONFIRMADA', null),

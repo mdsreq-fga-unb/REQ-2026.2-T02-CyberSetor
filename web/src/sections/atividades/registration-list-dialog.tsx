@@ -141,6 +141,8 @@ function PhoneLink({
   onContact?: (person: RegisteredPerson) => void;
 }) {
   const phone = formatPhone(person.telefone);
+  // Anonimizada, a pessoa fica sem telefone: nada a mostrar nem a quem escrever.
+  if (!phone) return null;
   if (!activity) return <span className="whitespace-nowrap">{phone}</span>;
   return (
     <a
@@ -244,7 +246,12 @@ function PeopleTable({
                     </span>
                   )}
                   <span className="text-sm text-muted-foreground md:hidden">
-                    <PhoneLink person={person} activity={activity} onContact={contact} /> ·{' '}
+                    {person.telefone && (
+                      <>
+                        <PhoneLink person={person} activity={activity} onContact={contact} />
+                        {' · '}
+                      </>
+                    )}
                     {formatDateTime(person.inscritoEm)}
                   </span>
                   <Answers person={person} />
