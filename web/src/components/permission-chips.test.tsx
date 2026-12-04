@@ -39,7 +39,8 @@ describe('chaves de permissao por perfil', () => {
     expect(onToggle).toHaveBeenCalledWith('NOMES', 'PEDAGOGICO', true);
   });
 
-  it('sem edicao, mostra o texto sem chave; a gravacao em curso desativa a chave', () => {
+  it('sem edicao, mostra o texto sem chave; a gravacao em curso trava a chave sem tirar o foco dela', () => {
+    const onToggle = vi.fn();
     const { rerender } = render(
       <PermissionChips label="Tabela" rows={ROWS} columns={COLUMNS} editable={false} />,
     );
@@ -53,10 +54,17 @@ describe('chaves de permissao por perfil', () => {
         columns={COLUMNS}
         editable
         pending="NOMES:GESTAO"
-        onToggle={vi.fn()}
+        onToggle={onToggle}
       />,
     );
-    expect(screen.getByRole('switch', { name: 'Nomes das pessoas: Gestão' })).toBeDisabled();
-    expect(screen.getByRole('switch', { name: 'Nomes das pessoas: Pedagógico' })).toBeEnabled();
+    const gestao = screen.getByRole('switch', { name: 'Nomes das pessoas: Gestão' });
+    expect(gestao).toHaveAttribute('aria-disabled', 'true');
+    expect(gestao).toBeEnabled();
+    fireEvent.click(gestao);
+    expect(onToggle).not.toHaveBeenCalled();
+    const pedagogico = screen.getByRole('switch', { name: 'Nomes das pessoas: Pedagógico' });
+    expect(pedagogico).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(pedagogico);
+    expect(onToggle).toHaveBeenCalledWith('NOMES', 'PEDAGOGICO', true);
   });
 });

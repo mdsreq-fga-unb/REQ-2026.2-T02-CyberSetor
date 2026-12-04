@@ -71,6 +71,8 @@ export function PermissionChips({
                   </span>
                 );
               }
+              // `disabled` tiraria o foco da chave durante a gravação; `aria-disabled` só trava o clique.
+              const saving = pending === `${row.id}:${column.id}`;
               return (
                 <button
                   key={column.id}
@@ -78,12 +80,14 @@ export function PermissionChips({
                   role="switch"
                   aria-checked={on}
                   aria-label={`${row.label}: ${column.label}`}
-                  disabled={pending === `${row.id}:${column.id}`}
-                  onClick={() => onToggle(row.id, column.id, !on)}
+                  aria-disabled={saving || undefined}
+                  onClick={() => {
+                    if (!saving) onToggle(row.id, column.id, !on);
+                  }}
                   className={cn(
                     CHIP,
                     tone,
-                    'outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60',
+                    'outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:opacity-60',
                   )}
                 >
                   <ChipText column={column} on={on} />
