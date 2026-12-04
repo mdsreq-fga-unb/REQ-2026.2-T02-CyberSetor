@@ -37,7 +37,7 @@ export function joinWords(words: string[]): string {
 }
 
 export function isConcluded(goal: Goal): boolean {
-  return goal.situacao === 'CONCLUIDA' || goal.resultado?.alcance === 'CUMPRIDA';
+  return goal.situacao === 'CONCLUIDA';
 }
 
 /** Meios de aferição escritos num só campo, um por linha ou separados por ponto e vírgula. */

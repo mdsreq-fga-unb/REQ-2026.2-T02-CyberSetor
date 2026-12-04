@@ -38,16 +38,19 @@ describe('sinal da meta', () => {
     });
   });
 
-  it('resultado cumprido conclui, com a data do resultado', () => {
-    const signal = goalSignal(
-      goal({
-        periodoFim: '2026-01-01',
-        resultado: { alcance: 'CUMPRIDA', dataReferencia: '2026-10-05' } as Goal['resultado'],
-      }),
-      TODAY,
-      true,
-    );
-    expect(signal).toMatchObject({ label: 'Concluída', phrase: 'concluída em 05/10' });
+  it('o selo segue a situacao: reaberta com resultado cumprido volta ao prazo', () => {
+    const cumprida = {
+      periodoFim: '2026-01-01',
+      resultado: { alcance: 'CUMPRIDA', dataReferencia: '2026-10-05' } as Goal['resultado'],
+    };
+    expect(goalSignal(goal({ ...cumprida, situacao: 'CONCLUIDA' }), TODAY, true)).toMatchObject({
+      label: 'Concluída',
+      phrase: 'concluída em 05/10',
+    });
+    expect(goalSignal(goal({ ...cumprida, situacao: 'EM_ANDAMENTO' }), TODAY, true)).toMatchObject({
+      label: 'Atrasada',
+      phrase: 'o prazo venceu em 01/01/2026',
+    });
   });
 
   it('prazo vencido vem antes da falta', () => {
@@ -103,6 +106,16 @@ describe('falta de comprovacao', () => {
   it('meta concluida ou em rascunho nao tem falta', () => {
     expect(missingEvidence(goal({ situacao: 'CONCLUIDA' }), activities, [], TODAY)).toBeNull();
     expect(missingEvidence(goal({ rascunho: true }), activities, [], TODAY)).toBeNull();
+  });
+
+  it('meta reaberta com resultado cumprido volta a cobrar a comprovacao', () => {
+    const resultado = { alcance: 'CUMPRIDA', dataReferencia: '2026-10-05' } as Goal['resultado'];
+    expect(
+      missingEvidence(goal({ situacao: 'CONCLUIDA', resultado }), activities, [], TODAY),
+    ).toBeNull();
+    expect(
+      missingEvidence(goal({ situacao: 'EM_ANDAMENTO', resultado }), activities, [], TODAY)?.id,
+    ).toBe('recente');
   });
 });
 
