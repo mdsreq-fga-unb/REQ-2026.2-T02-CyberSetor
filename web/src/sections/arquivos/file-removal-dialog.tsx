@@ -23,6 +23,9 @@ function failureOf(error: unknown): string {
   return 'Não foi possível remover o arquivo. Tente de novo.';
 }
 
+const ROW = 'tr[data-file-id]';
+const AREA = '[role="dialog"], aside, [role="tabpanel"]';
+
 export function FileRemovalDialog({
   open,
   projectId,
@@ -40,33 +43,36 @@ export function FileRemovalDialog({
   const [justificativa, setJustificativa] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const place = useRef<{ row: Element; index: number; around: Element[] } | null>(null);
+  const place = useRef<{ row: Element; index: number; area: HTMLElement } | null>(null);
 
   // Com as comprovações abertas sobre o painel da meta, o arquivo aparece duas vezes; a linha de
   // cima é a última do documento.
   useEffect(() => {
     if (!open || !file) return;
     const row = [...document.querySelectorAll(`tr[data-file-id="${CSS.escape(file.id)}"]`)].at(-1);
-    if (!row?.parentElement) return;
-    const around: Element[] = [];
-    for (let el: Element | null = row.parentElement; el; el = el.parentElement) around.push(el);
-    place.current = { row, index: [...row.parentElement.children].indexOf(row), around };
+    const area = row?.closest<HTMLElement>(AREA);
+    if (!row || !area) return;
+    place.current = { row, index: [...area.querySelectorAll(ROW)].indexOf(row), area };
   }, [open, file]);
 
-  // Removido, o arquivo sai da lista com o botão que abriu o menu: o foco vai para o arquivo que
-  // ficou no lugar dele, ou para o último, e, com a lista vazia, para a área que a continha.
+  // Removido, o arquivo sai da lista com o botão que abriu o menu: o foco vai para o arquivo mais
+  // perto dele na mesma área (aba, painel ou diálogo), mesmo em outra pasta. Sem nenhum, fica na
+  // área, sem rolar a página.
   function focusAfterRemoval() {
     const where = place.current;
-    if (!where || where.row.isConnected) return true;
-    const rows = [...(where.around[0].isConnected ? where.around[0].children : [])];
-    const target =
-      rows[Math.min(where.index, rows.length - 1)]?.querySelector<HTMLElement>('button') ??
-      where.around.find(
-        (el): el is HTMLElement =>
-          el.isConnected && el instanceof HTMLElement && el.hasAttribute('tabindex'),
-      );
-    target?.scrollIntoView({ block: 'center' });
-    return target ?? true;
+    place.current = null;
+    if (!where || where.row.isConnected || !where.area.isConnected) return true;
+    const rows = [...where.area.querySelectorAll(ROW)];
+    const next = rows[Math.min(where.index, rows.length - 1)]?.querySelector<HTMLElement>('button');
+    if (next) {
+      next.scrollIntoView({ block: 'center' });
+      return next;
+    }
+    return (
+      where.area.querySelector<HTMLElement>('h2[tabindex="-1"]') ??
+      where.area.querySelector<HTMLElement>('button') ??
+      where.area
+    );
   }
 
   function close() {

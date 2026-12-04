@@ -121,7 +121,7 @@ const RASCUNHO: Goal = {
 
 const GOALS = `/projects/${PROJECT.id}/goals`;
 
-type Route = (body: unknown) => { status: number; body?: unknown };
+type Route = (body: unknown, url: URL) => { status: number; body?: unknown };
 
 function json(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), { status });
@@ -140,7 +140,7 @@ async function signedInAs(perfil: string, routes: Record<string, Route>) {
       }
       const route = routes[key];
       if (!route) return json(404, { code: 'NOT_FOUND', message: key });
-      const result = route(body);
+      const result = route(body, new URL(url));
       return json(result.status, result.body);
     }),
   );
@@ -1310,13 +1310,28 @@ describe('metas do projeto', () => {
         expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
       });
 
-      it('sem outro arquivo na pasta, o foco fica na aba Arquivos', async () => {
+      it('sem outro arquivo na pasta, o foco vai para o arquivo de outra pasta', async () => {
+        const PLANO = {
+          ...ARQUIVO,
+          id: '00000000-0000-4000-8000-000000000a03',
+          pasta: 'MONITORAMENTO',
+          nomeArquivo: 'plano-de-monitoramento.pdf',
+        };
+        await removeByKeyboard([ARQUIVO, PLANO], 'presenca-marco.pdf');
+
+        const next = screen.getByRole('button', { name: 'Ações de plano-de-monitoramento.pdf' });
+        await waitFor(() => expect(next).toHaveFocus());
+        expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([next]);
+      });
+
+      it('sem nenhum arquivo, o foco vai para Enviar arquivo sem rolar a pagina', async () => {
         await removeByKeyboard([ARQUIVO], 'presenca-marco.pdf');
 
         const panel = screen.getByRole('tabpanel', { name: 'Arquivos' });
         expect(within(panel).getByText('Nenhum arquivo neste projeto')).toBeInTheDocument();
-        await waitFor(() => expect(panel).toHaveFocus());
-        expect(document.activeElement).not.toBe(document.body);
+        const send = within(panel).getByRole('button', { name: 'Enviar arquivo' });
+        await waitFor(() => expect(send).toHaveFocus());
+        expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
       });
     });
   });
@@ -1403,6 +1418,66 @@ describe('metas do projeto', () => {
 
       fireEvent.click(within(panel).getByRole('button', { name: 'Voltar' }));
       await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('no painel largo, removida a ultima comprovacao, o foco fica no painel sem rolar a pagina', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+      );
+      Element.prototype.scrollIntoView = vi.fn();
+      const SOLTO = {
+        ...ANTIGO,
+        id: '00000000-0000-4000-8000-000000000a04',
+        metas: [],
+        nomeArquivo: 'relatorio-solto.pdf',
+      };
+      let listed = [ANTIGO, SOLTO];
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        panelRoutes({
+          [`GET /projects/${PROJECT.id}/files`]: (_, url) => {
+            const metaId = url.searchParams.get('metaId');
+            const body = metaId
+              ? listed.filter((file) => file.metas.some((meta) => meta.id === metaId))
+              : listed;
+            return { status: 200, body };
+          },
+          [`POST /project-files/${ANTIGO.id}/removal`]: () => {
+            listed = listed.filter((file) => file.id !== ANTIGO.id);
+            return { status: 200, body: ANTIGO };
+          },
+        }),
+      );
+      window.localStorage.setItem('cybersetor-metas-visao', 'LISTA');
+      renderView();
+      fireEvent.click(await screen.findByRole('button', { name: /1 · Promover/ }));
+      const panel = await screen.findByRole('complementary', { name: COMPLETA.objetivo });
+      const actions = await within(panel).findByRole('button', {
+        name: 'Ações de presenca-fevereiro.pdf',
+      });
+      expect(within(panel).queryByText('relatorio-solto.pdf')).not.toBeInTheDocument();
+      actions.focus();
+      fireEvent.click(actions);
+      const item = await screen.findByRole('menuitem', { name: 'Remover' });
+      item.focus();
+      fireEvent.click(item);
+      const dialog = await screen.findByRole('dialog', { name: 'Remover arquivo' });
+      fireEvent.change(within(dialog).getByLabelText('Justificativa'), {
+        target: { value: 'Enviado em duplicidade' },
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Remover arquivo' }));
+      expect(
+        await within(panel).findByText('Nenhuma comprovação ligada a esta meta.'),
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'Remover arquivo' })).not.toBeInTheDocument(),
+      );
+
+      const heading = within(panel).getByRole('heading', { name: COMPLETA.objetivo });
+      await waitFor(() => expect(heading).toHaveFocus());
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
     });
 
     it('comprovacao com data igual ou posterior a atividade tira a falta', async () => {
