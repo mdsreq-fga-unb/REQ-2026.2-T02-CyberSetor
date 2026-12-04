@@ -312,14 +312,17 @@ function RegistrationList({
   const record = useDialogState<string>();
   const moving = useRef<RegisteredPerson | null>(null);
 
-  // Confirmada, a pessoa muda de seção e o botão de ações dela é outro; o foco vai junto.
+  // Confirmada, a pessoa muda de seção e o botão de ações dela é outro; o foco vai junto, no centro
+  // da tela, como no desfazer.
   useEffect(() => {
     const person = moving.current;
     const now = person && list.data?.inscricoes.find((item) => item.id === person.id);
     if (!now || now.situacao === person.situacao) return;
     moving.current = null;
     if (document.activeElement && document.activeElement !== document.body) return;
-    rowActions(person)?.focus();
+    const target = rowActions(person);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center' });
   }, [list.data]);
 
   const teamConfirms = list.data?.confirmacaoPelaEquipe === true;

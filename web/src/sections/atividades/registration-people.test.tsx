@@ -360,6 +360,8 @@ describe('RegistrationPeople', () => {
       const moved = within(confirmed).getByRole('button', { name: 'Ações de Bruno Lima' });
       await waitFor(() => expect(moved).toHaveFocus());
       expect(moved).not.toBe(before);
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(moved);
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
     });
 
     it('depois de desfazer a confirmacao, o foco vai para a pessoa entre quem aguarda', async () => {
