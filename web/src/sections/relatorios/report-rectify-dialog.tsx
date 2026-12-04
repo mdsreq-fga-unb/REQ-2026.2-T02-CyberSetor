@@ -1,7 +1,7 @@
 'use client';
 
 import { TriangleAlertIcon } from 'lucide-react';
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ListError } from '@/components/list/list-states';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,7 +32,7 @@ import {
   reportGoalLabel,
   requiresJustification,
 } from '@/sections/metas/report-finalization';
-import type { Report, ReportPendencia, ReportPreviewGoal } from '@/types/relatorios';
+import type { Report, ReportPendencia, ReportPreview, ReportPreviewGoal } from '@/types/relatorios';
 
 function previewFailure(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) {
@@ -79,9 +79,11 @@ export function ReportRectifyDialog({
   const [editedJustifications, setEditedJustifications] = useState<Record<string, string>>({});
   const [apiPendencias, setApiPendencias] = useState<ReportPendencia[]>([]);
   const [isBlockedAfterAttempt, setIsBlockedAfterAttempt] = useState(false);
+  const [blockedPreview, setBlockedPreview] = useState<ReportPreview>();
   const [failure, setFailure] = useState<string | null>(null);
 
   const motivoRef = useRef<HTMLTextAreaElement>(null);
+  const blockedRef = useRef<HTMLDivElement>(null);
   const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
 
   const previewGoals = useMemo(() => preview.data?.metas ?? [], [preview.data]);
@@ -111,10 +113,18 @@ export function ReportRectifyDialog({
     [previewGoals, justifications],
   );
 
+  // Até a apuração voltar atualizada, vale a lista do bloqueio: a de antes não sabe o que mudou.
+  const blockedListStands = preview.data === blockedPreview;
   const unresolvedPendencias = useMemo(() => {
     if (!isBlockedAfterAttempt) return [];
+    if (blockedListStands) return apiPendencias;
     return mergeUnresolvedPendencias(apiPendencias, previewGoals, justifications);
-  }, [isBlockedAfterAttempt, apiPendencias, previewGoals, justifications]);
+  }, [isBlockedAfterAttempt, blockedListStands, apiPendencias, previewGoals, justifications]);
+
+  // O botão fica desabilitado enquanto retifica e, com isso, perde o foco; o que falta o recebe.
+  useEffect(() => {
+    if (isBlockedAfterAttempt) blockedRef.current?.focus();
+  }, [isBlockedAfterAttempt, apiPendencias]);
 
   function close() {
     setMotivo('');
@@ -124,14 +134,6 @@ export function ReportRectifyDialog({
     setIsBlockedAfterAttempt(false);
     setFailure(null);
     onClose();
-  }
-
-  function focusFirstPendingTextarea(pendencias: readonly ReportPendencia[]) {
-    const firstUnjustified = pendencias.find((item) => item.motivo === 'SEM_JUSTIFICATIVA');
-    if (!firstUnjustified) return;
-    requestAnimationFrame(() => {
-      textareaRefs.current[firstUnjustified.metaId]?.focus();
-    });
   }
 
   function handleJustificationChange(metaId: string, value: string) {
@@ -173,7 +175,8 @@ export function ReportRectifyDialog({
         const pendencias = parsed.length > 0 ? parsed : clientPendencias;
         setApiPendencias(pendencias);
         setIsBlockedAfterAttempt(true);
-        focusFirstPendingTextarea(pendencias);
+        setBlockedPreview(preview.data);
+        void preview.refetch();
         return;
       }
       setFailure(rectifyFailureMessage(error));
@@ -241,26 +244,38 @@ export function ReportRectifyDialog({
               </div>
             )}
 
-            {isBlockedAfterAttempt && unresolvedPendencias.length > 0 && (
+            {isBlockedAfterAttempt && (
               <div
+                ref={blockedRef}
                 role="alert"
-                className="flex flex-col gap-2 rounded-lg border border-warning/60 bg-warning/10 p-3 text-sm"
+                tabIndex={-1}
+                className="flex flex-col gap-2 rounded-lg border border-warning/60 bg-warning/10 p-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <div className="flex items-center gap-2 font-semibold">
-                  <TriangleAlertIcon className="size-4 shrink-0" aria-hidden="true" />
-                  <span>Retificação bloqueada por pendências</span>
-                </div>
-                <ul className="list-inside list-disc space-y-1 text-xs">
-                  {unresolvedPendencias.map((item) => (
-                    <li key={item.metaId}>
-                      <span className="font-medium">
-                        {reportGoalLabel(item)} ({item.descricao}):
-                      </span>{' '}
-                      {pendenciaReasonText(item)}
-                      {item.percentual !== null ? ` (${formatNumber(item.percentual)}%)` : ''}.
-                    </li>
-                  ))}
-                </ul>
+                {unresolvedPendencias.length === 0 ? (
+                  <p>
+                    {blockedListStands
+                      ? 'A retificação foi bloqueada. Recarregue a página para ver o que falta.'
+                      : 'Já está tudo resolvido. Emita a retificação de novo.'}
+                  </p>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2 font-semibold">
+                      <TriangleAlertIcon className="size-4 shrink-0" aria-hidden="true" />
+                      <span>Retificação bloqueada por pendências</span>
+                    </div>
+                    <ul className="list-inside list-disc space-y-1 text-xs">
+                      {unresolvedPendencias.map((item) => (
+                        <li key={item.metaId}>
+                          <span className="font-medium">
+                            {reportGoalLabel(item)} ({item.descricao}):
+                          </span>{' '}
+                          {pendenciaReasonText(item)}
+                          {item.percentual !== null ? ` (${formatNumber(item.percentual)}%)` : ''}.
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </div>
             )}
 
