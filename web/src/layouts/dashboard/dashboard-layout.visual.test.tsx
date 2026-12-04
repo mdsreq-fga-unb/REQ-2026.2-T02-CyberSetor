@@ -92,3 +92,54 @@ describe.each([1280, 1100, 1099, 360])('trilha longa em %i px', (width) => {
     expect(underTrail).toEqual([]);
   });
 });
+
+function WideTabsPage() {
+  useBreadcrumbs([{ label: 'Início', href: '/' }, { label: 'Projeto' }]);
+  return (
+    <div data-testid="abas" className="flex overflow-x-auto">
+      <span className="w-[1100px] shrink-0">Visão geral · Metas · Atividades · Arquivos</span>
+    </div>
+  );
+}
+
+describe.each([768, 900, 1000, 1280])('faixa larga com o menu aberto em %i px', (width) => {
+  afterEach(() => {
+    clearLocalSession();
+    vi.unstubAllGlobals();
+  });
+
+  it('rola dentro da faixa e o conteudo ocupa a largura ao lado do menu', async () => {
+    await page.viewport(width, 800);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const path = new URL(url).pathname;
+        const body = path.endsWith('/auth/login')
+          ? { accessToken: 't', perfil: 'PRESIDENCIA_GESTAO', deveTrocarSenha: false }
+          : { usuarioId: 'u-1', nome: 'Gestão', perfil: 'PRESIDENCIA_GESTAO', setor: null };
+        return new Response(JSON.stringify(body));
+      }),
+    );
+    await signIn('teste@instituto.org.br', 'senha-de-teste-longa');
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await render(
+      <QueryClientProvider client={client}>
+        <DashboardLayout>
+          <WideTabsPage />
+        </DashboardLayout>
+      </QueryClientProvider>,
+    );
+
+    await expect.element(page.getByTestId('abas')).toBeVisible();
+    expect(document.querySelector('[data-slot="sidebar"][data-state="expanded"]')).not.toBeNull();
+    const menuWidth = document
+      .querySelector('[data-slot="sidebar-gap"]')!
+      .getBoundingClientRect().width;
+    expect(menuWidth).toBeGreaterThan(0);
+    const main = document.querySelector('main[data-slot="sidebar-inset"]')!;
+    expect(main.getBoundingClientRect().width).toBeCloseTo(window.innerWidth - menuWidth, 0);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+    const tabs = page.getByTestId('abas').element();
+    expect(tabs.scrollWidth).toBeGreaterThan(tabs.clientWidth);
+  });
+});
