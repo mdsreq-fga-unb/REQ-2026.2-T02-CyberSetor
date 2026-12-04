@@ -87,13 +87,13 @@ async function signedIn(routes: Record<string, Route>, perfil: Perfil = 'PRESIDE
   return calls;
 }
 
-function renderSection(canRegister = true) {
+function renderSection(canRegister = true, goals: Goal[] = [GOAL]) {
   window.localStorage.setItem('cybersetor-plano-visao', 'DOCUMENTO');
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <Toaster>
-        <ProjectPlanSection projectId={PROJECT_ID} goals={[GOAL]} canRegister={canRegister} />
+        <ProjectPlanSection projectId={PROJECT_ID} goals={goals} canRegister={canRegister} />
       </Toaster>
     </QueryClientProvider>,
   );
@@ -139,6 +139,40 @@ describe('ProjectPlanSection', () => {
     expect(
       screen.queryByRole('button', { name: 'Registrar aditivo, apostila ou ofício' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('na nova versao, a etapa aparece e e rotulada pelo numero dela, sem repetir o rotulo da meta', async () => {
+    const step = {
+      ...GOAL,
+      id: 'etapa-1',
+      ordem: 1,
+      metaPaiId: 'meta-2',
+      numero: '2.1',
+      objetivo: 'Ensaio geral',
+    } as Goal;
+    const calls = await signedIn({
+      [PLAN]: () => ({ status: 200, body: EMPTY }),
+      [CREATE]: () => ({ status: 201, body: { ...WITH_VERSION.versoes[0], numero: 2 } }),
+    });
+    renderSection(true, [{ ...GOAL, numero: '1' }, step]);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Registrar aditivo, apostila ou ofício' }),
+    );
+    fill('Data do documento', '2026-07-01');
+    fill('Documento de origem', 'Termo Aditivo 1/2026');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(await screen.findByText('2.1 · Ensaio geral')).toBeInTheDocument();
+    expect(screen.getByText('1 · Formar jovens')).toBeInTheDocument();
+    expect(screen.getAllByLabelText('Novo parâmetro da meta 1')).toHaveLength(1);
+    fill('Novo parâmetro da etapa 2.1', '3');
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar versão' }));
+
+    expect(await screen.findByText('Versão 2 do plano registrada')).toBeInTheDocument();
+    expect(calls.find((call) => call.key === CREATE)?.body).toMatchObject({
+      metas: [{ metaId: 'etapa-1', versao: 3, parametroPlanejado: '3' }],
+    });
   });
 
   it('registra o termo aditivo em duas etapas e envia so a meta alterada (CA-14.1)', async () => {

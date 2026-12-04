@@ -23,6 +23,7 @@ import { ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/br';
 import { dateSchema } from '@/lib/schemas';
 import { useCreatePlanVersion } from '@/queries/plano';
+import { goalKind, goalNumber } from '@/sections/metas/goal-tree';
 import type { Goal } from '@/types/metas';
 import { TIPOS_VERSAO, type PlanVersionInput, type RepactuatedGoalInput } from '@/types/plano';
 import { TIPO_LABEL } from './format';
@@ -212,7 +213,7 @@ export function PlanVersionDialog({
                 <li key={goal.id} className="flex flex-col gap-3 p-3">
                   <div className="flex flex-col gap-1 text-sm">
                     <span className="font-medium">
-                      {goal.ordem} · {goal.objetivo}
+                      {goalNumber(goal)} · {goal.objetivo}
                     </span>
                     <span className="text-muted-foreground">
                       Previsto: {goal.parametroPlanejado ?? 'a definir'}
@@ -221,14 +222,14 @@ export function PlanVersionDialog({
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="flex flex-col gap-1 text-sm">
-                      Novo parâmetro da meta {goal.ordem}
+                      Novo parâmetro da {goalKind(goal).toLowerCase()} {goalNumber(goal)}
                       <Input
                         value={changes[goal.id]?.parametro ?? ''}
                         onChange={(event) => change(goal.id, 'parametro', event.target.value)}
                       />
                     </label>
                     <label className="flex flex-col gap-1 text-sm">
-                      Novo fim da meta {goal.ordem}
+                      Novo fim da {goalKind(goal).toLowerCase()} {goalNumber(goal)}
                       <Input
                         type="date"
                         value={changes[goal.id]?.periodoFim ?? ''}
