@@ -1,5 +1,6 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { clearLocalSession, signIn, signOut } from '@/auth/session';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { clearLocalSession, refreshSession, signIn, signOut } from '@/auth/session';
+import { toast } from '@/components/ui/toast';
 import { ActivityAttendanceView } from '@/sections/atividades/views/activity-attendance-view';
 import type { Activity } from '@/types/atividades';
 import type { Attendance } from '@/types/chamada';
@@ -47,6 +48,17 @@ function json(status: number, body?: unknown): Response {
 }
 
 let perfil = 'PRESIDENCIA_GESTAO';
+let conta = 'u-gestao';
+let renovacoes = 0;
+let chamadas = 0;
+
+function token(sub: string): string {
+  const payload = btoa(JSON.stringify({ sub, sid: `s-${renovacoes}` }))
+    .replace(/=+$/, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+  return `cabecalho.${payload}.assinatura`;
+}
 
 function stubApi() {
   vi.stubGlobal(
@@ -57,11 +69,16 @@ function stubApi() {
         return json(200, { accessToken: perfil, perfil, deveTrocarSenha: false });
       }
       if (key === 'POST /auth/logout') return json(204);
+      if (key === 'POST /auth/refresh') {
+        renovacoes += 1;
+        return json(200, { accessToken: token(conta), perfil, deveTrocarSenha: false });
+      }
       if (key === `GET /instruments/${INSTRUMENT.id}`) return json(200, INSTRUMENT);
       if (key === `GET /instruments/${INSTRUMENT.id}/projects`) return json(200, [PROJECT]);
       if (key === `GET /projects/${PROJECT.id}`) return json(200, PROJECT);
       if (key === `GET /projects/${PROJECT.id}/activities`) return json(200, [ACTIVITY]);
       if (key === `GET /activities/${ACTIVITY.id}/attendance`) {
+        chamadas += 1;
         return json(
           200,
           perfil === 'PRESIDENCIA_GESTAO'
@@ -107,5 +124,63 @@ describe('cache das consultas entre contas', () => {
 
     expect(await screen.findByText(/vê só os totais da chamada/)).toBeInTheDocument();
     expect(screen.queryByText('Ana Souza')).not.toBeInTheDocument();
+  });
+
+  it('a conta trocada em outra aba nao ve, ao renovar, os nomes que a anterior viu', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-22T15:00:00.000Z'));
+    stubApi();
+    perfil = 'PRESIDENCIA_GESTAO';
+    conta = 'u-gestao';
+    await refreshSession();
+    render(<Providers>{view}</Providers>);
+    expect(await screen.findByText('Ana Souza')).toBeInTheDocument();
+
+    perfil = 'ADMINISTRATIVO_FINANCEIRO';
+    conta = 'u-financeiro';
+    await act(async () => {
+      await refreshSession();
+    });
+
+    expect(await screen.findByText(/vê só os totais da chamada/)).toBeInTheDocument();
+    expect(screen.queryByText('Ana Souza')).not.toBeInTheDocument();
+  });
+
+  it('renovar a mesma conta guarda o que ja foi lido', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-22T15:00:00.000Z'));
+    stubApi();
+    perfil = 'PRESIDENCIA_GESTAO';
+    conta = 'u-gestao';
+    await refreshSession();
+    render(<Providers>{view}</Providers>);
+    expect(await screen.findByText('Ana Souza')).toBeInTheDocument();
+    const lidas = chamadas;
+
+    await act(async () => {
+      await refreshSession();
+    });
+
+    expect(screen.getByText('Ana Souza')).toBeInTheDocument();
+    expect(chamadas).toBe(lidas);
+  });
+
+  it('ao sair, os avisos com nome de pessoa somem', async () => {
+    stubApi();
+    perfil = 'PRESIDENCIA_GESTAO';
+    await signIn('gestao@instituto.org.br', 'senha-de-teste-longa');
+    render(<Providers>{null}</Providers>);
+    act(() => {
+      toast.add({ type: 'success', title: 'Vaga de Ana Souza confirmada' });
+    });
+    expect(await screen.findByText('Vaga de Ana Souza confirmada')).toBeInTheDocument();
+
+    await act(async () => {
+      await signOut();
+    });
+
+    await waitFor(() =>
+      expect(screen.queryByText('Vaga de Ana Souza confirmada')).not.toBeInTheDocument(),
+    );
   });
 });
