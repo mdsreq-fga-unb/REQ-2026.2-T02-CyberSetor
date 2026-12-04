@@ -143,3 +143,42 @@ describe.each([768, 900, 1000, 1280])('faixa larga com o menu aberto em %i px', 
     expect(tabs.scrollWidth).toBeGreaterThan(tabs.clientWidth);
   });
 });
+
+function ShortPage() {
+  useBreadcrumbs([{ label: 'Início', href: '/' }, { label: 'Equipes' }]);
+  return <div data-testid="conteudo" className="h-[650px] shrink-0" />;
+}
+
+describe.each([1280, 360])('pagina curta em %i px', (width) => {
+  afterEach(() => {
+    clearLocalSession();
+    vi.unstubAllGlobals();
+  });
+
+  it('cabe na tela sem rolar o vazio do fim', async () => {
+    await page.viewport(width, 800);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const path = new URL(url).pathname;
+        const body = path.endsWith('/auth/login')
+          ? { accessToken: 't', perfil: 'PRESIDENCIA_GESTAO', deveTrocarSenha: false }
+          : { usuarioId: 'u-1', nome: 'Gestão', perfil: 'PRESIDENCIA_GESTAO', setor: null };
+        return new Response(JSON.stringify(body));
+      }),
+    );
+    await signIn('teste@instituto.org.br', 'senha-de-teste-longa');
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await render(
+      <QueryClientProvider client={client}>
+        <DashboardLayout>
+          <ShortPage />
+        </DashboardLayout>
+      </QueryClientProvider>,
+    );
+
+    await expect.element(page.getByRole('button', { name: /, conta/ })).toBeVisible();
+    expect(page.getByTestId('conteudo').element().getBoundingClientRect().height).toBe(650);
+    expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(window.innerHeight);
+  });
+});

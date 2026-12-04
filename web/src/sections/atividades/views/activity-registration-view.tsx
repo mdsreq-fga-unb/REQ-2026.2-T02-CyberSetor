@@ -397,7 +397,8 @@ export function ActivityRegistrationView({
           )}
         </TabsPanel>
 
-        <TabsPanel value="inscritos">
+        {/* A folga no fim deixa rolar a última pessoa para cima do aviso flutuante. */}
+        <TabsPanel value="inscritos" className="mb-24">
           {!activity.inscricao ? (
             <ListEmpty
               icon={UsersIcon}
