@@ -25,7 +25,7 @@ import { RequirementFormDialog } from './requirement-form-dialog';
 
 function loadFailure(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) {
-    return 'O seu perfil não consulta as exigências do instrumento.';
+    return 'O seu perfil não consulta as exigências do projeto.';
   }
   return 'Não foi possível carregar as exigências. Tente de novo.';
 }

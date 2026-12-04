@@ -118,7 +118,7 @@ describe('requisitos do instrumento', () => {
     renderSection(false);
 
     expect(
-      await screen.findByText('O seu perfil não consulta as exigências do instrumento.'),
+      await screen.findByText('O seu perfil não consulta as exigências do projeto.'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Não foi possível carregar as exigências/)).not.toBeInTheDocument();
 
