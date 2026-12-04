@@ -182,8 +182,8 @@ export class ParticipantErasureService {
 
 type Registration = ParticipantRow['inscricoes'][number];
 
-// Como nos indicadores: a confirmada de hoje conta, com ou sem chamada, e a presença gravada
-// conta mesmo com a inscrição cancelada depois.
+// Antes de hoje conta toda inscrição não cancelada; hoje, só a confirmada, com ou sem chamada,
+// como nos indicadores; a presença gravada conta mesmo com a inscrição cancelada depois.
 function isRealized(inscricao: Registration, today: string): boolean {
   const data = isoDate(inscricao.atividade.data);
   return (

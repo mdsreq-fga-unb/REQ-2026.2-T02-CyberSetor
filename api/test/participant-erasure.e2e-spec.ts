@@ -250,10 +250,6 @@ describe('Exclusão ou anonimização a pedido do titular (HU-15b, e2e)', () => 
   });
 
   it('inscricao cancelada depois da chamada feita conta para os totais: a pessoa e anonimizada e a presenca fica', async () => {
-    await prisma.atividade.update({
-      where: { id: realizada },
-      data: { data: new Date(`${day(0)}T00:00:00.000Z`) },
-    });
     const comChamada = await prisma.inscricao.findFirstOrThrow({
       where: { atividadeId: realizada, participanteId: ana },
     });
