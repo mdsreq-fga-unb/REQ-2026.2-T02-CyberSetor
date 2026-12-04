@@ -331,6 +331,41 @@ describe('Participantes: busca, ficha e correção a pedido do titular (e2e)', (
     });
   });
 
+  it('a lista de inscritos mostra a revogacao de comunicados e de imagem e voz', async () => {
+    const { id } = await prisma.inscricao.findFirstOrThrow({
+      where: { participanteId: ana, chaveDuplicidade: CPF_ANA },
+    });
+    const inscricao = await prisma.inscricao.update({
+      where: { id },
+      data: { autorizaImagem: true },
+    });
+    for (const autorizacao of ['COMUNICADOS', 'IMAGEM']) {
+      await nucleo()
+        .post(`/v1/participants/${ana}/registrations/${inscricao.id}/revocations`, {
+          autorizacao,
+          canal: 'TELEFONE',
+          pedidoEm: '2026-10-29',
+        })
+        .expect(200);
+    }
+
+    const lista = (
+      await nucleo().get(`/v1/activities/${inscricao.atividadeId}/registrations`).expect(200)
+    ).body as { inscricoes: Record<string, unknown>[] };
+    const revogacao = { pedidoEm: '2026-10-29', canal: 'TELEFONE' };
+    expect(lista.inscricoes.find((item) => item.participanteId === ana)).toMatchObject({
+      autorizaComunicados: true,
+      autorizaImagem: true,
+      comunicadosRevogacao: revogacao,
+      imagemRevogacao: revogacao,
+    });
+    expect(lista.inscricoes.find((item) => item.participanteId === bruno)).toMatchObject({
+      autorizaComunicados: true,
+      comunicadosRevogacao: null,
+      imagemRevogacao: null,
+    });
+  });
+
   it('recusa revogacao repetida, de autorizacao nao dada, com data futura ou de outra pessoa', async () => {
     const inscricao = await prisma.inscricao.findFirstOrThrow({
       where: { participanteId: ana, chaveDuplicidade: CPF_ANA },

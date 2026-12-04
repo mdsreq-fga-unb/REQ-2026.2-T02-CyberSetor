@@ -3,6 +3,7 @@ import { Transform } from 'class-transformer';
 import { IsEnum, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { trimString } from '../common/trim.js';
 import { CanalPedido, SituacaoInscricao } from '../generated/prisma/enums.js';
+import { RevocationResponse } from '../participants/participants.dto.js';
 import type { ExistingRecord } from './existing-record.js';
 import { RegistrationAnswerResponse } from './questions.dto.js';
 
@@ -71,6 +72,12 @@ export class RegisteredPersonResponse {
 
   @ApiProperty()
   autorizaImagem!: boolean;
+
+  @ApiProperty({ type: RevocationResponse, nullable: true })
+  comunicadosRevogacao!: RevocationResponse | null;
+
+  @ApiProperty({ type: RevocationResponse, nullable: true, description: 'Imagem e voz' })
+  imagemRevogacao!: RevocationResponse | null;
 
   @ApiProperty({ nullable: true })
   responsavelNome!: string | null;

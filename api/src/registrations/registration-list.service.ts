@@ -224,6 +224,20 @@ export class RegistrationListService {
           respostas: answersOf(perguntas, row.respostas),
           autorizaComunicados: row.autorizaComunicados,
           autorizaImagem: row.autorizaImagem,
+          comunicadosRevogacao:
+            row.comunicadosRevogadosEm && row.comunicadosRevogacaoCanal
+              ? {
+                  pedidoEm: row.comunicadosRevogadosEm.toISOString().slice(0, 10),
+                  canal: row.comunicadosRevogacaoCanal,
+                }
+              : null,
+          imagemRevogacao:
+            row.imagemRevogadaEm && row.imagemRevogacaoCanal
+              ? {
+                  pedidoEm: row.imagemRevogadaEm.toISOString().slice(0, 10),
+                  canal: row.imagemRevogacaoCanal,
+                }
+              : null,
           responsavelNome: row.responsavelNome,
           responsavelTelefone: row.responsavelTelefone,
           cancelamento:
