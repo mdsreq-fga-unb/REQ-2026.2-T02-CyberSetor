@@ -19,7 +19,12 @@ interface Panel {
     alerta: string | null;
     responsavel: { nome: string; ativo: boolean } | null;
   }[];
-  semResponsavel: { objetivo: string; ordem: number; numero: string }[];
+  semResponsavel: {
+    objetivo: string;
+    ordem: number;
+    numero: string;
+    projeto: { codigo: string };
+  }[];
   proximasAtividades: {
     titulo: string;
     inscricao: {
@@ -356,6 +361,30 @@ describe('Painel da tela inicial (e2e)', () => {
       await meta(2, 'Meta sem etapas');
       const mae = await meta(4, 'Meta com etapa');
       await meta(1, 'Primeira etapa', mae.id);
+      await meta(2, 'Segunda etapa', mae.id);
+      const depois = await meta(5, 'Meta depois das etapas');
+      await meta(1, 'Etapa da meta 5', depois.id);
+      const vizinho = await prisma.projeto.create({
+        data: {
+          instrumentoId: instrumento.id,
+          coordenadorId: ids[Perfil.NUCLEO_PEDAGOGICO],
+          codigo: 'M01',
+          titulo: 'Projeto M01',
+          inicio: new Date('2026-02-01T00:00:00.000Z'),
+          fim: new Date('2027-11-30T00:00:00.000Z'),
+        },
+      });
+      // O maior id possível: só o código do projeto põe esta meta antes da N01.
+      await prisma.meta.create({
+        data: {
+          id: 'ffffffff-ffff-4fff-bfff-ffffffffffff',
+          projetoId: vizinho.id,
+          ordem: 2,
+          origem: 'EDITAL',
+          objetivo: 'Meta 2 do outro projeto',
+          descricao: 'Meta 2 do outro projeto',
+        },
+      });
     });
 
     it('metas sem responsavel trazem o numero da etapa pela meta mae', async () => {
@@ -368,6 +397,17 @@ describe('Painel da tela inicial (e2e)', () => {
         'Meta sem etapas': ['2', 2],
         'Meta com etapa': ['4', 4],
       });
+    });
+
+    it('metas sem responsavel seguem o plano no empate de prazo e o corte fica com as primeiras', async () => {
+      const painel = (await get(Perfil.PRESIDENCIA_GESTAO)).painel!;
+      expect(painel.semResponsavel.map((goal) => [goal.projeto.codigo, goal.numero])).toEqual([
+        ['P01', '2'],
+        ['M01', '2'],
+        ['N01', '2'],
+        ['N01', '4'],
+        ['N01', '4.1'],
+      ]);
     });
   });
 });
