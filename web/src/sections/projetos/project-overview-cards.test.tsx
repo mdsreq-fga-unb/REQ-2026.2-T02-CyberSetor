@@ -234,7 +234,7 @@ describe('visao geral: pendencias e primeiros passos', () => {
     const team = { id: 's', nome: 'Música', ativo: true };
     renderOverview({
       goals: [
-        { ...GOAL, id: 'pai', ordem: 1, numero: '1', metaPaiId: null, setor: team },
+        { ...GOAL, id: 'pai', ordem: 1, numero: '1', metaPaiId: null, setor: null },
         {
           ...GOAL,
           id: 'etapa',
@@ -251,6 +251,27 @@ describe('visao geral: pendencias e primeiros passos', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Completar' }));
 
     expect(await screen.findByRole('dialog', { name: 'Editar etapa 1.1' })).toBeInTheDocument();
+  });
+
+  it('a meta mae sem equipe nao segura o passo quando todas as etapas estao completas', async () => {
+    await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' });
+    const team = { id: 's', nome: 'Música', ativo: true };
+    renderOverview({
+      goals: [
+        { ...GOAL, id: 'pai', ordem: 1, numero: '1', metaPaiId: null, setor: null },
+        { ...GOAL, id: 'etapa', ordem: 1, numero: '1.1', metaPaiId: 'pai', setor: team },
+      ],
+      activities: [],
+    });
+
+    const items = within(
+      screen.getByRole('list', { name: 'Primeiros passos do projeto' }),
+    ).getAllByRole('listitem');
+    expect(items[2]).toHaveTextContent(
+      'Informar meios de aferição, período e equipe de cada meta (feito)',
+    );
+    expect(items[3]).toHaveAttribute('aria-current', 'step');
+    expect(screen.queryByRole('button', { name: 'Completar' })).not.toBeInTheDocument();
   });
 
   it('o Nucleo e o Adm.-fin. veem quem completa as metas, e a gestao ve o botao no mesmo passo', async () => {

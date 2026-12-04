@@ -107,7 +107,7 @@ function evidenceLabel(item: MissingEvidence): string {
 const pendingMeans = (goal: Goal) => goal.rascunho || goal.setor === null;
 
 export function firstSteps(goals: Goal[], activities: Activity[], context: StepContext): Step[] {
-  const firstPending = leaves(goals).find(pendingMeans) ?? goals.find(pendingMeans);
+  const pending = leaves(goals).filter(pendingMeans);
   const unregistered = activities.find((activity) => activity.inscricao === null);
   const registrationHref =
     unregistered && context.instrumentId && context.projectId
@@ -140,12 +140,12 @@ export function firstSteps(goals: Goal[], activities: Activity[], context: StepC
       id: 'meios',
       title: 'Informar meios de aferição, período e equipe de cada meta',
       description: 'meta sem esses dados fica em rascunho e não entra no relatório',
-      done: goals.length > 0 && !goals.some(pendingMeans),
+      done: goals.length > 0 && pending.length === 0,
       action: stepAction(
         context,
         GOAL_EDITORS,
         'a gestão completa',
-        <Button onClick={() => firstPending && context.onEditGoal(firstPending)}>Completar</Button>,
+        <Button onClick={() => pending[0] && context.onEditGoal(pending[0])}>Completar</Button>,
       ),
     },
     {
