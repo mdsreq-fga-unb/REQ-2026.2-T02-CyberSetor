@@ -70,7 +70,7 @@ export function reportGoalLabel(goal: { numero: string }): string {
 
 /**
  * Avalia quais pendências ainda impedem a finalização do relatório no período,
- * combinando as metas ativas da prévia (excluindo rascunhos conforme RN-02 e a meta com etapas,
+ * combinando as metas ativas da prévia (excluindo rascunhos e a meta com etapas,
  * apurada em cada etapa) com as justificativas já digitadas na tela.
  */
 export function computePendingReportItems(

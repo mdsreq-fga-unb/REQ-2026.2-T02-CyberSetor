@@ -672,7 +672,7 @@ function RegistrationConfig({
           />
         </fieldset>
 
-        {/* Aviso LGPD / RNF05 */}
+        {/* Aviso de tratamento de dados */}
         <div className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4 text-xs text-muted-foreground">
           <ShieldCheckIcon className="size-5 shrink-0 text-primary" aria-hidden="true" />
           <div>

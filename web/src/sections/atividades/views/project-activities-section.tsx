@@ -186,7 +186,7 @@ export function ProjectActivitiesSection({
   const assistedRegistration = useDialogState<{ activity: Activity }>();
 
   const canEdit = session !== null && EDITORS.includes(session.perfil) && instrument.ativo === true;
-  // Os nomes dos inscritos são da Gestão e do Núcleo Pedagógico, mesmo com o instrumento inativo (RNF04).
+  // Os nomes dos inscritos são da Gestão e do Núcleo Pedagógico, mesmo com o projeto inativo.
   const seesNames = session !== null && EDITORS.includes(session.perfil);
   const readsAttendance = session !== null && ATTENDANCE_READERS.includes(session.perfil);
   const recordsAttendance =

@@ -7,8 +7,8 @@ import type { CampoInscricao } from '@/types/inscricoes';
 import { answersOf, type AnswerDrafts } from './question-fields';
 
 /**
- * Campos e regras da inscrição, comuns ao formulário público (HU-07a) e à inscrição presencial
- * registrada pelo Núcleo (HU-08): os dois pedem os mesmos dados e mandam o mesmo envio.
+ * Campos e regras da inscrição, comuns ao formulário público e à inscrição presencial registrada
+ * pela Gestão ou pelo Núcleo: os dois pedem os mesmos dados e mandam o mesmo envio.
  */
 
 const ADULT_AGE = 18;

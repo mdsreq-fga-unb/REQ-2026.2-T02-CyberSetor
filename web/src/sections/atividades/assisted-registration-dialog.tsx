@@ -137,8 +137,9 @@ function useDuplicate(open: boolean, key: CampoInscricao | undefined, value: str
 }
 
 /**
- * Inscrição presencial registrada pelo Núcleo (HU-08): os mesmos campos e regras do formulário
- * público, com o aviso de dados lido para a pessoa e o reaproveitamento de cadastro existente.
+ * Inscrição presencial registrada pela Gestão ou pelo Núcleo: os mesmos campos e regras do
+ * formulário público, com o aviso de dados lido para a pessoa e o reaproveitamento de cadastro
+ * existente.
  */
 export function AssistedRegistrationDialog({
   open,

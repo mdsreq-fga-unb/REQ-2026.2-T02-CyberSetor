@@ -288,7 +288,7 @@ function PlanCheck({
 
 /**
  * Plano de trabalho do projeto: conferência das partes, matriz das metas e etapas, versões e
- * comparativo das metas repactuadas (HU-14, RF31, RF44).
+ * comparativo das metas repactuadas.
  */
 export function ProjectPlanSection({
   projectId,

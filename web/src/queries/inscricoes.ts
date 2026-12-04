@@ -56,7 +56,7 @@ const PROJECT_ACTIVITIES = {
   predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey[2] === 'atividades',
 };
 
-/** Inscritos da atividade: Gestão e Núcleo Pedagógico (RNF04). */
+/** Inscritos da atividade: Gestão e Núcleo Pedagógico. */
 export function useRegistrationList(activityId: string | undefined, busca: string, enabled = true) {
   const query = busca.trim();
   return useQuery({
@@ -123,7 +123,7 @@ export function useUpdateRegistration(activityId: string) {
   });
 }
 
-/** Promoção manual: a Gestão ou o Núcleo confirma a vaga de quem está na espera (HU-07c). */
+/** Promoção manual: a Gestão ou o Núcleo confirma a vaga de quem está na espera. */
 export function useConfirmFromWaitlist(activityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -169,7 +169,7 @@ export function useRegistrationContact(activityId: string) {
   });
 }
 
-/** Cancelamento ou desistência registrado pelo Núcleo; a vaga liberada anda a espera. */
+/** Cancelamento ou desistência pela Gestão ou pelo Núcleo; a vaga liberada anda a espera. */
 export function useCancelRegistration(activityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -204,7 +204,7 @@ function refreshAfterChange(
   ]);
 }
 
-/** Inscrição presencial registrada pelo Núcleo (HU-08). */
+/** Inscrição presencial registrada pela Gestão ou pelo Núcleo. */
 export function useCreateAssistedRegistration(activityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
