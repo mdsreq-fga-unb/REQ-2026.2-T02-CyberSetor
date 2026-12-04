@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { clearLocalSession, signIn } from '@/auth/session';
 import { Toaster } from '@/components/ui/toast';
 import type { GoalReach } from '@/types/metas';
@@ -186,6 +186,71 @@ describe('ProjectReportWizard', () => {
       to: '2026-10-31',
       justificativas: [{ metaId: 'm2', texto: 'Chuvas cancelaram dez ensaios.' }],
     });
+  });
+
+  it('depois da retificacao, o quadro da emissao mostra a versao atual do periodo', async () => {
+    const september = {
+      ...REPORT,
+      id: 'r9',
+      versao: 3,
+      periodoInicio: '2026-09-01',
+      periodoFim: '2026-09-30',
+    } as Report;
+    const rectified = {
+      ...REPORT,
+      id: 'r2',
+      versao: 2,
+      relatorioAnteriorId: REPORT.id,
+      motivoRetificacao: 'Lista de presença conferida de novo.',
+      emitidoPor: { id: 'u2', nome: 'Paulo Lima' },
+      criadoEm: '2026-12-01T13:00:00.000Z',
+    } as Report;
+    let reports: Report[] = [september];
+    const calls = await signedInAs('PRESIDENCIA_GESTAO', {
+      ...PREVIEW_ROUTE,
+      [`GET /projects/${PROJECT_ID}/reports`]: () => ({ status: 200, body: reports }),
+      [`POST /projects/${PROJECT_ID}/reports/finalize`]: () => {
+        reports = [REPORT, september];
+        return { status: 201, body: REPORT };
+      },
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ProjectReportWizard
+          projectId={PROJECT_ID}
+          projectStart="2026-02-01"
+          projectEnd="2026-12-31"
+        />
+      </QueryClientProvider>,
+    );
+    chooseOctober();
+    await screen.findByText('Meta 1 · Formar 40 jovens em percussão');
+    fireEvent.click(step('Justificar'));
+    fireEvent.change(screen.getByLabelText('Justificativa da meta 2'), {
+      target: { value: 'Chuvas cancelaram dez ensaios.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir para a emissão' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir relatório' }));
+    expect(await screen.findByText('Relatório emitido · versão 1')).toBeInTheDocument();
+
+    reports = [rectified, REPORT, september];
+    await act(() => client.invalidateQueries({ queryKey: ['reports', PROJECT_ID] }));
+
+    expect(await screen.findByText('Relatório emitido · versão 2')).toBeInTheDocument();
+    expect(screen.getByText(/emitido por Paulo Lima em 01\/12\/2026/)).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('list', { name: 'Passos do relatório' })).getByText(
+        'versão 2 emitida',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Relatório emitido · versão 1')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Baixar PDF' }));
+    await waitFor(() =>
+      expect(calls.some((call) => call.key === `GET /projects/${PROJECT_ID}/reports/r2/pdf`)).toBe(
+        true,
+      ),
+    );
   });
 
   it('mostra o bloqueio devolvido pela API e mantem a emissao travada', async () => {

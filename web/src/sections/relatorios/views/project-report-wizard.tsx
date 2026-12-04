@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
 import { formatDate, formatDateTime, formatNumber, todayInBrasilia } from '@/lib/br';
-import { useFinalizeReport, useReportPreview } from '@/queries/relatorios';
+import { useFinalizeReport, useReportPreview, useReports } from '@/queries/relatorios';
 import { plannedNumber, REACHES } from '@/sections/metas/format';
 import {
   REPORT_JUSTIFICATION_MAX_LENGTH,
@@ -127,6 +127,19 @@ export function ProjectReportWizard({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [emitted, setEmitted] = useState<Report | null>(null);
   const [pdfOpen, setPdfOpen] = useState(false);
+  const reports = useReports(projectId, emitted !== null);
+  // Retificar, na lista de relatórios emitidos, gera a versão seguinte do mesmo período.
+  const current =
+    reports.data
+      ?.filter(
+        (report) =>
+          report.periodoInicio === emitted?.periodoInicio &&
+          report.periodoFim === emitted?.periodoFim,
+      )
+      .reduce<Report | null>(
+        (latest, report) => (latest && latest.versao >= report.versao ? latest : report),
+        null,
+      ) ?? emitted;
   const textareas = useRef<Record<string, HTMLTextAreaElement | null>>({});
   const panel = useRef<HTMLDivElement>(null);
   const refusal = useRef<HTMLDivElement>(null);
@@ -237,8 +250,8 @@ export function ProjectReportWizard({
     },
     {
       label: STEPS[ISSUE],
-      description: emitted
-        ? `versão ${emitted.versao} emitida`
+      description: current
+        ? `versão ${current.versao} emitida`
         : preview.data
           ? count(pending.length, 'pendência', 'pendências')
           : 'emissão e PDF',
@@ -512,19 +525,19 @@ export function ProjectReportWizard({
           className="flex flex-col gap-4 outline-none"
         >
           {previewState ??
-            (emitted ? (
+            (current ? (
               <div
                 role="status"
                 className="flex flex-col gap-3 rounded-lg border border-success/40 bg-success/10 p-4 text-sm"
               >
                 <span className="flex items-center gap-2 font-semibold">
                   <FileCheckIcon className="size-4 shrink-0 text-success" aria-hidden="true" />
-                  Relatório emitido · versão {emitted.versao}
+                  Relatório emitido · versão {current.versao}
                 </span>
                 <p className="text-muted-foreground">
-                  Período de {formatDate(emitted.periodoInicio)} a {formatDate(emitted.periodoFim)}{' '}
-                  · {count(emitted.metas.length, 'meta apurada', 'metas apuradas')} · emitido por{' '}
-                  {emitted.emitidoPor.nome} em {formatDateTime(emitted.criadoEm)}. Esta versão não
+                  Período de {formatDate(current.periodoInicio)} a {formatDate(current.periodoFim)}{' '}
+                  · {count(current.metas.length, 'meta apurada', 'metas apuradas')} · emitido por{' '}
+                  {current.emitidoPor.nome} em {formatDateTime(current.criadoEm)}. Esta versão não
                   muda; uma retificação gera a versão seguinte.
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -644,7 +657,7 @@ export function ProjectReportWizard({
       <ReportPdfDialog
         projectId={projectId}
         open={pdfOpen}
-        report={emitted}
+        report={current}
         onClose={() => setPdfOpen(false)}
       />
     </section>
