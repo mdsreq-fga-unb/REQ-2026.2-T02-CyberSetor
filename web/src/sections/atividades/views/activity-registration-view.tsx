@@ -302,6 +302,12 @@ export function ActivityRegistrationView({
           Projeto inativo: a inscrição pode ser consultada, mas não alterada.
         </p>
       )}
+      {canConfigure && instrument.isError && !instrument.data && (
+        <p role="alert" className="text-destructive">
+          Não foi possível carregar os dados do projeto: a inscrição fica só para consulta.
+          Recarregue a página.
+        </p>
+      )}
 
       <Tabs value={tab} onValueChange={(next: RegistrationTab) => chooseTab(next)}>
         <TabsList aria-label="Telas da inscrição">

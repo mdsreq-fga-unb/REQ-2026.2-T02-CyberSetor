@@ -372,6 +372,12 @@ export function ActivityAttendanceView({
           Projeto inativo: a chamada pode ser consultada, mas não alterada.
         </p>
       )}
+      {readsNames && instrument.isError && !instrument.data && (
+        <p role="alert" className="text-destructive">
+          Não foi possível carregar os dados do projeto: a chamada fica só para consulta. Recarregue
+          a página.
+        </p>
+      )}
       {done ? (
         <SavedSummary attendance={data} />
       ) : (

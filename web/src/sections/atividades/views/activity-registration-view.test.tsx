@@ -399,6 +399,24 @@ describe('ActivityRegistrationView', () => {
     expect(screen.queryByRole('button', { name: 'Encerrar inscrições' })).not.toBeInTheDocument();
   });
 
+  it('sem os dados do projeto, a Gestao e avisada em vez de perder os botoes', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', OPEN, {
+      [`GET /instruments/${INSTRUMENT.id}`]: () => ({
+        status: 500,
+        body: { code: 'INTERNAL_ERROR', message: 'Erro interno.' },
+      }),
+      [`GET /activities/${ACTIVITY.id}/registration`]: () => ({ status: 200, body: REGISTRATION }),
+    });
+    renderView();
+
+    expect(await screen.findByRole('heading', { name: ACTIVITY.titulo })).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Não foi possível carregar os dados do projeto: a inscrição fica só para consulta. Recarregue a página.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('atividade de outro projeto nao abre', async () => {
     await signedInAs('PRESIDENCIA_GESTAO', ACTIVITY);
     renderView('outra-atividade');

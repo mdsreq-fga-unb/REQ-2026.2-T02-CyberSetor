@@ -315,6 +315,27 @@ describe('chamada da atividade', () => {
     expect(screen.queryByRole('button', { name: 'Salvar chamada' })).not.toBeInTheDocument();
   });
 
+  it('sem os dados do projeto, quem registra e avisado em vez de perder a chamada', async () => {
+    today('2026-11-20T15:00:00.000Z');
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET /instruments/${INSTRUMENT.id}`]: () => ({
+        status: 500,
+        body: { code: 'INTERNAL_ERROR', message: 'Erro interno.' },
+      }),
+      [`GET ${ATTENDANCE}`]: () => ({ status: 200, body: EMPTY }),
+    });
+    renderView();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Chamada: Oficina de percussão' }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Não foi possível carregar os dados do projeto: a chamada fica só para consulta. Recarregue a página.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('antes do dia, a chamada ainda nao abre', async () => {
     today('2026-11-18T15:00:00.000Z');
     await signedInAs('NUCLEO_PEDAGOGICO', {
