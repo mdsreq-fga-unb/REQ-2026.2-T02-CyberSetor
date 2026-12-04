@@ -1,7 +1,7 @@
 'use client';
 
 import { FileCheckIcon, FileTextIcon, TriangleAlertIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSession } from '@/auth/hooks/use-session';
 import { ListEmpty, ListError } from '@/components/list/list-states';
 import { Stepper, type StepperStep } from '@/components/stepper';
@@ -128,6 +128,12 @@ export function ProjectReportWizard({
   const [pdfOpen, setPdfOpen] = useState(false);
   const textareas = useRef<Record<string, HTMLTextAreaElement | null>>({});
   const panel = useRef<HTMLDivElement>(null);
+  const refusal = useRef<HTMLDivElement>(null);
+
+  // O botão fica desabilitado enquanto emite e, com isso, perde o foco; o aviso da recusa o recebe.
+  useEffect(() => {
+    if (submitError) refusal.current?.focus();
+  }, [submitError]);
 
   const chosen = choices.find((item) => item.key === choice);
   const from = chosen?.from ?? customFrom;
@@ -586,7 +592,11 @@ export function ProjectReportWizard({
                   )}
                 </section>
 
-                {submitError && <ListError message={submitError} />}
+                {submitError && (
+                  <div ref={refusal} tabIndex={-1} className="outline-none">
+                    <ListError message={submitError} />
+                  </div>
+                )}
 
                 {canIssue ? (
                   <Button
