@@ -30,13 +30,14 @@ export function indicatorBars(code: IndicadorCodigo, data: ProjectIndicators): B
         text: `${plural(row.pessoas, 'pessoa', 'pessoas')} · ${plural(row.atividades, 'atividade', 'atividades')}`,
       }));
     case 'PARTICIPACAO_POR_ATIVIDADE':
+      // Quem veio sem inscrição conta entre os presentes e entre os esperados.
       return data.participacaoPorAtividade.map((row) => ({
         id: row.atividadeId,
         label: `${formatDate(row.data).slice(0, 5)} ${row.titulo}`,
         value: row.chamadaFeita ? row.presentes : 0,
-        max: row.confirmadas,
+        max: row.confirmadas + row.avulsos,
         text: row.chamadaFeita
-          ? `${row.presentes} de ${row.confirmadas} presentes`
+          ? `${row.presentes} de ${row.confirmadas + row.avulsos} presentes`
           : `Sem chamada · ${plural(row.confirmadas, 'confirmada', 'confirmadas')}`,
       }));
     case 'METAS_POR_SITUACAO': {

@@ -17,8 +17,11 @@ export interface ProjectIndicators {
     data: string;
     modalidade: string;
     chamadaFeita: boolean;
+    /** Já incluídos em `presentes`. */
     presentes: number;
     confirmadas: number;
+    /** Presentes sem inscrição, marcados pelo nome na chamada. */
+    avulsos: number;
   }[];
   participacaoPorModalidade: {
     modalidadeId: string;

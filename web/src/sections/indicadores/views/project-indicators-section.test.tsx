@@ -19,6 +19,7 @@ const INDICATORS: ProjectIndicators = {
       chamadaFeita: true,
       presentes: 10,
       confirmadas: 12,
+      avulsos: 0,
     },
     {
       atividadeId: 'a2',
@@ -28,6 +29,7 @@ const INDICATORS: ProjectIndicators = {
       chamadaFeita: false,
       presentes: 0,
       confirmadas: 8,
+      avulsos: 0,
     },
   ],
   participacaoPorModalidade: [
