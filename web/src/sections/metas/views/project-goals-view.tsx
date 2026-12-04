@@ -566,6 +566,12 @@ export function ProjectGoalsView({
           { label: 'Colar etapas', onSelect: () => pasting.show({ goal }) },
         ]
       : [];
+  // Pelo menu da linha, o foco está no item escolhido, que some quando o menu fecha; quem abriu foi
+  // o botão de ações da linha.
+  const openerOf = (goal: Goal) =>
+    document.activeElement?.closest('[role="menu"]')
+      ? document.querySelector(`button[aria-label="Ações da ${goalLabel(goal).toLowerCase()}"]`)
+      : document.activeElement;
   // Encaminhada em Por equipe, ou com outra situação no Quadro, a meta muda de grupo ou de coluna
   // e o botão que abriu o menu deixa de existir. O diálogo devolve o foco sem rolar a página, e o
   // lugar novo pode estar fora da tela, acima ou abaixo; no centro, o cabeçalho fixo não o cobre.
@@ -602,7 +608,7 @@ export function ProjectGoalsView({
           {
             label: 'Encaminhar para equipe',
             onSelect: () => {
-              opener.current = document.activeElement;
+              opener.current = openerOf(goal);
               forwarding.show({ goal });
             },
           },
@@ -613,7 +619,7 @@ export function ProjectGoalsView({
           {
             label: 'Mudar situação',
             onSelect: () => {
-              opener.current = document.activeElement;
+              opener.current = openerOf(goal);
               situation.show({ goal });
             },
           },

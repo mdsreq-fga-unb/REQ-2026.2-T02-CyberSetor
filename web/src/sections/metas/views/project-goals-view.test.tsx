@@ -1528,7 +1528,9 @@ describe('metas do projeto', () => {
         const actions = await screen.findByRole('button', { name: 'Ações da meta 1' });
         actions.focus();
         fireEvent.click(actions);
-        fireEvent.click(await screen.findByRole('menuitem', { name: 'Encaminhar para equipe' }));
+        const item = await screen.findByRole('menuitem', { name: 'Encaminhar para equipe' });
+        item.focus();
+        fireEvent.click(item);
         const dialog = await screen.findByRole('dialog', { name: 'Encaminhar a meta 1' });
         await within(dialog).findByRole('option', { name: 'Comunicação' });
         return { actions, dialog };
@@ -1611,7 +1613,9 @@ describe('metas do projeto', () => {
         const actions = await screen.findByRole('button', { name: 'Ações da meta 1' });
         actions.focus();
         fireEvent.click(actions);
-        fireEvent.click(await screen.findByRole('menuitem', { name: 'Encaminhar para equipe' }));
+        const item = await screen.findByRole('menuitem', { name: 'Encaminhar para equipe' });
+        item.focus();
+        fireEvent.click(item);
         const dialog = await screen.findByRole('dialog', { name: 'Encaminhar a meta 1' });
         await within(dialog).findByRole('option', { name: 'Comunicação' });
         fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
@@ -1640,7 +1644,9 @@ describe('metas do projeto', () => {
         const actions = within(pending).getByRole('button', { name: 'Ações da meta 1' });
         actions.focus();
         fireEvent.click(actions);
-        fireEvent.click(await screen.findByRole('menuitem', { name: 'Mudar situação' }));
+        const item = await screen.findByRole('menuitem', { name: 'Mudar situação' });
+        item.focus();
+        fireEvent.click(item);
         fireEvent.change(await screen.findByLabelText('Situação'), {
           target: { value: 'EM_ANDAMENTO' },
         });
@@ -1664,7 +1670,9 @@ describe('metas do projeto', () => {
         const actions = await screen.findByRole('button', { name: 'Ações da meta 1' });
         actions.focus();
         fireEvent.click(actions);
-        fireEvent.click(await screen.findByRole('menuitem', { name: 'Mudar situação' }));
+        const item = await screen.findByRole('menuitem', { name: 'Mudar situação' });
+        item.focus();
+        fireEvent.click(item);
         fireEvent.keyDown(await screen.findByRole('dialog', { name: 'Situação da meta 1' }), {
           key: 'Escape',
         });
@@ -1683,7 +1691,37 @@ describe('metas do projeto', () => {
 
         expect(await screen.findByText('Meta 1 encaminhada para Comunicação')).toBeInTheDocument();
         await waitFor(() => expect(actions).toHaveFocus());
-        expect(actions).toBeInTheDocument();
+        expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+      });
+
+      it('por meta, com outra situacao, a linha fica no lugar sem rolar a pagina', async () => {
+        let goals = [META, DIVULGAR];
+        await signedInAs(
+          'PRESIDENCIA_GESTAO',
+          panelRoutes({
+            [`GET ${GOALS}`]: () => ({ status: 200, body: goals }),
+            [`PATCH /goals/${COMPLETA.id}/situation`]: () => {
+              goals = [{ ...META, versao: META.versao + 1, situacao: 'EM_ANDAMENTO' }, DIVULGAR];
+              return { status: 200, body: goals[0] };
+            },
+          }),
+        );
+        window.localStorage.setItem('cybersetor-metas-visao', 'LISTA');
+        renderView();
+        const actions = await screen.findByRole('button', { name: 'Ações da meta 1' });
+        actions.focus();
+        fireEvent.click(actions);
+        const item = await screen.findByRole('menuitem', { name: 'Mudar situação' });
+        item.focus();
+        fireEvent.click(item);
+        fireEvent.change(await screen.findByLabelText('Situação'), {
+          target: { value: 'EM_ANDAMENTO' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar situação' }));
+
+        expect(await screen.findByText('Meta 1: em andamento')).toBeInTheDocument();
+        await waitFor(() => expect(actions).toHaveFocus());
+        expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
       });
     });
   });
