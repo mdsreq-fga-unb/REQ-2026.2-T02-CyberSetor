@@ -1389,11 +1389,15 @@ describe('metas do projeto', () => {
       expect(calls.some((call) => call.key === `PATCH /goals/${COMPLETA.id}`)).toBe(false);
     });
 
-    it('sem a rota de encaminhar, muda so a equipe pela edicao da meta', async () => {
+    it('meta que sumiu nao e encaminhada pela edicao', async () => {
       const calls = await signedInAs(
         'PRESIDENCIA_GESTAO',
         panelRoutes({
           'GET /sectors': () => ({ status: 200, body: [{ ...COMUNICACAO, versao: 1 }] }),
+          [`POST /goals/${COMPLETA.id}/forward`]: () => ({
+            status: 404,
+            body: { code: 'NOT_FOUND', message: 'Meta não encontrada.' },
+          }),
           [`PATCH /goals/${COMPLETA.id}`]: () => ({
             status: 200,
             body: { ...META, setor: COMUNICACAO },
@@ -1407,11 +1411,11 @@ describe('metas do projeto', () => {
       await within(dialog).findByRole('option', { name: 'Comunicação' });
       fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
 
-      expect(await screen.findByText('Meta 1 encaminhada para Comunicação')).toBeInTheDocument();
-      expect(calls.find((call) => call.key === `PATCH /goals/${COMPLETA.id}`)?.body).toEqual({
-        setorId: 'comunicacao',
-        versao: COMPLETA.versao,
-      });
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'A meta não foi encontrada. Feche e confira a lista.',
+      );
+      expect(calls.some((call) => call.key === `POST /goals/${COMPLETA.id}/forward`)).toBe(true);
+      expect(calls.some((call) => call.key === `PATCH /goals/${COMPLETA.id}`)).toBe(false);
     });
 
     it('a recusa do encaminhamento aparece em texto fixo, sem a mensagem da API', async () => {
