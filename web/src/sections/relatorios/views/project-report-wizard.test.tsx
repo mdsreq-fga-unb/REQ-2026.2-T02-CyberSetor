@@ -664,6 +664,51 @@ describe('ProjectReportWizard', () => {
     expect(await screen.findByText('Etapa 2.1')).toBeInTheDocument();
   });
 
+  it('a meta qualitativa sem parametro planejado mostra so o resultado', async () => {
+    const qualitative = (id: string, ordem: number, objetivo: string, planned: string | null) => {
+      const base = goal(id, ordem, objetivo, 'PARCIALMENTE_CUMPRIDA');
+      return {
+        ...base,
+        modalidadeAfericao: 'QUALITATIVA',
+        parametroPlanejado: planned,
+        unidade: null,
+        percentual: null,
+        resultado: {
+          ...base.resultado!,
+          descricao: 'Ensaio técnico com metade das alas',
+          valorAlcancado: null,
+          parametroPlanejado: null,
+          percentual: null,
+        },
+      } as ReportPreviewGoal;
+    };
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT_ID}/report-preview`]: () => ({
+        status: 200,
+        body: {
+          ...PREVIEW,
+          metas: [
+            qualitative('q1', 1, 'Ensaiar as alas', null),
+            qualitative('q2', 2, 'Apresentar o enredo', 'Apresentação para a comunidade'),
+          ],
+        },
+      }),
+    });
+    renderWizard();
+    chooseOctober();
+
+    const first = (await screen.findByText('Meta 1 · Ensaiar as alas')).closest('li');
+    expect(first).toHaveTextContent(
+      'Resultado: Ensaio técnico com metade das alas (em 20/10/2026)',
+    );
+    expect(first).not.toHaveTextContent('Planejado');
+    expect(
+      screen.getByText(
+        'Planejado: Apresentação para a comunidade · Resultado: Ensaio técnico com metade das alas (em 20/10/2026)',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('quem nao e da gestao confere o periodo sem emitir', async () => {
     await signedInAs('NUCLEO_PEDAGOGICO', PREVIEW_ROUTE);
     renderWizard();

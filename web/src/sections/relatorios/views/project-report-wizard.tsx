@@ -50,8 +50,9 @@ function withUnit(value: number, unit: string | null): string {
   return unit ? `${formatNumber(value)} ${unit}` : formatNumber(value);
 }
 
-function plannedText(goal: ReportPreviewGoal): string {
-  if (goal.modalidadeAfericao !== 'QUANTITATIVA') return goal.parametroPlanejado ?? 'A definir';
+// Na qualitativa o parâmetro planejado é opcional; sem ele, a linha mostra só o resultado.
+function plannedText(goal: ReportPreviewGoal): string | null {
+  if (goal.modalidadeAfericao !== 'QUANTITATIVA') return goal.parametroPlanejado;
   const planned = goal.resultado?.parametroPlanejado ?? plannedNumber(goal.parametroPlanejado);
   return planned === null ? 'A definir' : withUnit(planned, goal.unidade);
 }
@@ -410,7 +411,8 @@ export function ProjectReportWizard({
                         </span>
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        Planejado: {plannedText(goal)} · Resultado: {reachedText(goal, to)}
+                        {plannedText(goal) && `Planejado: ${plannedText(goal)} · `}Resultado:{' '}
+                        {reachedText(goal, to)}
                       </p>
                     </li>
                   ))}
