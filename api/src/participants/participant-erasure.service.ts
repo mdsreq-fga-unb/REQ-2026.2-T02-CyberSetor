@@ -94,8 +94,7 @@ export class ParticipantErasureService {
 
       // Inscrição futura e ativa: cancelada como um pedido de desistência, liberando a vaga.
       for (const inscricao of row.inscricoes) {
-        if (isoDate(inscricao.atividade.data) < today) continue;
-        if (inscricao.situacao === SituacaoInscricao.CANCELADA) continue;
+        if (!isFuture(inscricao, today)) continue;
         // Inscrição feita depois do pedido conta a partir do dia em que foi feita.
         const inscritoEm = todayInBrasilia(inscricao.criadoEm);
         await cancelRegistration(
@@ -181,6 +180,21 @@ export class ParticipantErasureService {
   }
 }
 
+type Registration = ParticipantRow['inscricoes'][number];
+
+// A chamada já feita também compõe total, mesmo no dia da atividade.
+function isRealized(inscricao: Registration, today: string): boolean {
+  return (
+    (isoDate(inscricao.atividade.data) < today &&
+      inscricao.situacao !== SituacaoInscricao.CANCELADA) ||
+    inscricao._count.presencas > 0
+  );
+}
+
+function isFuture(inscricao: Registration, today: string): boolean {
+  return inscricao.situacao !== SituacaoInscricao.CANCELADA && !isRealized(inscricao, today);
+}
+
 function validDate(value: string): boolean {
   const date = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(date.getTime()) && isoDate(date) === value;
@@ -191,18 +205,8 @@ function validDate(value: string): boolean {
  * Com ela, a pessoa é anonimizada e as inscrições ficam sem dado pessoal (RN-07).
  */
 function planOf(row: ParticipantRow, today: string): ErasurePlanResponse {
-  // A chamada já feita também compõe total, mesmo no dia da atividade.
-  const realized = row.inscricoes.filter(
-    (inscricao) =>
-      (isoDate(inscricao.atividade.data) < today &&
-        inscricao.situacao !== SituacaoInscricao.CANCELADA) ||
-      inscricao._count.presencas > 0,
-  );
-  const futuras = row.inscricoes.filter(
-    (inscricao) =>
-      isoDate(inscricao.atividade.data) >= today &&
-      inscricao.situacao !== SituacaoInscricao.CANCELADA,
-  ).length;
+  const realized = row.inscricoes.filter((inscricao) => isRealized(inscricao, today));
+  const futuras = row.inscricoes.filter((inscricao) => isFuture(inscricao, today)).length;
   if (realized.length === 0) {
     return {
       acao: 'EXCLUIR',

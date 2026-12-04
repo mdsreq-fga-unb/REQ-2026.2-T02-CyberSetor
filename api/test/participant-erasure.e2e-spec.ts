@@ -239,7 +239,7 @@ describe('Exclusão ou anonimização a pedido do titular (HU-15b, e2e)', () => 
     expect(JSON.stringify(trilha.depois)).not.toContain('Ana Souza');
   });
 
-  it('quem ja teve a chamada feita no dia da atividade e anonimizado, e a presenca fica', async () => {
+  it('quem ja teve a chamada feita no dia da atividade e anonimizado, e a inscricao e a presenca ficam', async () => {
     await prisma.atividade.update({
       where: { id: realizada },
       data: { data: new Date(`${day(0)}T00:00:00.000Z`) },
@@ -268,7 +268,7 @@ describe('Exclusão ou anonimização a pedido do titular (HU-15b, e2e)', () => 
     });
 
     const plano = (await nucleo().get(`/v1/participants/${ana}/erasure`).expect(200)).body as Plan;
-    expect(plano.acao).toBe('ANONIMIZAR');
+    expect(plano).toMatchObject({ acao: 'ANONIMIZAR', inscricoesCanceladas: 0 });
     await prisma.inscricao.create({
       data: {
         atividadeId: realizada,
@@ -288,6 +288,12 @@ describe('Exclusão ou anonimização a pedido do titular (HU-15b, e2e)', () => 
     await nucleo().post(`/v1/participants/${ana}/erasure`, PEDIDO).expect(200);
 
     expect(await prisma.presenca.count({ where: { inscricaoId: comChamada.id } })).toBe(1);
+    expect(
+      await prisma.inscricao.findUniqueOrThrow({
+        where: { id: comChamada.id },
+        select: { situacao: true, canceladaEm: true },
+      }),
+    ).toEqual({ situacao: SituacaoInscricao.CONFIRMADA, canceladaEm: null });
     expect(
       (await prisma.participante.findUniqueOrThrow({ where: { id: ana } })).anonimizadoEm,
     ).not.toBeNull();
