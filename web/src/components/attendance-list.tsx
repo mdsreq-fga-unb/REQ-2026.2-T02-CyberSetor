@@ -80,6 +80,9 @@ export function AttendanceList({
           variant="outline"
           onClick={onMarkAll}
           disabled={disabled || allMarked}
+          // Com todos marcados o botão apaga; desabilitado de verdade, tiraria o foco do teclado.
+          focusableWhenDisabled
+          className="aria-disabled:opacity-50"
         >
           Marcar todos
         </Button>

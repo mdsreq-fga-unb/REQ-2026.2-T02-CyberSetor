@@ -41,7 +41,10 @@ describe('lista da chamada', () => {
     expect(screen.getByText('1 de 2 presentes')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Marcar todos' }));
     expect(screen.getByText('2 de 2 presentes')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Marcar todos' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Marcar todos' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('inclui quem veio sem inscricao, recusa nome curto ou repetido e tira antes de enviar', () => {
