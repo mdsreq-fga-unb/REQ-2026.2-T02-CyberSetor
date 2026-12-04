@@ -52,7 +52,7 @@ export function Switch({
         )}
       </span>
       <span className="flex shrink-0 items-center gap-2" aria-hidden="true">
-        <span className="w-7 text-right text-sm">{checked ? onWord : offWord}</span>
+        <span className="min-w-7 text-right text-sm">{checked ? onWord : offWord}</span>
         <span
           className={cn(
             'relative inline-flex h-6 w-10 rounded-full border border-input transition-colors',
