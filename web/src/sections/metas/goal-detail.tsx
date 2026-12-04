@@ -233,6 +233,7 @@ export function GoalDetail({
     <LeafDetail
       projectId={projectId}
       goal={goal}
+      goals={goals}
       parent={parent}
       activities={activities}
       readsFiles={readsFiles}
@@ -247,6 +248,7 @@ export function GoalDetail({
 function LeafDetail({
   projectId,
   goal,
+  goals,
   parent,
   activities,
   readsFiles,
@@ -257,6 +259,7 @@ function LeafDetail({
 }: {
   projectId: string;
   goal: Goal;
+  goals: Goal[];
   parent: Goal | undefined;
   activities: Activity[] | undefined;
   readsFiles: boolean;
@@ -356,6 +359,7 @@ function LeafDetail({
             <FilesTable
               caption={`Comprovações da ${goalLabel(goal).toLowerCase()}.`}
               files={files.data}
+              goals={goals}
               showFolder
               canRemove={canRemoveFile}
               onRemove={onRemoveFile}

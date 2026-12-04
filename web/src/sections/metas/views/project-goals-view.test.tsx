@@ -1602,6 +1602,63 @@ describe('metas do projeto', () => {
       expect(screen.queryByRole('menuitem', { name: 'Nova etapa' })).not.toBeInTheDocument();
       expect(screen.getByRole('menuitem', { name: 'Registrar resultado' })).toBeInTheDocument();
     });
+
+    it('os arquivos mostram a etapa pelo numero dela', async () => {
+      const arquivo = {
+        id: '00000000-0000-4000-8000-000000000c11',
+        projetoId: PROJECT.id,
+        pasta: 'EXECUCAO_TECNICA',
+        metas: [{ id: NO_PRAZO.id, ordem: NO_PRAZO.ordem, objetivo: NO_PRAZO.objetivo }],
+        atividade: null,
+        dataReferencia: '2026-03-10',
+        descricao: 'Fotos do desfile',
+        nomeArquivo: 'desfile.pdf',
+        tipoConteudo: 'application/pdf',
+        tamanho: 1024,
+        enviadoPor: { id: 'gestao', nome: 'Gestão' },
+        enviadoEm: '2026-03-11T12:00:00.000Z',
+      };
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        stepsPage({
+          [`GET /projects/${PROJECT.id}/files`]: () => ({ status: 200, body: [arquivo] }),
+        }),
+      );
+      renderByGoal();
+
+      fireEvent.click(await screen.findByRole('button', { name: '1.2 · Desfile de encerramento' }));
+      const panel = await screen.findByRole('dialog', { name: /Desfile de encerramento/ });
+      expect(await within(panel).findByText('Metas: 1.2')).toBeInTheDocument();
+      expect(within(panel).queryByText('Metas: 2')).not.toBeInTheDocument();
+      fireEvent.click(within(panel).getByRole('button', { name: /Fechar|Voltar/ }));
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Ações da etapa 1.2' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Ver comprovações' }));
+      const evidence = await screen.findByRole('dialog', { name: 'Comprovações da etapa 1.2' });
+      expect(await within(evidence).findByText('desfile.pdf')).toBeInTheDocument();
+      expect(within(evidence).getByText('Metas: 1.2')).toBeInTheDocument();
+      expect(within(evidence).queryByText('Metas: 2')).not.toBeInTheDocument();
+      fireEvent.keyDown(evidence, { key: 'Escape' });
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Arquivos' }));
+      const tecnica = await screen.findByRole('region', { name: 'Execução técnica (1)' });
+      expect(await within(tecnica).findByText('Metas: 1.2')).toBeInTheDocument();
+      expect(within(tecnica).queryByText('Metas: 2')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar arquivo' }));
+      const upload = await screen.findByRole('dialog', { name: 'Enviar arquivo' });
+      const options = within(upload)
+        .getAllByRole('checkbox')
+        .map((box) => box.closest('label')?.textContent);
+      expect(options).toEqual([
+        '1 · Realizar o desfile',
+        '1.1 · Ensaio aberto',
+        '1.2 · Desfile de encerramento',
+        '2 · Promover a formação artística de jovens',
+      ]);
+    });
   });
 
   it('projeto inexistente mostra o aviso e o caminho de volta', async () => {

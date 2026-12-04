@@ -954,6 +954,7 @@ export function ProjectGoalsView({
             <ProjectFilesSection
               projectId={projectId}
               folders={folders}
+              goals={goals.data ?? []}
               canSend={sendable.length > 0}
               canRemove={canRemoveFile}
               onSend={() =>
@@ -988,6 +989,7 @@ export function ProjectGoalsView({
         open={evidence.open}
         projectId={projectId}
         goal={evidence.value?.goal ?? null}
+        goals={goals.data ?? []}
         canRemove={canRemoveFile}
         onRemove={removing.show}
         onClose={evidence.close}
