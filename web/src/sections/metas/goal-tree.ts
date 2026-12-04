@@ -7,20 +7,23 @@ export interface GoalNode {
   steps: Goal[];
 }
 
-export function goalNumber(goal: Goal): string {
+type Numbered = Pick<Goal, 'ordem' | 'numero' | 'metaPaiId'>;
+
+export function goalNumber(goal: Numbered): string {
   return goal.numero ?? String(goal.ordem);
 }
 
-export function isStep(goal: Goal): boolean {
+export function isStep(goal: Pick<Goal, 'metaPaiId'>): boolean {
   return Boolean(goal.metaPaiId);
 }
 
-export function goalKind(goal: Goal): 'Meta' | 'Etapa' {
-  return isStep(goal) ? 'Etapa' : 'Meta';
+/** Os painéis não mandam a meta mãe: ali a etapa se reconhece pelo ponto no número. */
+export function goalKind(goal: Numbered): 'Meta' | 'Etapa' {
+  return isStep(goal) || goalNumber(goal).includes('.') ? 'Etapa' : 'Meta';
 }
 
 /** "Meta 1" ou "Etapa 1.2". */
-export function goalLabel(goal: Goal): string {
+export function goalLabel(goal: Numbered): string {
   return `${goalKind(goal)} ${goalNumber(goal)}`;
 }
 

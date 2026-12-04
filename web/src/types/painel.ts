@@ -11,6 +11,8 @@ export interface ProjectRef {
 export interface PanelGoal {
   metaId: string;
   ordem: number;
+  /** Número pela ordem: "1" na meta, "1.2" na etapa. */
+  numero: string;
   objetivo: string;
   periodoFim: string | null;
   alerta: DeadlineAlert | null;

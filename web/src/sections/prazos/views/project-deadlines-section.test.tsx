@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearLocalSession, signIn } from '@/auth/session';
 import { Button } from '@/components/ui/button';
-import type { Goal } from '@/types/metas';
 import type { ProjectTimeline } from '@/types/prazos';
 import { ProjectDeadlinesSection } from './project-deadlines-section';
 import { NO_GOALS, PROJECT_ID, TIMELINE } from './project-deadlines-fixtures';
@@ -30,17 +29,12 @@ async function respondWith(...answers: [number, ProjectTimeline | object][]) {
   await signIn('gestao@instituto.org.br', 'senha-de-teste-longa');
 }
 
-function renderSection(
-  createGoal?: React.ReactNode,
-  onSelectGoal?: (metaId: string) => void,
-  goals: Goal[] = [],
-) {
+function renderSection(createGoal?: React.ReactNode, onSelectGoal?: (metaId: string) => void) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <ProjectDeadlinesSection
         projectId={PROJECT_ID}
-        goals={goals}
         createGoal={createGoal}
         onSelectGoal={onSelectGoal}
       />
@@ -136,15 +130,28 @@ describe('painel de prazos do projeto', () => {
   });
 
   it('a etapa aparece pelo numero dela e a meta sem etapas continua Meta N', async () => {
-    const goal = (id: string, numero: string, metaPaiId: string | null) =>
-      ({ id: `00000000-0000-4000-8000-00000000080${id}`, ordem: 0, numero, metaPaiId }) as Goal;
-    await respondWith([200, TIMELINE]);
-    renderSection(undefined, undefined, [
-      goal('1', '1', null),
-      goal('2', '3.2', 'pai'),
-      goal('3', '4.3', 'pai'),
-      goal('5', '2.1', 'pai'),
+    const numbers: Record<string, string> = {
+      '00000000-0000-4000-8000-000000000802': '3.2',
+      '00000000-0000-4000-8000-000000000803': '4.3',
+      '00000000-0000-4000-8000-000000000805': '2.1',
+      '00000000-0000-4000-8000-000000000899': '4.1',
+    };
+    const numbered = <T extends { metaId: string; numero: string }>(goal: T): T => ({
+      ...goal,
+      numero: numbers[goal.metaId] ?? goal.numero,
+    });
+    await respondWith([
+      200,
+      {
+        ...TIMELINE,
+        metas: TIMELINE.metas.map(numbered),
+        requisitos: TIMELINE.requisitos.map((item) => ({
+          ...item,
+          metas: item.metas.map(numbered),
+        })),
+      },
     ]);
+    renderSection();
 
     const timeline = within(await screen.findByRole('region', { name: 'Linha do tempo' }));
     expect(timeline.getByText('Meta 1 · Publicar o calendário das oficinas')).toBeInTheDocument();
@@ -159,7 +166,8 @@ describe('painel de prazos do projeto', () => {
     expect(
       requirements.getByText('Etapa 4.3 · Em andamento · Parcialmente cumprida'),
     ).toBeInTheDocument();
-    expect(requirements.getByText('P02 · Meta 1 · Concluída · Cumprida')).toBeInTheDocument();
+    expect(requirements.getByText('P02 · Etapa 4.1 · Concluída · Cumprida')).toBeInTheDocument();
+    expect(requirements.queryByText('P02 · Meta 1 · Concluída · Cumprida')).not.toBeInTheDocument();
   });
 
   it('projeto sem meta indica o cadastro com a acao recebida (CA-02b.5)', async () => {

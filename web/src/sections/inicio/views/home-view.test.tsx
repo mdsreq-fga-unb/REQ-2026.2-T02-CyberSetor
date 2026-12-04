@@ -84,6 +84,38 @@ describe('tela inicial', () => {
     );
   });
 
+  it('a etapa aparece pelo numero dela e a meta sem etapas continua Meta N', async () => {
+    const [vencida, semDono] = PANEL.prazos;
+    const etapa = { ...vencida, ordem: 1, numero: '4.1', objetivo: 'Mapear as escolas parceiras' };
+    const etapaSemDono = { ...etapa, metaId: '00000000-0000-4000-8000-000000000311' };
+    const comEtapas: Dashboard = {
+      ...NUCLEO,
+      painel: { ...PANEL, prazos: [etapa, semDono], semResponsavel: [etapaSemDono, semDono] },
+    };
+    await signedInWith('NUCLEO_PEDAGOGICO', () => ({ status: 200, body: comEtapas }));
+    renderView();
+
+    const prazos = within(await screen.findByRole('region', { name: 'Metas que pedem atenção' }));
+    expect(
+      prazos.getByRole('link', { name: 'Etapa 4.1 · Mapear as escolas parceiras' }),
+    ).toBeInTheDocument();
+    expect(
+      prazos.getByRole('link', { name: 'Meta 2 · Realizar oficinas nas regiões atendidas' }),
+    ).toBeInTheDocument();
+    expect(
+      prazos.queryByRole('link', { name: 'Meta 1 · Mapear as escolas parceiras' }),
+    ).not.toBeInTheDocument();
+    const semResponsavel = within(screen.getByRole('region', { name: 'Metas sem responsável' }));
+    expect(
+      semResponsavel.getByRole('link', { name: 'Etapa 4.1 · Mapear as escolas parceiras' }),
+    ).toBeInTheDocument();
+    expect(
+      semResponsavel.getByRole('link', {
+        name: 'Meta 2 · Realizar oficinas nas regiões atendidas',
+      }),
+    ).toBeInTheDocument();
+  });
+
   it('inscricao aberta em destaque, atividades com a inscricao e vigencia decorrida', async () => {
     await signedInWith('NUCLEO_PEDAGOGICO', () => ({ status: 200, body: NUCLEO }));
     renderView();

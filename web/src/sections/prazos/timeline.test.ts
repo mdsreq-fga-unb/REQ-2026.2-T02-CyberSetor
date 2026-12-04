@@ -5,6 +5,7 @@ import { attentionGoals, buildTimeline } from './timeline';
 const GOAL: TimelineGoal = {
   metaId: 'a',
   ordem: 1,
+  numero: '1',
   objetivo: 'Meta',
   periodoFim: '2026-06-30',
   situacao: 'PENDENTE',
