@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from 'cn';
 import { CalendarDaysIcon, PlusIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useSession } from '@/auth/hooks/use-session';
@@ -89,10 +90,10 @@ function Responsible({ activity }: { activity: Activity }) {
   );
 }
 
-function RegistrationBadge({ activity }: { activity: Activity }) {
+function RegistrationBadge({ activity, className }: { activity: Activity; className?: string }) {
   const status = registrationStatus(activity.inscricao);
   return (
-    <Badge variant="outline" className={REGISTRATION_TONE_CLASS[status.tone]}>
+    <Badge variant="outline" className={cn(REGISTRATION_TONE_CLASS[status.tone], className)}>
       {status.label}
     </Badge>
   );
@@ -161,8 +162,12 @@ function ActivitySummary({ activity, goals }: { activity: Activity; goals: Goal[
       <span className="text-muted-foreground md:hidden">
         <Responsible activity={activity} />
       </span>
+      {/* Numa linha só, o selo mais longo alargava a tabela além do cartão no celular. */}
       <span className="mt-1 md:hidden">
-        <RegistrationBadge activity={activity} />
+        <RegistrationBadge
+          activity={activity}
+          className="h-auto max-w-full shrink whitespace-normal"
+        />
       </span>
     </div>
   );
