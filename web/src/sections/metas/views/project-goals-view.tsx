@@ -9,7 +9,7 @@ import {
   TargetIcon,
   UserXIcon,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from '@/auth/hooks/use-session';
 import { REPORT_READERS } from '@/auth/profiles';
@@ -534,6 +534,8 @@ export function ProjectGoalsView({
   const situation = useDialogState<{ goal: Goal }>();
   const result = useDialogState<{ goal: Goal }>();
   const forwarding = useDialogState<{ goal: Goal }>();
+  const forwardOpener = useRef<Element | null>(null);
+  const forwarded = useRef<Goal | null>(null);
   const [openGoalId, setOpenGoalId] = useState<string | null>(null);
   const openedGoal = goals.data?.find((goal) => goal.id === openGoalId) ?? null;
   const active = instrument.data?.ativo === true;
@@ -580,7 +582,15 @@ export function ProjectGoalsView({
         ]
       : []),
     ...(canForward(goal)
-      ? [{ label: 'Encaminhar para equipe', onSelect: () => forwarding.show({ goal }) }]
+      ? [
+          {
+            label: 'Encaminhar para equipe',
+            onSelect: () => {
+              forwardOpener.current = document.activeElement;
+              forwarding.show({ goal });
+            },
+          },
+        ]
       : []),
     ...(canChange(goal)
       ? [{ label: 'Mudar situação', onSelect: () => situation.show({ goal }) }]
@@ -1048,12 +1058,26 @@ export function ProjectGoalsView({
         projectId={projectId}
         goal={forwarding.value?.goal ?? null}
         onClose={forwarding.close}
-        onForwarded={(goal) =>
+        onForwarded={(goal) => {
+          forwarded.current = goal;
           toast.add({
             type: 'success',
             title: `${goalLabel(goal)} encaminhada${goal.setor ? ` para ${goal.setor.nome}` : ''}`,
-          })
-        }
+          });
+        }}
+        // Em Por equipe a linha muda de grupo e o botão que abriu o menu deixa de existir.
+        // O diálogo devolve o foco sem rolar a página, e o grupo novo pode estar fora da tela,
+        // acima ou abaixo; no centro, o cabeçalho fixo não cobre o botão.
+        finalFocus={() => {
+          const goal = forwarded.current;
+          forwarded.current = null;
+          if (!goal || forwardOpener.current?.isConnected) return true;
+          const target = document.querySelector<HTMLElement>(
+            `button[aria-label="Ações da ${goalLabel(goal).toLowerCase()}"]`,
+          );
+          target?.scrollIntoView({ block: 'center' });
+          return target ?? true;
+        }}
         onConflict={(goal) =>
           toast.add({
             type: 'error',

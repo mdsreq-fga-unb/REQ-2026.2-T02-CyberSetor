@@ -1486,6 +1486,116 @@ describe('metas do projeto', () => {
         screen.queryByRole('menuitem', { name: 'Encaminhar para equipe' }),
       ).not.toBeInTheDocument();
     });
+
+    describe('foco depois de encaminhar pelo menu da linha', () => {
+      beforeEach(() => {
+        Element.prototype.scrollIntoView = vi.fn();
+      });
+
+      afterEach(() => {
+        delete (Element.prototype as Partial<Element>).scrollIntoView;
+      });
+
+      const DIVULGAR: Goal = {
+        ...COMPLETA,
+        id: '00000000-0000-4000-8000-000000000810',
+        ordem: 2,
+        objetivo: 'Divulgar as apresentações',
+        setor: COMUNICACAO,
+      };
+
+      async function openForward(view: 'EQUIPE' | 'LISTA') {
+        let goals = [META, DIVULGAR];
+        await signedInAs(
+          'PRESIDENCIA_GESTAO',
+          panelRoutes({
+            [`GET ${GOALS}`]: () => ({ status: 200, body: goals }),
+            'GET /sectors': () => ({
+              status: 200,
+              body: [
+                { ...COMPLETA.setor, versao: 1 },
+                { ...COMUNICACAO, versao: 1 },
+              ],
+            }),
+            [`POST /goals/${COMPLETA.id}/forward`]: () => {
+              goals = [{ ...META, versao: META.versao + 1, setor: COMUNICACAO }, DIVULGAR];
+              return { status: 200, body: goals[0] };
+            },
+          }),
+        );
+        window.localStorage.setItem('cybersetor-metas-visao', view);
+        renderView();
+        const actions = await screen.findByRole('button', { name: 'Ações da meta 1' });
+        actions.focus();
+        fireEvent.click(actions);
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Encaminhar para equipe' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Encaminhar a meta 1' });
+        await within(dialog).findByRole('option', { name: 'Comunicação' });
+        return { actions, dialog };
+      }
+
+      it('por equipe, o foco vai para as acoes da meta no grupo novo', async () => {
+        const { actions, dialog } = await openForward('EQUIPE');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+
+        const group = await screen.findByRole('region', { name: 'Comunicação (2)' });
+        const moved = await within(group).findByRole('button', { name: 'Ações da meta 1' });
+        await waitFor(() => expect(moved).toHaveFocus());
+        expect(actions).not.toBe(moved);
+        expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(moved);
+        expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+        expect(screen.getByText('Meta 1 encaminhada para Comunicação')).toBeInTheDocument();
+      });
+
+      it('por equipe, o Esc devolve o foco ao botao que abriu', async () => {
+        const { actions, dialog } = await openForward('EQUIPE');
+        fireEvent.keyDown(dialog, { key: 'Escape' });
+
+        await waitFor(() =>
+          expect(
+            screen.queryByRole('dialog', { name: 'Encaminhar a meta 1' }),
+          ).not.toBeInTheDocument(),
+        );
+        await waitFor(() => expect(actions).toHaveFocus());
+      });
+
+      it('pelo painel da meta, o foco volta ao botao do painel', async () => {
+        let goals = [META, DIVULGAR];
+        await signedInAs(
+          'PRESIDENCIA_GESTAO',
+          panelRoutes({
+            [`GET ${GOALS}`]: () => ({ status: 200, body: goals }),
+            'GET /sectors': () => ({ status: 200, body: [{ ...COMUNICACAO, versao: 1 }] }),
+            [`POST /goals/${COMPLETA.id}/forward`]: () => {
+              goals = [{ ...META, versao: META.versao + 1, setor: COMUNICACAO }, DIVULGAR];
+              return { status: 200, body: goals[0] };
+            },
+          }),
+        );
+        const panel = await openPanel();
+        const button = within(panel).getByRole('button', { name: 'Encaminhar para equipe' });
+        button.focus();
+        fireEvent.click(button);
+        const dialog = await screen.findByRole('dialog', { name: 'Encaminhar a meta 1' });
+        await within(dialog).findByRole('option', { name: 'Comunicação' });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+
+        expect(await screen.findByText('Meta 1 encaminhada para Comunicação')).toBeInTheDocument();
+        await waitFor(() => expect(button).toHaveFocus());
+        expect(
+          screen.getByRole('button', { name: 'Ações da meta 1', hidden: true }),
+        ).not.toHaveFocus();
+      });
+
+      it('por meta, a linha fica no lugar e o foco volta a ela', async () => {
+        const { actions, dialog } = await openForward('LISTA');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+
+        expect(await screen.findByText('Meta 1 encaminhada para Comunicação')).toBeInTheDocument();
+        await waitFor(() => expect(actions).toHaveFocus());
+        expect(actions).toBeInTheDocument();
+      });
+    });
   });
 
   describe('etapas', () => {

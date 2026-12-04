@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState, type ComponentProps, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -36,6 +36,7 @@ export function GoalForwardDialog({
   onClose,
   onForwarded,
   onConflict,
+  finalFocus,
 }: {
   open: boolean;
   projectId: string;
@@ -43,6 +44,7 @@ export function GoalForwardDialog({
   onClose: () => void;
   onForwarded: (goal: Goal) => void;
   onConflict: (goal: Goal) => void;
+  finalFocus?: ComponentProps<typeof DialogContent>['finalFocus'];
 }) {
   const sectors = useSectors(open);
   const forward = useForwardGoal(projectId);
@@ -77,7 +79,7 @@ export function GoalForwardDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !forward.isPending && close()}>
-      <DialogContent>
+      <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>Encaminhar a {goal ? goalLabel(goal).toLowerCase() : 'meta'}</DialogTitle>
           <DialogDescription>{goal?.objetivo}</DialogDescription>
