@@ -385,6 +385,20 @@ describe('ActivityRegistrationView', () => {
     expect(within(block).queryByText(/Texto da API|Mensagem crua/)).not.toBeInTheDocument();
   });
 
+  it('projeto de outro instrumento do endereco nao abre', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', OPEN, {
+      [`GET /projects/${PROJECT.id}`]: () => ({
+        status: 200,
+        body: { ...PROJECT, instrumentoId: 'outro-instrumento' },
+      }),
+      [`GET /activities/${ACTIVITY.id}/registration`]: () => ({ status: 200, body: REGISTRATION }),
+    });
+    renderView();
+
+    expect(await screen.findByText('Projeto não encontrado.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Encerrar inscrições' })).not.toBeInTheDocument();
+  });
+
   it('atividade de outro projeto nao abre', async () => {
     await signedInAs('PRESIDENCIA_GESTAO', ACTIVITY);
     renderView('outra-atividade');

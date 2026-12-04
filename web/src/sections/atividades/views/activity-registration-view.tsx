@@ -239,6 +239,16 @@ export function ActivityRegistrationView({
     );
   }
 
+  const misplaced = project.data && project.data.instrumentoId !== instrumentId;
+  if (misplaced) {
+    return (
+      <>
+        {back}
+        <ListError message="Projeto não encontrado." />
+      </>
+    );
+  }
+
   if (activities.data && !activity) {
     return (
       <>

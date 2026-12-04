@@ -300,6 +300,21 @@ describe('chamada da atividade', () => {
     expect(screen.queryByText('Ana Souza')).not.toBeInTheDocument();
   });
 
+  it('projeto de outro instrumento do endereco nao abre', async () => {
+    today('2026-11-20T15:00:00.000Z');
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT.id}`]: () => ({
+        status: 200,
+        body: { ...PROJECT, instrumentoId: 'outro-instrumento' },
+      }),
+      [`GET ${ATTENDANCE}`]: () => ({ status: 200, body: EMPTY }),
+    });
+    renderView();
+
+    expect(await screen.findByText('Projeto não encontrado.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Salvar chamada' })).not.toBeInTheDocument();
+  });
+
   it('antes do dia, a chamada ainda nao abre', async () => {
     today('2026-11-18T15:00:00.000Z');
     await signedInAs('NUCLEO_PEDAGOGICO', {
