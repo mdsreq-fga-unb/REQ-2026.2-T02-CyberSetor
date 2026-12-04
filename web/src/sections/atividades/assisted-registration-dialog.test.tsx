@@ -160,6 +160,7 @@ describe('AssistedRegistrationDialog (HU-08)', () => {
     cleanup();
     clearLocalSession();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('mostra os campos pedidos e o aviso de dados, que precisa ser confirmado antes de enviar', async () => {
@@ -263,6 +264,8 @@ describe('AssistedRegistrationDialog (HU-08)', () => {
   });
 
   it('pede o responsavel legal quando a pessoa e menor de 18 anos', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T15:00:00.000Z'));
     await signedInAs('NUCLEO_PEDAGOGICO', {});
     renderDialog();
 

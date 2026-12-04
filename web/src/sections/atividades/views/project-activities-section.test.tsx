@@ -127,6 +127,7 @@ describe('ProjectActivitiesSection', () => {
     cleanup();
     clearLocalSession();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('exibe estado vazio quando nao ha atividades cadastradas', async () => {
@@ -419,7 +420,9 @@ describe('ProjectActivitiesSection', () => {
   });
 
   it('alterna para a agenda do mes e guarda a escolha', async () => {
-    const month = todayInBrasilia().slice(0, 7);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T15:00:00.000Z'));
+    const month = '2026-12';
     await signedInAs('PRESIDENCIA_GESTAO', {
       [`GET /projects/${PROJECT.id}/activities`]: () => ({
         status: 200,

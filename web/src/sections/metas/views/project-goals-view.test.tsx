@@ -1258,6 +1258,12 @@ describe('metas do projeto', () => {
   });
 
   describe('painel da meta', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-03T15:00:00.000Z'));
+    });
+    afterEach(() => vi.useRealTimers());
+
     const ATIVIDADE = {
       id: '00000000-0000-4000-8000-000000000b01',
       versao: 1,
@@ -1479,6 +1485,12 @@ describe('metas do projeto', () => {
   });
 
   describe('etapas', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-03T15:00:00.000Z'));
+    });
+    afterEach(() => vi.useRealTimers());
+
     const MAE: Goal = {
       ...COMPLETA,
       id: '00000000-0000-4000-8000-000000000c01',
