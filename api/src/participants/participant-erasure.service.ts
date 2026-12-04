@@ -182,10 +182,10 @@ export class ParticipantErasureService {
 
 type Registration = ParticipantRow['inscricoes'][number];
 
-// A chamada já feita também compõe total, mesmo no dia da atividade.
+// Como nos indicadores, a atividade de hoje já conta como realizada, com ou sem chamada.
 function isRealized(inscricao: Registration, today: string): boolean {
   return (
-    (isoDate(inscricao.atividade.data) < today &&
+    (isoDate(inscricao.atividade.data) <= today &&
       inscricao.situacao !== SituacaoInscricao.CANCELADA) ||
     inscricao._count.presencas > 0
   );
