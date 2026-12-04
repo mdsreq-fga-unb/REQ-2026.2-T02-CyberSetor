@@ -112,9 +112,7 @@ describe('o que cada perfil ve', () => {
       alteracoes: [{ item: 'NOMES_PESSOAS', perfil: 'ADMINISTRATIVO_FINANCEIRO', permitido: true }],
     });
     expect(
-      await screen.findByText(
-        'Adm.-financeiro passa a ver: Inscritos e presença: nomes das pessoas',
-      ),
+      await screen.findByText('Adm.-financeiro passa a ver os nomes na chamada'),
     ).toBeInTheDocument();
   });
 
@@ -128,7 +126,8 @@ describe('o que cada perfil ve', () => {
     const names = rowOf('Inscritos e presença: nomes das pessoas');
     const document = rowOf('CPF e CNPJ: mostrar o número completo');
     expect(within(names).getByText(/Já vale na chamada/)).toBeInTheDocument();
-    expect(within(names).queryByText(/próxima versão/)).not.toBeInTheDocument();
+    expect(within(names).getByText(/para a Captação, numa próxima versão/)).toBeInTheDocument();
+    expect(within(names).queryByText('Passa a valer numa próxima versão.')).not.toBeInTheDocument();
     expect(within(document).getByText('Passa a valer numa próxima versão.')).toBeInTheDocument();
     expect(within(document).queryByText(/Já vale/)).not.toBeInTheDocument();
     expect(
@@ -163,6 +162,37 @@ describe('o que cada perfil ve', () => {
       await screen.findByText('Mudança salva: CPF e CNPJ: mostrar o número completo'),
     ).toBeInTheDocument();
     expect(screen.getAllByText('Passa a valer numa próxima versão.')).toHaveLength(2);
+    expect(screen.queryByText(/passa a ver/)).not.toBeInTheDocument();
+  });
+
+  it('os nomes para a Captacao nao prometem efeito, porque ela nao abre a chamada', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      'GET /visibility': () => ({ status: 200, body: TABLE }),
+      'PUT /visibility': () => ({
+        status: 200,
+        body: {
+          ...TABLE,
+          itens: [
+            {
+              ...TABLE.itens[0],
+              permitido: { ...TABLE.itens[0]!.permitido, CAPTACAO: true },
+            },
+          ],
+        },
+      }),
+    });
+    renderView();
+
+    const chave = await screen.findByRole('switch', {
+      name: 'Inscritos e presença: nomes das pessoas: Captação',
+    });
+    fireEvent.click(chave);
+
+    await waitFor(() => expect(chave).toBeChecked());
+    expect(
+      await screen.findByText('Mudança salva: Inscritos e presença: nomes das pessoas'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Passa a valer numa próxima versão.')).toBeInTheDocument();
     expect(screen.queryByText(/passa a ver/)).not.toBeInTheDocument();
   });
 

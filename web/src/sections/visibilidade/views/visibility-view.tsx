@@ -21,10 +21,18 @@ export const SHORT_PROFILE: Partial<Record<Perfil, string>> = {
   CAPTACAO: 'Captação',
 };
 
-/** Nesta versão só a chamada lê a tabela, pelo item dos nomes; os outros ainda não mudam nada. */
+/**
+ * Nesta versão só a chamada lê a tabela, pelo item dos nomes, e só para quem abre a chamada; a
+ * lista de inscritos não segue a tabela. Os outros itens e a Captação ainda não mudam nada.
+ */
 const IN_FORCE: ItemVisibilidade = 'NOMES_PESSOAS';
+const CALL_READERS: readonly Perfil[] = [
+  'PRESIDENCIA_GESTAO',
+  'NUCLEO_PEDAGOGICO',
+  'ADMINISTRATIVO_FINANCEIRO',
+];
 const IN_FORCE_NOTE =
-  'Já vale na chamada. Gestão e Pedagógico fazem a chamada e precisam ver os nomes.';
+  'Já vale na chamada; para a Captação, numa próxima versão. Gestão e Pedagógico fazem a chamada e precisam ver os nomes.';
 const CALL_TAKERS: readonly Perfil[] = ['PRESIDENCIA_GESTAO', 'NUCLEO_PEDAGOGICO'];
 const LATER_NOTE = 'Passa a valer numa próxima versão.';
 
@@ -52,10 +60,10 @@ export function VisibilityView() {
       ]);
       const label = table.data?.itens.find((entry) => entry.item === item)?.rotulo ?? item;
       toast.add(
-        item === IN_FORCE
+        item === IN_FORCE && CALL_READERS.includes(perfil as Perfil)
           ? {
               type: 'success',
-              title: `${SHORT_PROFILE[perfil as Perfil] ?? perfil} ${permitido ? 'passa a ver' : 'deixa de ver'}: ${label}`,
+              title: `${SHORT_PROFILE[perfil as Perfil] ?? perfil} ${permitido ? 'passa a ver' : 'deixa de ver'} os nomes na chamada`,
             }
           : { type: 'success', title: `Mudança salva: ${label}`, description: LATER_NOTE },
       );
