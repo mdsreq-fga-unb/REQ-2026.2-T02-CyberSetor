@@ -113,7 +113,8 @@ export class ProjectTimelineService {
     const byDeadline = [...row.metas].sort(
       (a, b) =>
         (a.periodoFim?.getTime() ?? Infinity) - (b.periodoFim?.getTime() ?? Infinity) ||
-        compareGoalNumber(a, b),
+        compareGoalNumber(a, b) ||
+        a.id.localeCompare(b.id),
     );
     const metas = byDeadline.map((goal): TimelineGoalResponse => {
       const periodoFim = goal.periodoFim ? isoDate(goal.periodoFim) : null;
@@ -161,7 +162,14 @@ export class ProjectTimelineService {
       pendencias: pending(metas),
       metas,
       requisitos: instrumento.requisitos.map((requirement) => {
-        const linked = requirement.metas.map(({ meta }) => meta).sort(compareGoalNumber);
+        const linked = requirement.metas
+          .map(({ meta }) => meta)
+          .sort(
+            (a, b) =>
+              compareGoalNumber(a, b) ||
+              a.projeto.codigo.localeCompare(b.projeto.codigo) ||
+              a.id.localeCompare(b.id),
+          );
         const goals = linked.map((meta) => ({
           metaId: meta.id,
           ordem: meta.ordem,

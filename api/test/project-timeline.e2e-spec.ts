@@ -373,4 +373,64 @@ describe('Linha do tempo do projeto (e2e)', () => {
       ]);
     });
   });
+
+  describe('mesmo número em projetos diferentes', () => {
+    let segundo: string;
+
+    beforeAll(async () => {
+      const instrumento = await prisma.instrumento.create({
+        data: {
+          tipo: TipoInstrumento.PARCERIA,
+          orgaoConcedente: 'Secretaria de Cultura',
+          numeroProcesso: 'P-DESEMPATE',
+          valorGlobal: '50000.00',
+          dataCelebracao: new Date('2026-01-05T00:00:00.000Z'),
+          vigenciaInicio: new Date('2026-01-10T00:00:00.000Z'),
+          vigenciaFim: new Date('2027-12-31T00:00:00.000Z'),
+        },
+      });
+      const parte = async (codigo: string) =>
+        prisma.projeto.create({
+          data: {
+            instrumentoId: instrumento.id,
+            coordenadorId: ids[Perfil.NUCLEO_PEDAGOGICO],
+            codigo,
+            titulo: `Projeto ${codigo}`,
+            inicio: new Date('2026-02-01T00:00:00.000Z'),
+            fim: new Date('2027-11-30T00:00:00.000Z'),
+          },
+        });
+      const b01 = await parte('B01');
+      const a01 = await parte('A01');
+      segundo = b01.id;
+      // Pelo id a B01 viria antes: só o código do projeto põe a A01 na frente.
+      const meta = async (id: string, projetoId: string) =>
+        prisma.meta.create({
+          data: {
+            id,
+            projetoId,
+            ordem: 1,
+            origem: 'EDITAL',
+            objetivo: 'Meta 1',
+            descricao: 'Meta 1',
+          },
+        });
+      const daB01 = await meta('00000000-0000-4000-8000-000000000001', b01.id);
+      const daA01 = await meta('ffffffff-ffff-4fff-bfff-ffffffffffff', a01.id);
+      const requisito = await prisma.requisitoInstrumento.create({
+        data: { instrumentoId: instrumento.id, descricao: 'Exigencia de dois projetos' },
+      });
+      for (const metaId of [daB01.id, daA01.id]) {
+        await prisma.metaRequisito.create({ data: { metaId, requisitoId: requisito.id } });
+      }
+    });
+
+    it('a exigência desempata o mesmo número pelo código do projeto', async () => {
+      const body = (await get(segundo, Perfil.PRESIDENCIA_GESTAO).expect(200)).body as Timeline;
+      expect(body.requisitos[0].metas.map((goal) => [goal.projetoCodigo, goal.numero])).toEqual([
+        ['A01', '1'],
+        ['B01', '1'],
+      ]);
+    });
+  });
 });
