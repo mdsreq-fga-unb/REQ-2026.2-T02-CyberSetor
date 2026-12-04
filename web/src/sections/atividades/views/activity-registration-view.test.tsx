@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { clearLocalSession, signIn } from '@/auth/session';
 import type { Activity } from '@/types/atividades';
 import type { PublicForm } from '@/types/inscricao-publica';
@@ -168,6 +168,7 @@ describe('ActivityRegistrationView', () => {
     vi.unstubAllGlobals();
     window.history.replaceState(null, '', '/');
     delete (Element.prototype as Partial<Element>).scrollIntoView;
+    focusManager.setFocused(undefined);
   });
 
   it('abre a inscricao pela aba Configurar, com a previa acompanhando o que se digita', async () => {
@@ -283,6 +284,59 @@ describe('ActivityRegistrationView', () => {
       expect.objectContaining({ versao: REGISTRATION.versao + 1, aberta: true, vagas: 3 }),
     ]);
     expect(registration.aberta).toBe(true);
+  });
+
+  async function editWhileSomeoneElseSavesVagas(typed: string) {
+    let registration: Registration = { ...REGISTRATION };
+    const calls = await signedInAs('PRESIDENCIA_GESTAO', OPEN, {
+      [`GET /activities/${ACTIVITY.id}/registration`]: () => ({ status: 200, body: registration }),
+      [`PATCH /activities/${ACTIVITY.id}/registration`]: (body) => {
+        if ((body as Registration).versao !== registration.versao) {
+          return {
+            status: 409,
+            body: { code: 'VERSION_CONFLICT', message: 'Versão desatualizada' },
+          };
+        }
+        registration = { ...registration, ...(body as object), versao: registration.versao + 1 };
+        return { status: 200, body: registration };
+      },
+    });
+    renderView();
+    const vagas = await screen.findByLabelText(/Número de vagas/);
+    await waitFor(() => expect(vagas).toHaveValue(2));
+    fireEvent.change(vagas, { target: { value: typed } });
+
+    registration = { ...registration, vagas: 5, versao: registration.versao + 1 };
+    const reads = () => calls.filter((call) => call.key.startsWith('GET /activities')).length;
+    const before = reads();
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    await act(async () => {});
+    expect(vagas).toHaveValue(Number(typed));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    return { calls, saved: () => registration };
+  }
+
+  it('com as vagas mudadas por outra pessoa enquanto eram editadas, salvar avisa do conflito em vez de gravar por cima', async () => {
+    const { saved } = await editWhileSomeoneElseSavesVagas('3');
+
+    expect(await screen.findByText(/Outra pessoa alterou esta configuração/)).toBeInTheDocument();
+    expect(saved().vagas).toBe(5);
+    expect(screen.getByLabelText(/Número de vagas/)).toHaveValue(5);
+  });
+
+  it('com as vagas mudadas por outra pessoa para o mesmo numero digitado, salva sem conflito', async () => {
+    const { calls, saved } = await editWhileSomeoneElseSavesVagas('5');
+
+    await waitFor(() => expect(saved().versao).toBe(REGISTRATION.versao + 2));
+    expect(screen.queryByText(/Outra pessoa alterou esta configuração/)).not.toBeInTheDocument();
+    const patches = calls.filter((call) => call.key.startsWith('PATCH /activities'));
+    expect(patches.map((call) => call.body)).toEqual([
+      expect.objectContaining({ versao: REGISTRATION.versao + 1, vagas: 5 }),
+    ]);
   });
 
   it('antes da abertura, a pagina publica e os inscritos apontam para a configuracao', async () => {

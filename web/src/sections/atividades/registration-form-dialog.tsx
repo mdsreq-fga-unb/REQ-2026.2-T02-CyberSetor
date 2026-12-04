@@ -269,18 +269,33 @@ function RegistrationConfig({
     }
   }, [open, activityId, registrationQuery.isSuccess, registrationQuery.data, form]);
 
-  // Encerrar ou reabrir pelo cabeçalho da página muda a inscrição por fora: os campos que mudaram
-  // lá acompanham, e o que a pessoa já editou nos outros fica.
+  // A inscrição pode mudar por fora com o formulário aberto (cabeçalho da página, outra pessoa).
+  // Os campos que mudaram lá acompanham e o que a pessoa editou nos outros fica. Se ela editou um
+  // campo que também mudou lá, o formulário segue na versão antiga e salvar cai no conflito.
   useEffect(() => {
     const shown = shownRef.current;
     const latest = registrationQuery.data;
     if (!open || !shown || !latest) return;
     if (latest.atividadeId !== shown.atividadeId || latest.versao <= shown.versao) return;
-    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+    // O campo de vagas guarda o texto digitado; a inscrição traz número.
+    const text = (value: unknown) =>
+      JSON.stringify(typeof value === 'number' ? String(value) : value);
+    const same = (a: unknown, b: unknown) => text(a) === text(b);
     const before = valuesFromRegistration(shown);
     const after = valuesFromRegistration(latest);
     const current = form.getValues();
-    const edited = (Object.keys(after) as (keyof FormValues)[]).filter(
+    const names = Object.keys(after) as (keyof FormValues)[];
+    const clash = names.some(
+      (name) =>
+        !same(before[name], after[name]) &&
+        !same(current[name], before[name]) &&
+        !same(current[name], after[name]),
+    );
+    if (clash) {
+      setCurrentRegistration(shown);
+      return;
+    }
+    const edited = names.filter(
       (name) => same(before[name], after[name]) && !same(current[name], before[name]),
     );
     shownRef.current = latest;
