@@ -1587,6 +1587,61 @@ describe('metas do projeto', () => {
         ).not.toHaveFocus();
       });
 
+      it('no quadro, com outra situacao, o foco vai para as acoes da meta na coluna nova', async () => {
+        let goals = [META, DIVULGAR];
+        await signedInAs(
+          'PRESIDENCIA_GESTAO',
+          panelRoutes({
+            [`GET ${GOALS}`]: () => ({ status: 200, body: goals }),
+            [`PATCH /goals/${COMPLETA.id}/situation`]: () => {
+              goals = [{ ...META, versao: META.versao + 1, situacao: 'EM_ANDAMENTO' }, DIVULGAR];
+              return { status: 200, body: goals[0] };
+            },
+          }),
+        );
+        window.localStorage.setItem('cybersetor-metas-visao', 'QUADRO');
+        renderView();
+        const pending = await screen.findByRole('region', { name: 'Pendente (2)' });
+        const actions = within(pending).getByRole('button', { name: 'Ações da meta 1' });
+        actions.focus();
+        fireEvent.click(actions);
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Mudar situação' }));
+        fireEvent.change(await screen.findByLabelText('Situação'), {
+          target: { value: 'EM_ANDAMENTO' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar situação' }));
+
+        const column = await screen.findByRole('region', { name: 'Em andamento (1)' });
+        const moved = await within(column).findByRole('button', { name: 'Ações da meta 1' });
+        await waitFor(() => expect(moved).toHaveFocus());
+        expect(actions).not.toBe(moved);
+        expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(moved);
+        expect(screen.getByText('Meta 1: em andamento')).toBeInTheDocument();
+      });
+
+      it('no quadro, o Esc na situacao devolve o foco ao botao que abriu', async () => {
+        await signedInAs(
+          'PRESIDENCIA_GESTAO',
+          panelRoutes({ [`GET ${GOALS}`]: () => ({ status: 200, body: [META, DIVULGAR] }) }),
+        );
+        window.localStorage.setItem('cybersetor-metas-visao', 'QUADRO');
+        renderView();
+        const actions = await screen.findByRole('button', { name: 'Ações da meta 1' });
+        actions.focus();
+        fireEvent.click(actions);
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Mudar situação' }));
+        fireEvent.keyDown(await screen.findByRole('dialog', { name: 'Situação da meta 1' }), {
+          key: 'Escape',
+        });
+
+        await waitFor(() =>
+          expect(
+            screen.queryByRole('dialog', { name: 'Situação da meta 1' }),
+          ).not.toBeInTheDocument(),
+        );
+        await waitFor(() => expect(actions).toHaveFocus());
+      });
+
       it('por meta, a linha fica no lugar e o foco volta a ela', async () => {
         const { actions, dialog } = await openForward('LISTA');
         fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));

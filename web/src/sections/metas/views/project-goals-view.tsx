@@ -534,8 +534,8 @@ export function ProjectGoalsView({
   const situation = useDialogState<{ goal: Goal }>();
   const result = useDialogState<{ goal: Goal }>();
   const forwarding = useDialogState<{ goal: Goal }>();
-  const forwardOpener = useRef<Element | null>(null);
-  const forwarded = useRef<Goal | null>(null);
+  const opener = useRef<Element | null>(null);
+  const moved = useRef<Goal | null>(null);
   const [openGoalId, setOpenGoalId] = useState<string | null>(null);
   const openedGoal = goals.data?.find((goal) => goal.id === openGoalId) ?? null;
   const active = instrument.data?.ativo === true;
@@ -565,6 +565,19 @@ export function ProjectGoalsView({
           { label: 'Colar etapas', onSelect: () => pasting.show({ goal }) },
         ]
       : [];
+  // Encaminhada em Por equipe, ou com outra situação no Quadro, a meta muda de grupo ou de coluna
+  // e o botão que abriu o menu deixa de existir. O diálogo devolve o foco sem rolar a página, e o
+  // lugar novo pode estar fora da tela, acima ou abaixo; no centro, o cabeçalho fixo não o cobre.
+  const focusMovedGoal = () => {
+    const goal = moved.current;
+    moved.current = null;
+    if (!goal || opener.current?.isConnected) return true;
+    const target = document.querySelector<HTMLElement>(
+      `button[aria-label="Ações da ${goalLabel(goal).toLowerCase()}"]`,
+    );
+    target?.scrollIntoView({ block: 'center' });
+    return target ?? true;
+  };
   const actionsFor = (goal: Goal): RowAction[] =>
     hasSteps(goal)
       ? [
@@ -586,14 +599,22 @@ export function ProjectGoalsView({
           {
             label: 'Encaminhar para equipe',
             onSelect: () => {
-              forwardOpener.current = document.activeElement;
+              opener.current = document.activeElement;
               forwarding.show({ goal });
             },
           },
         ]
       : []),
     ...(canChange(goal)
-      ? [{ label: 'Mudar situação', onSelect: () => situation.show({ goal }) }]
+      ? [
+          {
+            label: 'Mudar situação',
+            onSelect: () => {
+              opener.current = document.activeElement;
+              situation.show({ goal });
+            },
+          },
+        ]
       : []),
     ...(canChange(goal) && !goal.rascunho
       ? [{ label: 'Registrar resultado', onSelect: () => result.show({ goal }) }]
@@ -1039,12 +1060,14 @@ export function ProjectGoalsView({
         projectId={projectId}
         goal={situation.value?.goal ?? null}
         onClose={situation.close}
-        onChanged={(goal) =>
+        onChanged={(goal) => {
+          moved.current = goal;
           toast.add({
             type: 'success',
             title: `${goalLabel(goal)}: ${SITUATIONS[goal.situacao].toLowerCase()}`,
-          })
-        }
+          });
+        }}
+        finalFocus={focusMovedGoal}
         onConflict={(goal) =>
           toast.add({
             type: 'error',
@@ -1059,25 +1082,13 @@ export function ProjectGoalsView({
         goal={forwarding.value?.goal ?? null}
         onClose={forwarding.close}
         onForwarded={(goal) => {
-          forwarded.current = goal;
+          moved.current = goal;
           toast.add({
             type: 'success',
             title: `${goalLabel(goal)} encaminhada${goal.setor ? ` para ${goal.setor.nome}` : ''}`,
           });
         }}
-        // Em Por equipe a linha muda de grupo e o botão que abriu o menu deixa de existir.
-        // O diálogo devolve o foco sem rolar a página, e o grupo novo pode estar fora da tela,
-        // acima ou abaixo; no centro, o cabeçalho fixo não cobre o botão.
-        finalFocus={() => {
-          const goal = forwarded.current;
-          forwarded.current = null;
-          if (!goal || forwardOpener.current?.isConnected) return true;
-          const target = document.querySelector<HTMLElement>(
-            `button[aria-label="Ações da ${goalLabel(goal).toLowerCase()}"]`,
-          );
-          target?.scrollIntoView({ block: 'center' });
-          return target ?? true;
-        }}
+        finalFocus={focusMovedGoal}
         onConflict={(goal) =>
           toast.add({
             type: 'error',

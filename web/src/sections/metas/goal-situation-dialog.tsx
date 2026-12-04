@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type ComponentProps, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -32,6 +32,7 @@ export function GoalSituationDialog({
   onClose,
   onChanged,
   onConflict,
+  finalFocus,
 }: {
   open: boolean;
   projectId: string;
@@ -39,6 +40,7 @@ export function GoalSituationDialog({
   onClose: () => void;
   onChanged: (goal: Goal) => void;
   onConflict: (goal: Goal) => void;
+  finalFocus?: ComponentProps<typeof DialogContent>['finalFocus'];
 }) {
   const change = useChangeSituation(projectId);
   const [chosen, setChosen] = useState<GoalSituation | null>(null);
@@ -91,7 +93,7 @@ export function GoalSituationDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !change.isPending && close()}>
-      <DialogContent>
+      <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>Situação da {goal ? goalLabel(goal).toLowerCase() : 'meta'}</DialogTitle>
           <DialogDescription>{goal?.objetivo}</DialogDescription>
