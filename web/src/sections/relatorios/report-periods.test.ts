@@ -25,6 +25,19 @@ describe('periodos prontos do relatorio', () => {
     expect(periodChoices('2027-01-01', '2027-12-31', '2026-11-30')).toEqual([]);
   });
 
+  it('parte que comeca ou termina no meio do mes recorta o mes nas datas da parte', () => {
+    expect(periodChoices('2026-02-15', '2026-12-31', '2026-03-10')).toEqual([
+      { key: 'projeto', label: 'Projeto inteiro, até hoje', from: '2026-02-15', to: '2026-03-10' },
+      { key: '2026-02', label: 'Fevereiro de 2026', from: '2026-02-15', to: '2026-02-28' },
+      { key: '2026-03', label: 'Março de 2026, até hoje', from: '2026-03-01', to: '2026-03-10' },
+    ]);
+    expect(periodChoices('2026-01-01', '2026-03-05', '2026-03-10')).toEqual([
+      { key: 'projeto', label: 'Projeto inteiro', from: '2026-01-01', to: '2026-03-05' },
+      { key: '2026-02', label: 'Fevereiro de 2026', from: '2026-02-01', to: '2026-02-28' },
+      { key: '2026-03', label: 'Março de 2026', from: '2026-03-01', to: '2026-03-05' },
+    ]);
+  });
+
   it('periodo valido pede as duas datas completas e em ordem', () => {
     expect(validPeriod('2026-10-01', '2026-10-31')).toBe(true);
     expect(validPeriod('2026-10-31', '2026-10-01')).toBe(false);

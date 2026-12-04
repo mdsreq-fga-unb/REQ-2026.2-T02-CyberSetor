@@ -25,7 +25,8 @@ function capitalize(text: string): string {
 
 /**
  * Períodos prontos do relatório: o projeto inteiro, o mês anterior e o mês corrente até hoje. Um
- * mês fora da vigência do projeto não aparece; nenhum período passa de hoje.
+ * mês fora da vigência do projeto não aparece; o mês que só toca a vigência fica nas datas dela, e
+ * nenhum período passa de hoje.
  */
 export function periodChoices(
   projectStart: string,
@@ -34,6 +35,10 @@ export function periodChoices(
 ): PeriodChoice[] {
   const choices: PeriodChoice[] = [];
   const overlaps = (from: string, to: string) => from <= projectEnd && to >= projectStart;
+  const clip = (from: string, to: string) => ({
+    from: from < projectStart ? projectStart : from,
+    to: to > projectEnd ? projectEnd : to,
+  });
 
   if (projectStart <= today) {
     const ongoing = projectEnd > today;
@@ -51,16 +56,15 @@ export function periodChoices(
     choices.push({
       key: previous,
       label: capitalize(monthLabel(previous)),
-      from: `${previous}-01`,
-      to: lastDay(previous),
+      ...clip(`${previous}-01`, lastDay(previous)),
     });
   }
   if (overlaps(`${current}-01`, today)) {
+    const period = clip(`${current}-01`, today);
     choices.push({
       key: current,
-      label: `${capitalize(monthLabel(current))}, até hoje`,
-      from: `${current}-01`,
-      to: today,
+      label: `${capitalize(monthLabel(current))}${period.to === today ? ', até hoje' : ''}`,
+      ...period,
     });
   }
   return choices;
