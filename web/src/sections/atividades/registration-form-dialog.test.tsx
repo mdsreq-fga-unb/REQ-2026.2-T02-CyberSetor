@@ -259,9 +259,14 @@ describe('RegistrationFormDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Abrir inscrição' }));
     expect(
       await screen.findByText(
-        'O prazo de inscrição precisa ir de agora até a data da atividade, 10/05/2026.',
+        'Confira o prazo: informe data e hora entre agora e a data da atividade.',
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'O prazo de inscrição precisa ir de agora até a data da atividade, 10/05/2026.',
+      ),
+    ).not.toBeInTheDocument();
     expect(onSaved).not.toHaveBeenCalled();
   });
 

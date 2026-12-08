@@ -49,12 +49,25 @@ const deadlineSchema = z.object({
 
 type DeadlineValues = z.infer<typeof deadlineSchema>;
 
+const DEADLINE_FAILURE: Record<string, string> = {
+  DEADLINE_INVALID: 'Confira o prazo: informe data e hora entre agora e a data da atividade.',
+  DEADLINE_PASSED: 'O prazo de inscrição já terminou. Informe um prazo novo para reabrir.',
+};
+
+const FAILURE_BY_CODE: Record<string, string> = {
+  REGISTRATION_ALREADY_OPENED: 'A inscrição desta atividade já foi aberta. Atualize a página.',
+  REGISTRATION_NOT_OPENED: 'A inscrição desta atividade ainda não foi aberta.',
+  INSTRUMENT_INACTIVE: 'O projeto está inativo e não altera inscrições.',
+  VERSION_CONFLICT: 'Outra pessoa alterou a inscrição. Atualize a página e tente de novo.',
+};
+
 function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
   if (error.status === 403) {
     return 'O seu perfil não tem permissão para alterar a inscrição desta atividade.';
   }
-  if (error.status === 409 || error.status === 400 || error.status === 422) return error.message;
+  const known = FAILURE_BY_CODE[error.code];
+  if (known) return known;
   return 'Não foi possível alterar a inscrição. Tente de novo.';
 }
 
@@ -142,7 +155,7 @@ export function RegistrationToggleDialog({
         error instanceof ApiError &&
         (error.code === 'DEADLINE_INVALID' || error.code === 'DEADLINE_PASSED')
       ) {
-        form.setError('prazoInscricao', { type: 'server', message: error.message });
+        form.setError('prazoInscricao', { type: 'server', message: DEADLINE_FAILURE[error.code] });
         return;
       }
       setFailure(failureOf(error));

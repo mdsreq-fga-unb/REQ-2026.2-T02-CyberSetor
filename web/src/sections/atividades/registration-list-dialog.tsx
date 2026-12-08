@@ -288,14 +288,28 @@ function rowActions(person: RegisteredPerson): HTMLElement | null {
   );
 }
 
+const FAILURE_BY_CODE: Record<string, string> = {
+  NOT_IN_WAITLIST: 'Esta inscrição não está na lista de espera. Atualize a lista.',
+  NO_VACANCY: 'Não há vaga livre. Aumente as vagas da inscrição para confirmar.',
+  INSTRUMENT_INACTIVE: 'O projeto está inativo e não altera inscrições.',
+  REGISTRATION_NOT_OPENED: 'A inscrição desta atividade ainda não foi aberta.',
+};
+
+function rowFailure(error: unknown, fallback: string): string {
+  if (!(error instanceof ApiError)) return fallback;
+  const known = FAILURE_BY_CODE[error.code];
+  if (known) return known;
+  if (error.status === 403) return 'O seu perfil não tem permissão para esta ação.';
+  if (error.status === 404) return 'A inscrição não foi encontrada. Atualize a lista.';
+  return fallback;
+}
+
 function confirmFailure(error: unknown): string {
-  if (error instanceof ApiError && [403, 404, 409].includes(error.status)) return error.message;
-  return 'Não foi possível confirmar a vaga. Tente de novo.';
+  return rowFailure(error, 'Não foi possível confirmar a vaga. Tente de novo.');
 }
 
 function contactFailure(error: unknown): string {
-  if (error instanceof ApiError && [403, 404, 409].includes(error.status)) return error.message;
-  return 'Não foi possível registrar o contato. Tente de novo.';
+  return rowFailure(error, 'Não foi possível registrar o contato. Tente de novo.');
 }
 
 /**

@@ -34,9 +34,20 @@ const schema = z.object({
 
 type FormValues = z.input<typeof schema>;
 
+const FAILURE_BY_CODE: Record<string, string> = {
+  INVALID_REQUEST_DATE:
+    'Confira a data do pedido: ela não pode ser futura nem anterior à inscrição.',
+  ALREADY_CANCELLED: 'Esta inscrição já foi cancelada. Atualize a lista.',
+  INSTRUMENT_INACTIVE: 'O projeto está inativo e não altera inscrições.',
+  REGISTRATION_NOT_OPENED: 'A inscrição desta atividade ainda não foi aberta.',
+};
+
 function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
-  if ([400, 403, 404, 409].includes(error.status)) return error.message;
+  const known = FAILURE_BY_CODE[error.code];
+  if (known) return known;
+  if (error.status === 403) return 'O seu perfil não tem permissão para cancelar a inscrição.';
+  if (error.status === 404) return 'A inscrição não foi encontrada. Atualize a lista.';
   return 'Não foi possível cancelar a inscrição. Tente de novo.';
 }
 

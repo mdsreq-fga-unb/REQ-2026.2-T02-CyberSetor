@@ -345,7 +345,10 @@ describe('ProjectPlanSection', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Registrar versão' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('O período está fora da execução.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O período da meta precisa ficar dentro da vigência do projeto.',
+    );
+    expect(screen.queryByText('O período está fora da execução.')).not.toBeInTheDocument();
   });
 
   describe('conferencia e matriz', () => {

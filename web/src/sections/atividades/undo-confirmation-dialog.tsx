@@ -14,8 +14,20 @@ import {
 import { ApiError } from '@/lib/api';
 import type { RegisteredPerson } from '@/types/inscricoes';
 
+const FAILURE_BY_CODE: Record<string, string> = {
+  NOT_CONFIRMED: 'Esta inscrição não está confirmada. Atualize a lista.',
+  TEAM_CONFIRMATION_OFF: 'Nesta inscrição as vagas não são confirmadas pela equipe.',
+  INSTRUMENT_INACTIVE: 'O projeto está inativo e não altera inscrições.',
+  REGISTRATION_NOT_OPENED: 'A inscrição desta atividade ainda não foi aberta.',
+};
+
 function failureOf(error: unknown): string {
-  if (error instanceof ApiError && [403, 404, 409].includes(error.status)) return error.message;
+  if (!(error instanceof ApiError))
+    return 'Não foi possível desfazer a confirmação. Tente de novo.';
+  const known = FAILURE_BY_CODE[error.code];
+  if (known) return known;
+  if (error.status === 403) return 'O seu perfil não tem permissão para desfazer a confirmação.';
+  if (error.status === 404) return 'A inscrição não foi encontrada. Atualize a lista.';
   return 'Não foi possível desfazer a confirmação. Tente de novo.';
 }
 
