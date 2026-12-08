@@ -136,6 +136,17 @@ describe('tela inicial', () => {
     expect(atividades.getAllByText('Inscrição não aberta').length).toBeGreaterThan(0);
   });
 
+  it('titulo da proxima atividade leva a aba Atividades do projeto', async () => {
+    await signedInWith('NUCLEO_PEDAGOGICO', () => ({ status: 200, body: NUCLEO }));
+    renderView();
+
+    const atividades = within(await screen.findByRole('region', { name: 'Próximas atividades' }));
+    expect(atividades.getByRole('link', { name: 'Oficina de serigrafia' })).toHaveAttribute(
+      'href',
+      '/instrumentos/00000000-0000-4000-8000-000000000101/projetos/00000000-0000-4000-8000-000000000201#atividades',
+    );
+  });
+
   it('projetos ativos com nome, codigo e situacao, no lugar da vigencia', async () => {
     await signedInWith('NUCLEO_PEDAGOGICO', () => ({ status: 200, body: NUCLEO }));
     renderView();

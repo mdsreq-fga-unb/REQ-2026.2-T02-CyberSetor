@@ -153,7 +153,10 @@ describe('participantes', () => {
     expect(ficha.getByText('20/05/1990 (36 anos)')).toBeInTheDocument();
     expect(ficha.getByText('Aninha')).toBeInTheDocument();
     expect(ficha.getByText(/Compromissos da turma aceitos em/)).toBeInTheDocument();
-    expect(ficha.getByRole('link', { name: 'Oficina de dança' })).toBeInTheDocument();
+    expect(ficha.getByRole('link', { name: 'Oficina de dança' })).toHaveAttribute(
+      'href',
+      '/instrumentos/i1/projetos/p1/atividades/a2/inscricao#inscritos',
+    );
     expect(ficha.getByText('Comunicados: sim')).toBeInTheDocument();
     expect(ficha.getByText('Imagem e voz: não')).toBeInTheDocument();
   });

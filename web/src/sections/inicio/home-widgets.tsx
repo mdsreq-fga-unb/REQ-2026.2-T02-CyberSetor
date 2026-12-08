@@ -393,7 +393,7 @@ export function UpcomingActivityList({ activities }: { activities: UpcomingActiv
             </div>
             <div className="min-w-0 flex-1">
               <Link
-                href={paths.dashboard.project(activity.projeto.instrumentoId, activity.projeto.id)}
+                href={`${paths.dashboard.project(activity.projeto.instrumentoId, activity.projeto.id)}#atividades`}
                 className={ITEM_LINK}
               >
                 {activity.titulo}
