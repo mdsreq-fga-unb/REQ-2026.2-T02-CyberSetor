@@ -7,7 +7,7 @@ import {
 import type { Actor } from '../accounts/accounts.service.js';
 import { AuditTrailService } from '../audit/audit-trail.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { AutorTipo, CampoInscricao, SituacaoInscricao } from '../generated/prisma/enums.js';
+import { AutorTipo, CampoInscricao } from '../generated/prisma/enums.js';
 import { todayInBrasilia } from '../goals/goal-deadline.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { participantSearch } from './participant-search.js';
@@ -183,8 +183,7 @@ export class ParticipantsService {
       // Um a mais que o limite avisa a tela de que a lista foi cortada.
       take: LIST_LIMIT + 1,
       include: {
-        // Inscrições com vaga confirmada, como na atividade e no painel (RF14).
-        _count: { select: { inscricoes: { where: { situacao: SituacaoInscricao.CONFIRMADA } } } },
+        _count: { select: { inscricoes: true } },
         inscricoes: {
           orderBy: { criadoEm: 'desc' },
           take: 1,

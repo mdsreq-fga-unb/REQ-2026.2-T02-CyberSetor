@@ -9,6 +9,7 @@ import {
   CampoDuplicidade,
   CampoInscricao,
   Perfil,
+  SituacaoInscricao,
   TipoInstrumento,
 } from '../src/generated/prisma/enums.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -245,6 +246,30 @@ describe('Participantes: busca, ficha e correção a pedido do titular (e2e)', (
     });
     expect(await busca('bruninho')).toEqual(['Bruno Lima']);
     expect(todos[0].nomePreferencia).toBeNull();
+  });
+
+  it('a lista conta as inscricoes como a ficha, na espera ou canceladas', async () => {
+    await prisma.inscricao.updateMany({
+      where: { participanteId: ana, atividade: { titulo: 'Dança' } },
+      data: { situacao: SituacaoInscricao.CANCELADA },
+    });
+    await prisma.inscricao.updateMany({
+      where: { participanteId: bruno },
+      data: { situacao: SituacaoInscricao.LISTA_ESPERA },
+    });
+
+    const lista = (await nucleo().get('/v1/participants').expect(200)).body as Summary[];
+    expect(lista.map((p) => [p.nome, p.inscricoes])).toEqual([
+      ['Ana Souza', 2],
+      ['Bruno Lima', 1],
+    ]);
+    for (const [id, nome] of [
+      [ana, 'Ana Souza'],
+      [bruno, 'Bruno Lima'],
+    ]) {
+      const ficha = (await nucleo().get(`/v1/participants/${id}`).expect(200)).body as Participant;
+      expect(ficha.inscricoes).toHaveLength(lista.find((p) => p.nome === nome)!.inscricoes);
+    }
   });
 
   it('ficha com as inscricoes, as autorizacoes e o responsavel', async () => {
