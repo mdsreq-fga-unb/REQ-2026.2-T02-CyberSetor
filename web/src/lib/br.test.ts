@@ -67,6 +67,8 @@ describe('formatos brasileiros', () => {
     expect(formatDuration(480)).toBe('8 h');
     expect(formatDuration(210)).toBe('3 h 30 min');
     expect(formatDuration(45)).toBe('45 min');
+    expect(formatDuration(0)).toBe('0 h');
+    expect(formatDuration(72150)).toBe('1.202 h 30 min');
     expect(formatSchedule('09:00', '17:00', 420)).toBe('9h às 17h · 7 h');
   });
 

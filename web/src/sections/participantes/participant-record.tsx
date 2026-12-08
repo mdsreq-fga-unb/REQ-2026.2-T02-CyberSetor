@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from '@/components/ui/toast';
-import { useParticipant } from '@/queries/participantes';
+import { useParticipant, useParticipantHistory } from '@/queries/participantes';
 import type { ParticipantRegistration } from '@/types/participantes';
 import { CorrectParticipantDialog } from './correct-participant-dialog';
 import { EraseParticipantDialog } from './erase-participant-dialog';
@@ -27,6 +27,7 @@ export function ParticipantRecord({
   onClose: () => void;
 }) {
   const participant = useParticipant(participantId);
+  const history = useParticipantHistory(participantId);
   const [correctingNow, setCorrecting] = useState<boolean | null>(null);
   const [revoking, setRevoking] = useState<ParticipantRegistration | null>(null);
   const [erasing, setErasing] = useState(false);
@@ -47,6 +48,11 @@ export function ParticipantRecord({
         participant={participant.data}
         loading={participant.isPending}
         failed={participant.isError}
+        history={{
+          data: history.data,
+          loading: history.isPending,
+          failed: history.isError,
+        }}
         onClose={closeAll}
         onCorrect={() => setCorrecting(true)}
         onRevoke={setRevoking}
