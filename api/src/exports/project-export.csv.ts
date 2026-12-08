@@ -46,6 +46,17 @@ export interface ExportActivity {
   local: string;
   responsavel: string;
   metas: string[];
+  presentes: number;
+  ausentes: number;
+}
+
+export interface ExportAttendance {
+  data: string;
+  atividade: string;
+  pessoa: string;
+  presente: boolean;
+  semInscricao: boolean;
+  extemporanea: boolean;
 }
 
 export interface ProjectExportData {
@@ -55,6 +66,8 @@ export interface ProjectExportData {
   geradoEm: Date;
   metas: ExportGoal[];
   atividades: ExportActivity[];
+  /** Nulo quando o perfil que exporta não vê nomes de pessoas: sai só a contagem por atividade. */
+  presencas: ExportAttendance[] | null;
 }
 
 export type Cell = string | number | null;
@@ -63,6 +76,7 @@ const SEPARATOR = ';';
 const LINE_BREAK = '\r\n';
 /** BOM para o Excel reconhecer o UTF-8 e mostrar os acentos. */
 const BOM = '\uFEFF';
+const MAIN_TITLE = 'Exportação de dados do projeto';
 const EMPTY_PERIOD = 'Sem registros no período.';
 
 const VIEWS: Record<VisaoMetas, string> = {
@@ -137,6 +151,22 @@ const ACTIVITY_COLUMNS = [
   ['Local', 'Local de realização.'],
   ['Responsável', 'Pessoa da equipe responsável pela atividade.'],
   ['Metas vinculadas', 'Número das metas e etapas a que a atividade se liga.'],
+] as const;
+
+const ATTENDANCE_TOTAL_COLUMNS = [
+  ['Data', 'Data da atividade (dd/mm/aaaa).'],
+  ['Atividade', 'Título da atividade.'],
+  ['Presentes', 'Pessoas marcadas como presentes.'],
+  ['Ausentes', 'Pessoas marcadas como ausentes.'],
+] as const;
+
+const ATTENDANCE_COLUMNS = [
+  ['Data', 'Data da atividade (dd/mm/aaaa).'],
+  ['Atividade', 'Título da atividade.'],
+  ['Pessoa', 'Nome da pessoa com a marcação de presença; só para perfis que veem nomes.'],
+  ['Presença', 'Presente ou Ausente.'],
+  ['Sem inscrição', 'Sim quando a pessoa foi incluída na chamada sem inscrição.'],
+  ['Lançada depois', 'Sim quando a presença foi lançada depois do dia da atividade.'],
 ] as const;
 
 /**
@@ -233,6 +263,26 @@ function activityLines(atividades: readonly ExportActivity[]): Cell[][] {
   ]);
 }
 
+function attendanceTotalLines(atividades: readonly ExportActivity[]): Cell[][] {
+  return atividades.map((activity) => [
+    brDate(activity.data),
+    activity.titulo,
+    activity.presentes,
+    activity.ausentes,
+  ]);
+}
+
+function attendanceLines(presencas: readonly ExportAttendance[]): Cell[][] {
+  return presencas.map((item) => [
+    brDate(item.data),
+    item.atividade,
+    item.pessoa,
+    item.presente ? 'Presente' : 'Ausente',
+    item.semInscricao ? 'Sim' : 'Não',
+    item.extemporanea ? 'Sim' : 'Não',
+  ]);
+}
+
 function section(title: string, header: readonly string[], rows: Cell[][]): Cell[][] {
   return [[title], [...header], ...(rows.length > 0 ? rows : [[EMPTY_PERIOD]]), []];
 }
@@ -241,13 +291,14 @@ function section(title: string, header: readonly string[], rows: Cell[][]): Cell
 export interface ExportRows {
   rows: Cell[][];
   titleRows: number[];
+  headerRows: number[];
 }
 
 /**
  * Linhas da planilha aberta com os dados de execução do período (RF38), as mesmas no CSV e no
  * XLSX: cabeçalho com a data de corte, legenda dos campos, metas na visão escolhida e atividades
  * (CA-13.1, CA-13.2, CA-13.5). Período sem registro sai com a legenda e a indicação de que não há
- * registros (CA-13.6). Textos livres do resultado e das justificativas ficam fora (RNF05, CA-13.3).
+ * registros (CA-13.6). Textos livres do resultado e das justificativas ficam fora, e os nomes só saem para quem os vê (RNF05, CA-13.3).
  */
 export function buildProjectExportRows(data: ProjectExportData): ExportRows {
   const consolidada = data.visao === 'CONSOLIDADA';
@@ -256,7 +307,7 @@ export function buildProjectExportRows(data: ProjectExportData): ExportRows {
     : 'Metas (visão analítica: cada resultado registrado no período)';
 
   const lines: Cell[][] = [
-    ['Exportação de dados do projeto'],
+    [MAIN_TITLE],
     ['Projeto', `${data.projeto.codigo} — ${data.projeto.titulo}`],
     ['Período', `${brDate(data.periodo.from)} a ${brDate(data.periodo.to)}`],
     ['Visão das metas', VIEWS[data.visao]],
@@ -270,6 +321,18 @@ export function buildProjectExportRows(data: ProjectExportData): ExportRows {
     ['Seção', 'Campo', 'Descrição'],
     ...GOAL_COLUMNS.map(([campo, descricao]): Cell[] => ['Metas', campo, descricao]),
     ...ACTIVITY_COLUMNS.map(([campo, descricao]): Cell[] => ['Atividades', campo, descricao]),
+    ...ATTENDANCE_TOTAL_COLUMNS.map(([campo, descricao]): Cell[] => [
+      'Presenças por atividade',
+      campo,
+      descricao,
+    ]),
+    ...(data.presencas
+      ? ATTENDANCE_COLUMNS.map(([campo, descricao]): Cell[] => [
+          'Presenças nominais',
+          campo,
+          descricao,
+        ])
+      : []),
     [],
     ...section(
       metasTitle,
@@ -288,19 +351,38 @@ export function buildProjectExportRows(data: ProjectExportData): ExportRows {
       ACTIVITY_COLUMNS.map(([campo]) => campo),
       activityLines(data.atividades),
     ),
+    ...section(
+      'Presenças por atividade',
+      ATTENDANCE_TOTAL_COLUMNS.map(([campo]) => campo),
+      attendanceTotalLines(data.atividades),
+    ),
   );
+  if (data.presencas) {
+    lines.push(
+      ...section(
+        'Presenças nominais',
+        ATTENDANCE_COLUMNS.map(([campo]) => campo),
+        attendanceLines(data.presencas),
+      ),
+    );
+  }
 
   const titles = new Set([
-    'Exportação de dados do projeto',
+    MAIN_TITLE,
     'Legenda',
     metasTitle,
     'Resumo das metas',
     'Atividades do período',
+    'Presenças por atividade',
+    'Presenças nominais',
   ]);
   const titleRows = lines.flatMap((line, index) =>
     line.length === 1 && typeof line[0] === 'string' && titles.has(line[0]) ? [index] : [],
   );
-  return { rows: lines, titleRows };
+  const headerRows = titleRows
+    .filter((index) => lines[index]?.[0] !== MAIN_TITLE)
+    .map((index) => index + 1);
+  return { rows: lines, titleRows, headerRows };
 }
 
 /** Planilha CSV em UTF-8 com BOM, separada por ponto e vírgula, que abre com acentos no Excel. */

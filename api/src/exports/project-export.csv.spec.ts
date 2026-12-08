@@ -9,6 +9,7 @@ import {
   buildProjectExportCsv,
   exportFileName,
   type ExportActivity,
+  type ExportAttendance,
   type ExportGoal,
   type ProjectExportData,
 } from './project-export.csv.js';
@@ -52,6 +53,8 @@ function makeActivity(overrides: Partial<ExportActivity> = {}): ExportActivity {
     local: 'Galpão Cultural SCS',
     responsavel: 'Ana Pedagógica',
     metas: ['1', '2.1'],
+    presentes: 2,
+    ausentes: 1,
     ...overrides,
   };
 }
@@ -64,6 +67,19 @@ function makeData(overrides: Partial<ProjectExportData> = {}): ProjectExportData
     geradoEm: new Date('2026-11-05T14:30:00.000Z'),
     metas: [makeGoal()],
     atividades: [makeActivity()],
+    presencas: null,
+    ...overrides,
+  };
+}
+
+function makeAttendance(overrides: Partial<ExportAttendance> = {}): ExportAttendance {
+  return {
+    data: '2025-03-12',
+    atividade: 'Oficina de música — Turma A',
+    pessoa: 'Joana Participante',
+    presente: true,
+    semInscricao: false,
+    extemporanea: false,
     ...overrides,
   };
 }
@@ -177,12 +193,51 @@ describe('buildProjectExportCsv (RF38, CA-13.1, CA-13.2, CA-13.5, CA-13.6)', () 
     );
   });
 
+  it('traz a contagem de presentes e ausentes por atividade, sem nomes quando o perfil não os vê', () => {
+    const csv = buildProjectExportCsv(
+      makeData({ atividades: [makeActivity({ presentes: 18, ausentes: 4 })] }),
+    );
+    const all = lines(csv);
+    expect(all).toContain('Presenças por atividade');
+    expect(all).toContain('Data;Atividade;Presentes;Ausentes');
+    expect(all).toContain('12/03/2025;Oficina de música — Turma A;18;4');
+    expect(all).not.toContain('Presenças nominais');
+    expect(csv).not.toContain('Data;Atividade;Pessoa');
+  });
+
+  it('com nomes visíveis, lista cada marcação de presença com a pessoa, sem justificativa', () => {
+    const all = lines(
+      buildProjectExportCsv(
+        makeData({
+          presencas: [
+            makeAttendance(),
+            makeAttendance({ pessoa: 'Visitante', presente: false, semInscricao: true }),
+          ],
+        }),
+      ),
+    );
+    expect(all).toContain('Presenças nominais');
+    expect(all).toContain('Data;Atividade;Pessoa;Presença;Sem inscrição;Lançada depois');
+    expect(all).toContain(
+      '12/03/2025;Oficina de música — Turma A;Joana Participante;Presente;Não;Não',
+    );
+    expect(all).toContain('12/03/2025;Oficina de música — Turma A;Visitante;Ausente;Sim;Não');
+  });
+
+  it('presença nominal sem marcação no período indica a ausência de registros', () => {
+    const all = lines(buildProjectExportCsv(makeData({ presencas: [] })));
+    const index = all.indexOf('Presenças nominais');
+    expect(index).toBeGreaterThan(0);
+    expect(all[index + 2]).toBe('Sem registros no período.');
+  });
+
   it('período sem registro gera o arquivo com a legenda, a data de corte e a indicação (CA-13.6)', () => {
     const all = lines(buildProjectExportCsv(makeData({ metas: [], atividades: [] })));
     expect(all.some((line) => line.startsWith('Data de corte;'))).toBe(true);
     expect(all).toContain('Legenda');
-    expect(all.filter((line) => line === 'Sem registros no período.')).toHaveLength(2);
+    expect(all.filter((line) => line === 'Sem registros no período.')).toHaveLength(3);
     expect(all).toContain('Metas no período;0');
+    expect(all).toContain('Presenças por atividade');
   });
 
   it('protege aspas, quebras de linha e textos que virariam fórmula na planilha', () => {
