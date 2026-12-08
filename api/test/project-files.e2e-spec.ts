@@ -295,12 +295,22 @@ describe('Arquivos do projeto e comprovacao da meta (e2e)', () => {
     await server()
       .get(`/v1/project-files/${nota.id}/download`)
       .set('Authorization', auth(Perfil.NUCLEO_PEDAGOGICO))
-      .expect(404);
+      .expect(403);
     const baixado = await server()
       .get(`/v1/project-files/${nota.id}/download`)
       .set('Authorization', auth(Perfil.ADMINISTRACAO_SISTEMA))
       .expect(200);
     expect((baixado.body as FileBody).url).toBeTruthy();
+    const remocao = (perfil: Perfil) =>
+      server()
+        .post(`/v1/project-files/${nota.id}/removal`)
+        .set('Authorization', auth(perfil))
+        .send({ justificativa: 'Nota enviada por engano' });
+    const recusada = await remocao(Perfil.NUCLEO_PEDAGOGICO).expect(403);
+    expect((recusada.body as ErrorBody).code).toBe('FOLDER_FORBIDDEN');
+    await remocao(Perfil.CONCEDENTE_AUDITORIA).expect(403);
+    expect(await prisma.arquivoProjeto.count({ where: { id: nota.id, removidoEm: null } })).toBe(1);
+    await remocao(Perfil.ADMINISTRATIVO_FINANCEIRO).expect(200);
     await enviar(Perfil.ADMINISTRATIVO_FINANCEIRO, BASE).expect(403);
     await enviar(Perfil.CONCEDENTE_AUDITORIA, BASE).expect(403);
     await listar(Perfil.CONCEDENTE_AUDITORIA).expect(403);
