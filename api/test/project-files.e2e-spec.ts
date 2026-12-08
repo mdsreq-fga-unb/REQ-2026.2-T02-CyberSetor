@@ -304,6 +304,8 @@ describe('Arquivos do projeto e comprovacao da meta (e2e)', () => {
     await enviar(Perfil.ADMINISTRATIVO_FINANCEIRO, BASE).expect(403);
     await enviar(Perfil.CONCEDENTE_AUDITORIA, BASE).expect(403);
     await listar(Perfil.CONCEDENTE_AUDITORIA).expect(403);
+    await enviar(Perfil.CAPTACAO, BASE).expect(403);
+    await listar(Perfil.CAPTACAO).expect(403);
   });
 
   it('remove com justificativa na trilha; some da lista e da contagem da meta', async () => {

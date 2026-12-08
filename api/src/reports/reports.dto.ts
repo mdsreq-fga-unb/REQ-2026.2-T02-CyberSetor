@@ -135,6 +135,12 @@ export class ReportGoalItemResponse {
   @ApiProperty()
   metaOrdem!: number;
 
+  @ApiProperty({ example: '1.2', description: 'Número da meta ou da etapa na emissão' })
+  numero!: string;
+
+  @ApiProperty({ description: 'Ordem no relatório, 1 em diante' })
+  posicao!: number;
+
   @ApiProperty({ enum: OrigemMeta })
   metaOrigem!: OrigemMeta;
 

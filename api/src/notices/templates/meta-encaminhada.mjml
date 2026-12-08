@@ -1,0 +1,17 @@
+<mjml lang="pt-BR">
+  <mj-include path="./_cabecalho.mjml" />
+  <mj-body width="560px">
+    <mj-include path="./_abertura.mjml" />
+    <mj-section padding="0 24px">
+      <mj-column>
+        <mj-text>
+          A {{meta}} passou para a equipe {{equipe}}. Você continua como responsável por ela.
+        </mj-text>
+        <mj-text>
+          {{#if url}}<a href="{{url}}" style="color: #00738b; font-weight: 700">Abrir no CyberSetor</a>{{/if}}
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-include path="./_rodape.mjml" />
+  </mj-body>
+</mjml>

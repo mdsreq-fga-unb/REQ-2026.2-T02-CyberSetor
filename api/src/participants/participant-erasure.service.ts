@@ -24,6 +24,7 @@ const WITH_ACTIVITIES = {
       atividadeId: true,
       criadoEm: true,
       atividade: { select: { data: true } },
+      _count: { select: { presencas: true } },
     },
   },
 } satisfies Prisma.ParticipanteInclude;
@@ -38,6 +39,7 @@ const CLASSES = {
   identificacao:
     'Identificação e contato: nome, nome de preferência, telefone, e-mail, CPF, bairro e escolaridade (LGPD, art. 16 e 18)',
   responsavel: 'Nome e telefone do responsável legal (LGPD, art. 18)',
+  respostas: 'Respostas às perguntas próprias das atividades (LGPD, art. 18)',
   autorizacoes: 'Autorizações de comunicados e de uso de imagem e voz (LGPD, art. 8º, § 5º)',
   nascimento: 'Data de nascimento, reduzida ao ano para a faixa etária dos totais (RN-07)',
   inscricoes:
@@ -92,8 +94,7 @@ export class ParticipantErasureService {
 
       // Inscrição futura e ativa: cancelada como um pedido de desistência, liberando a vaga.
       for (const inscricao of row.inscricoes) {
-        if (isoDate(inscricao.atividade.data) < today) continue;
-        if (inscricao.situacao === SituacaoInscricao.CANCELADA) continue;
+        if (!isFuture(inscricao, today)) continue;
         // Inscrição feita depois do pedido conta a partir do dia em que foi feita.
         const inscritoEm = todayInBrasilia(inscricao.criadoEm);
         await cancelRegistration(
@@ -112,7 +113,12 @@ export class ParticipantErasureService {
       } else {
         await tx.inscricao.updateMany({
           where: { participanteId: id },
-          data: { responsavelNome: null, responsavelTelefone: null, chaveDuplicidade: null },
+          data: {
+            responsavelNome: null,
+            responsavelTelefone: null,
+            chaveDuplicidade: null,
+            respostas: {},
+          },
         });
         await tx.inscricao.updateMany({
           where: { participanteId: id, autorizaComunicados: true, comunicadosRevogadosEm: null },
@@ -174,6 +180,23 @@ export class ParticipantErasureService {
   }
 }
 
+type Registration = ParticipantRow['inscricoes'][number];
+
+// Antes de hoje conta toda inscrição não cancelada; hoje, só a confirmada, com ou sem chamada,
+// como nos indicadores; a presença gravada conta mesmo com a inscrição cancelada depois.
+function isRealized(inscricao: Registration, today: string): boolean {
+  const data = isoDate(inscricao.atividade.data);
+  return (
+    (data < today && inscricao.situacao !== SituacaoInscricao.CANCELADA) ||
+    (data === today && inscricao.situacao === SituacaoInscricao.CONFIRMADA) ||
+    inscricao._count.presencas > 0
+  );
+}
+
+function isFuture(inscricao: Registration, today: string): boolean {
+  return inscricao.situacao !== SituacaoInscricao.CANCELADA && !isRealized(inscricao, today);
+}
+
 function validDate(value: string): boolean {
   const date = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(date.getTime()) && isoDate(date) === value;
@@ -184,16 +207,8 @@ function validDate(value: string): boolean {
  * Com ela, a pessoa é anonimizada e as inscrições ficam sem dado pessoal (RN-07).
  */
 function planOf(row: ParticipantRow, today: string): ErasurePlanResponse {
-  const realized = row.inscricoes.filter(
-    (inscricao) =>
-      isoDate(inscricao.atividade.data) < today &&
-      inscricao.situacao !== SituacaoInscricao.CANCELADA,
-  );
-  const futuras = row.inscricoes.filter(
-    (inscricao) =>
-      isoDate(inscricao.atividade.data) >= today &&
-      inscricao.situacao !== SituacaoInscricao.CANCELADA,
-  ).length;
+  const realized = row.inscricoes.filter((inscricao) => isRealized(inscricao, today));
+  const futuras = row.inscricoes.filter((inscricao) => isFuture(inscricao, today)).length;
   if (realized.length === 0) {
     return {
       acao: 'EXCLUIR',
@@ -201,6 +216,7 @@ function planOf(row: ParticipantRow, today: string): ErasurePlanResponse {
         CLASSES.identificacao,
         CLASSES.nascimento,
         CLASSES.responsavel,
+        CLASSES.respostas,
         CLASSES.autorizacoes,
       ],
       anonimizados: [],
@@ -210,7 +226,12 @@ function planOf(row: ParticipantRow, today: string): ErasurePlanResponse {
   }
   return {
     acao: 'ANONIMIZAR',
-    excluidos: [CLASSES.identificacao, CLASSES.responsavel, CLASSES.autorizacoes],
+    excluidos: [
+      CLASSES.identificacao,
+      CLASSES.responsavel,
+      CLASSES.respostas,
+      CLASSES.autorizacoes,
+    ],
     anonimizados: [CLASSES.nascimento],
     preservados: [CLASSES.inscricoes, ...(futuras > 0 ? [CLASSES.futuras] : []), CLASSES.trilha],
     inscricoesCanceladas: futuras,

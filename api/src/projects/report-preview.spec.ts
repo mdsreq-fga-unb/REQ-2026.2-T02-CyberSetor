@@ -65,6 +65,9 @@ describe('Prévia do Relatório de Execução - reportPreview (unitário)', () =
       {
         id: 'meta-1',
         ordem: 1,
+        metaPaiId: null,
+        metaPai: null,
+        _count: { etapas: 0 },
         origem: OrigemMeta.PROJETO,
         objetivo: 'Capacitar jovens',
         descricao: 'Capacitar jovens em artes digitais',
@@ -94,6 +97,9 @@ describe('Prévia do Relatório de Execução - reportPreview (unitário)', () =
       {
         id: 'meta-2',
         ordem: 2,
+        metaPaiId: null,
+        metaPai: null,
+        _count: { etapas: 0 },
         origem: OrigemMeta.PROJETO,
         objetivo: 'Realizar workshops',
         descricao: 'Workshops comunitários',
@@ -123,6 +129,9 @@ describe('Prévia do Relatório de Execução - reportPreview (unitário)', () =
       {
         id: 'meta-3',
         ordem: 3,
+        metaPaiId: null,
+        metaPai: null,
+        _count: { etapas: 0 },
         origem: OrigemMeta.PROJETO,
         objetivo: 'Lançar aplicativo',
         descricao: 'App para inscrições',
@@ -152,6 +161,9 @@ describe('Prévia do Relatório de Execução - reportPreview (unitário)', () =
       {
         id: 'meta-4',
         ordem: 4,
+        metaPaiId: null,
+        metaPai: null,
+        _count: { etapas: 0 },
         origem: OrigemMeta.PROJETO,
         objetivo: 'Articulação regional',
         descricao: 'Reuniões com lideranças',
@@ -169,6 +181,9 @@ describe('Prévia do Relatório de Execução - reportPreview (unitário)', () =
       {
         id: 'meta-5',
         ordem: 5,
+        metaPaiId: null,
+        metaPai: null,
+        _count: { etapas: 0 },
         origem: OrigemMeta.PROJETO,
         objetivo: 'Obter certificação',
         descricao: 'Certificação de conformidade',
@@ -255,5 +270,66 @@ describe('Prévia do Relatório de Execução - reportPreview (unitário)', () =
     expect(lastCall[0].include.resultados.where).toEqual({
       dataReferencia: { lte: new Date('2026-06-30T00:00:00.000Z') },
     });
+  });
+
+  it('lista cada meta seguida das etapas, numeradas, e a meta com etapas fora do rascunho', async () => {
+    prismaMock.projeto.findUnique.mockResolvedValue({
+      id: 'proj-1',
+      codigo: 'P01',
+      titulo: 'Escola Carnavalesca',
+      instrumentoId: 'inst-1',
+      inicio: new Date('2026-01-01T00:00:00.000Z'),
+      fim: new Date('2026-12-31T00:00:00.000Z'),
+    });
+    const vazia = {
+      origem: OrigemMeta.PROJETO,
+      descricao: 'Etapa do plano',
+      indicador: null,
+      modalidadeAfericao: null,
+      parametroPlanejado: null,
+      unidade: null,
+      formaComprovacao: null,
+      periodoInicio: null,
+      periodoFim: null,
+      situacao: SituacaoMeta.PENDENTE,
+      resultados: [],
+    };
+    const meta = (id: string, ordem: number, etapas: number) => ({
+      ...vazia,
+      id,
+      ordem,
+      objetivo: id,
+      metaPaiId: null,
+      metaPai: null,
+      _count: { etapas },
+    });
+    const etapa = (id: string, ordem: number, pai: string, paiOrdem: number) => ({
+      ...vazia,
+      id,
+      ordem,
+      objetivo: id,
+      metaPaiId: pai,
+      metaPai: { ordem: paiOrdem },
+      _count: { etapas: 0 },
+    });
+    prismaMock.meta.findMany.mockResolvedValue([
+      meta('meta-1', 1, 1),
+      etapa('etapa-2.1', 1, 'meta-2', 2),
+      etapa('etapa-1.1', 1, 'meta-1', 1),
+      meta('meta-2', 2, 1),
+      meta('meta-3', 3, 0),
+    ]);
+
+    const res = await service.reportPreview('proj-1', { from: '2026-01-01', to: '2026-06-30' });
+
+    expect(
+      res.metas.map(({ id, numero, etapas, rascunho }) => ({ id, numero, etapas, rascunho })),
+    ).toEqual([
+      { id: 'meta-1', numero: '1', etapas: 1, rascunho: false },
+      { id: 'etapa-1.1', numero: '1.1', etapas: 0, rascunho: true },
+      { id: 'meta-2', numero: '2', etapas: 1, rascunho: false },
+      { id: 'etapa-2.1', numero: '2.1', etapas: 0, rascunho: true },
+      { id: 'meta-3', numero: '3', etapas: 0, rascunho: true },
+    ]);
   });
 });

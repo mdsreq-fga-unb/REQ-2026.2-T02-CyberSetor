@@ -20,6 +20,7 @@ import {
   unconfirmRegistration,
 } from './waitlist.js';
 import { loadExistingRecords } from './existing-record.js';
+import { answersOf } from './questions.service.js';
 
 const ADULT_AGE = 18;
 
@@ -197,6 +198,10 @@ export class RegistrationListService {
       })),
     );
 
+    const perguntas = await this.prisma.perguntaInscricao.findMany({
+      where: { atividadeId },
+      orderBy: { ordem: 'asc' },
+    });
     const today = todayInBrasilia();
     let espera = 0;
     const inscricoes = rows
@@ -216,8 +221,23 @@ export class RegistrationListService {
           inscritoEm: row.criadoEm,
           contatoEm: row.contatoEm,
           cadastroExistente: existing.get(row.id) ?? null,
+          respostas: answersOf(perguntas, row.respostas),
           autorizaComunicados: row.autorizaComunicados,
           autorizaImagem: row.autorizaImagem,
+          comunicadosRevogacao:
+            row.comunicadosRevogadosEm && row.comunicadosRevogacaoCanal
+              ? {
+                  pedidoEm: row.comunicadosRevogadosEm.toISOString().slice(0, 10),
+                  canal: row.comunicadosRevogacaoCanal,
+                }
+              : null,
+          imagemRevogacao:
+            row.imagemRevogadaEm && row.imagemRevogacaoCanal
+              ? {
+                  pedidoEm: row.imagemRevogadaEm.toISOString().slice(0, 10),
+                  canal: row.imagemRevogacaoCanal,
+                }
+              : null,
           responsavelNome: row.responsavelNome,
           responsavelTelefone: row.responsavelTelefone,
           cancelamento:

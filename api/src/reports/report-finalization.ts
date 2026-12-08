@@ -9,6 +9,7 @@ export type ReportPendenciaMotivo = (typeof REPORT_PENDENCIA_MOTIVOS)[number];
 export interface ReportPendencia {
   metaId: string;
   ordem: number;
+  numero: string;
   descricao: string;
   motivo: ReportPendenciaMotivo;
   alcance: AlcanceMeta | null;
@@ -54,8 +55,9 @@ export function evaluateReportGoals(
   justificativas: readonly JustificativaInput[] = [],
   previousJustifications: ReadonlyMap<string, PreviousGoalJustification> = new Map(),
 ): ReportEvaluationResult {
-  // RN-02: metas em rascunho ficam fora da apuração e nunca travam a finalização.
-  const activeGoals = metas.filter((meta) => !meta.rascunho);
+  // RN-02: metas em rascunho ficam fora da apuração e nunca travam a finalização;
+  // a meta com etapas também, porque o resultado é de cada etapa.
+  const activeGoals = metas.filter((meta) => !meta.rascunho && meta.etapas === 0);
   const activeById = new Map(activeGoals.map((meta) => [meta.id, meta]));
 
   const explicitJustifications = new Map<string, string>();
@@ -85,6 +87,7 @@ export function evaluateReportGoals(
       pendencias.push({
         metaId: goal.id,
         ordem: goal.ordem,
+        numero: goal.numero,
         descricao: goal.descricao,
         motivo: 'SEM_RESULTADO_REGISTRADO',
         alcance: null,
@@ -105,6 +108,7 @@ export function evaluateReportGoals(
       pendencias.push({
         metaId: goal.id,
         ordem: goal.ordem,
+        numero: goal.numero,
         descricao: goal.descricao,
         motivo: 'SEM_JUSTIFICATIVA',
         alcance: goal.status,

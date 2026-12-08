@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Res,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiForbiddenResponse,
@@ -18,7 +28,9 @@ import { INSTRUMENT_READERS } from '../instruments/instruments.controller.js';
 import {
   ChangeSituationDto,
   CreateGoalDto,
+  CreateStepsDto,
   EligibleOwnerResponse,
+  ForwardGoalDto,
   GoalResponse,
   GoalResultResponse,
   RecordResultDto,
@@ -47,9 +59,12 @@ export class GoalsController {
   @Profiles(Perfil.PRESIDENCIA_GESTAO)
   @ApiCreatedResponse({ type: GoalResponse })
   @ApiBadRequestResponse({
-    description: 'Campo inválido, INVALID_PERIOD ou REQUIREMENT_OUTSIDE_INSTRUMENT',
+    description:
+      'Campo inválido, INVALID_PERIOD, REQUIREMENT_OUTSIDE_INSTRUMENT ou PARENT_GOAL_OUTSIDE_PROJECT',
   })
-  @ApiConflictResponse({ description: 'INSTRUMENT_INACTIVE' })
+  @ApiConflictResponse({
+    description: 'INSTRUMENT_INACTIVE, STEP_CANNOT_HAVE_STEPS ou GOAL_HAS_RESULTS',
+  })
   create(
     @Param('projectId', ParseUUIDPipe) projectId: string,
     @Body() body: CreateGoalDto,
@@ -86,6 +101,38 @@ export class GoalsController {
     return this.goals.changeSituation(id, body, actorOf(user, res), user.perfil);
   }
 
+  @Post('goals/:id/steps')
+  @Profiles(Perfil.PRESIDENCIA_GESTAO)
+  @ApiCreatedResponse({ type: [GoalResponse], description: 'As etapas criadas, na ordem' })
+  @ApiBadRequestResponse({ description: 'Campo inválido ou STEPS_EMPTY' })
+  @ApiConflictResponse({
+    description: 'INSTRUMENT_INACTIVE, STEP_CANNOT_HAVE_STEPS ou GOAL_HAS_RESULTS',
+  })
+  addSteps(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CreateStepsDto,
+    @CurrentUser() user: ValidSession,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<GoalResponse[]> {
+    return this.goals.addSteps(id, body, actorOf(user, res));
+  }
+
+  @Post('goals/:id/forward')
+  @HttpCode(200)
+  @Profiles(...INSTRUMENT_READERS)
+  @ApiOkResponse({ type: GoalResponse })
+  @ApiBadRequestResponse({ description: 'Campo inválido ou INVALID_SECTOR' })
+  @ApiForbiddenResponse({ description: 'NOT_GOAL_TEAM: nem Presidência e Gestão, nem a equipe' })
+  @ApiConflictResponse({ description: 'VERSION_CONFLICT ou INSTRUMENT_INACTIVE' })
+  forward(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ForwardGoalDto,
+    @CurrentUser() user: ValidSession,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<GoalResponse> {
+    return this.goals.forward(id, body, actorOf(user, res), user.perfil);
+  }
+
   @Get('goals/:id/results')
   @Profiles(...INSTRUMENT_READERS)
   @ApiOkResponse({ type: [GoalResultResponse], description: 'Do mais recente ao mais antigo' })
@@ -103,7 +150,7 @@ export class GoalsController {
   @ApiForbiddenResponse({
     description: 'NOT_GOAL_OWNER: nem Presidência e Gestão, nem responsável',
   })
-  @ApiConflictResponse({ description: 'INSTRUMENT_INACTIVE' })
+  @ApiConflictResponse({ description: 'INSTRUMENT_INACTIVE ou GOAL_HAS_STEPS' })
   recordResult(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RecordResultDto,

@@ -243,7 +243,6 @@ describe('Inscrição presencial assistida e detecção de duplicidade (HU-08 / 
       };
 
       const restritos = [
-        Perfil.PRESIDENCIA_GESTAO,
         Perfil.ADMINISTRATIVO_FINANCEIRO,
         Perfil.CONCEDENTE_AUDITORIA,
         Perfil.ADMINISTRACAO_SISTEMA,
@@ -298,6 +297,32 @@ describe('Inscrição presencial assistida e detecção de duplicidade (HU-08 / 
       expect(depois.situacao).toBe(SituacaoInscricao.CONFIRMADA);
       expect(depois.nome).toBeUndefined();
       expect(depois.cpf).toBeUndefined();
+    });
+
+    it('a gestão realiza inscrição assistida, com a trilha no seu nome', async () => {
+      const res = await as(Perfil.PRESIDENCIA_GESTAO).post(
+        `/v1/activities/${atividadeId}/registration/assisted`,
+        {
+          nome: 'Dora Adulta',
+          telefone: '61981112233',
+          dataNascimento: bornYearsAgo(25),
+          cpf: '86288366757',
+          email: 'gestao@teste.com',
+          versaoAviso: DATA_NOTICE.versao,
+          autorizaComunicados: true,
+          autorizaImagem: false,
+        },
+      );
+
+      expect(res.status).toBe(201);
+      const id = (res.body as AssistedRegistrationResponse).id;
+      const trilha = await prisma.trilhaAuditoria.findFirstOrThrow({
+        where: { acao: 'ASSISTED_REGISTRATION_CREATED', entidadeId: id },
+      });
+      expect(trilha.usuarioId).toBe(userIds[Perfil.PRESIDENCIA_GESTAO]);
+      expect((await prisma.inscricao.findUniqueOrThrow({ where: { id } })).criadoPorId).toBe(
+        userIds[Perfil.PRESIDENCIA_GESTAO],
+      );
     });
 
     it('recusa inscrição repetida da mesma pessoa na mesma atividade (409 ALREADY_REGISTERED)', async () => {
@@ -391,6 +416,31 @@ describe('Inscrição presencial assistida e detecção de duplicidade (HU-08 / 
 
       const participantesDepois = await prisma.participante.count();
       expect(participantesDepois).toBe(participantesAntes); // Não duplicou
+    });
+
+    it('a gestão não reaproveita cadastro pelo id: recebe 403 e nada é gravado', async () => {
+      const inscricoesAntes = await prisma.inscricao.count();
+
+      const res = await as(Perfil.PRESIDENCIA_GESTAO).post(
+        `/v1/activities/${atividadeId}/registration/assisted`,
+        {
+          reaproveitarParticipanteId: participanteExistenteId,
+          versaoAviso: DATA_NOTICE.versao,
+          autorizaComunicados: true,
+          autorizaImagem: true,
+        },
+      );
+
+      expect(res.status).toBe(403);
+      expect((res.body as { code: string }).code).toBe('NOT_PARTICIPANT_READER');
+      expect(await prisma.inscricao.count()).toBe(inscricoesAntes);
+      const trilha = await prisma.trilhaAuditoria.findFirstOrThrow({
+        where: { acao: 'ACCESS_DENIED', entidade: 'atividade', entidadeId: atividadeId },
+      });
+      expect(trilha).toMatchObject({
+        usuarioId: userIds[Perfil.PRESIDENCIA_GESTAO],
+        depois: { operacao: 'ASSISTED_REUSE_PARTICIPANT' },
+      });
     });
 
     it('a lista de inscritos indica o cadastro que já existia antes da inscrição (RF22, D2 de 29/10)', async () => {

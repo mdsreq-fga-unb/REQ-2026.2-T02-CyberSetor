@@ -26,6 +26,7 @@ const NAMES: Record<Perfil, string> = {
   ADMINISTRATIVO_FINANCEIRO: 'Carla Financeiro',
   CONCEDENTE_AUDITORIA: 'Davi Auditoria',
   ADMINISTRACAO_SISTEMA: 'Eva Administração',
+  CAPTACAO: 'Fábio Captação',
 };
 
 interface ErrorBody {
@@ -369,6 +370,7 @@ describe('Emissão, bloqueio e retificação de relatórios de execução (e2e)'
       {
         metaId: meta.id,
         ordem: 1,
+        numero: '1',
         descricao: 'Realizar oficinas com 100 participantes',
         motivo: 'SEM_RESULTADO_REGISTRADO',
         alcance: null,
@@ -416,6 +418,7 @@ describe('Emissão, bloqueio e retificação de relatórios de execução (e2e)'
       {
         metaId: metaSem2.id,
         ordem: 2,
+        numero: '2',
         descricao: 'Meta do 2º semestre de 2025',
         motivo: 'SEM_RESULTADO_REGISTRADO',
         alcance: null,
@@ -461,6 +464,7 @@ describe('Emissão, bloqueio e retificação de relatórios de execução (e2e)'
       {
         metaId: metaQuant.id,
         ordem: 1,
+        numero: '1',
         descricao: 'Realizar oficinas com 100 participantes',
         motivo: 'SEM_JUSTIFICATIVA',
         alcance: AlcanceMeta.PARCIALMENTE_CUMPRIDA,
@@ -469,6 +473,7 @@ describe('Emissão, bloqueio e retificação de relatórios de execução (e2e)'
       {
         metaId: metaQual.id,
         ordem: 2,
+        numero: '2',
         descricao: 'Realizar mostra aberta à comunidade',
         motivo: 'SEM_JUSTIFICATIVA',
         alcance: AlcanceMeta.NAO_CUMPRIDA,
@@ -704,6 +709,35 @@ describe('Emissão, bloqueio e retificação de relatórios de execução (e2e)'
     });
   });
 
+  it('lê o relatório emitido por uma versão que não gravava o número e a posição da folha', async () => {
+    const meta = await createQuantitativeGoal({ parametroPlanejado: '10' });
+    await recordResult(meta.id, {
+      dataReferencia: '2025-06-15',
+      descricao: 'Dez oficinas comprovadas.',
+      valorAlcancado: 10,
+    });
+    await as(Perfil.PRESIDENCIA_GESTAO)
+      .post(`/v1/projects/${projetoId}/reports/finalize`, { from: '2025-01-01', to: '2025-06-30' })
+      .expect(201);
+    const antes = (
+      (await as(Perfil.PRESIDENCIA_GESTAO).get(`/v1/projects/${projetoId}/reports`).expect(200))
+        .body as ReportResponse[]
+    )[0].metas[0];
+    expect(antes).toMatchObject({ numero: String(antes.metaOrdem), posicao: 1 });
+
+    await prisma.$executeRawUnsafe('UPDATE relatorio_meta SET numero = NULL, posicao = NULL');
+
+    const lido = (
+      (await as(Perfil.PRESIDENCIA_GESTAO).get(`/v1/projects/${projetoId}/reports`).expect(200))
+        .body as ReportResponse[]
+    )[0].metas[0];
+    expect(lido).toMatchObject({
+      id: antes.id,
+      numero: String(antes.metaOrdem),
+      posicao: antes.metaOrdem,
+    });
+  });
+
   it('recusa dupla finalização ou períodos sobrepostos (409) e permite períodos disjuntos como versão 1', async () => {
     const meta = await createQuantitativeGoal({
       periodoInicio: '2025-01-10',
@@ -834,6 +868,7 @@ describe('Emissão, bloqueio e retificação de relatórios de execução (e2e)'
       {
         metaId: metaMudou.id,
         ordem: 1,
+        numero: '1',
         descricao: 'Meta com resultado revisto',
         motivo: 'SEM_JUSTIFICATIVA',
         alcance: AlcanceMeta.PARCIALMENTE_CUMPRIDA,

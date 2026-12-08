@@ -60,8 +60,19 @@ export class ReportPreviewGoalResponse {
   @ApiProperty()
   id!: string;
 
-  @ApiProperty({ description: 'Ordem da meta no projeto (ex: 1, 2, 3...)' })
+  @ApiProperty({ description: 'Posição da meta no projeto, ou da etapa dentro da meta' })
   ordem!: number;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Meta da qual esta é etapa' })
+  metaPaiId!: string | null;
+
+  @ApiProperty({ example: '1.2' })
+  numero!: string;
+
+  @ApiProperty({
+    description: 'Etapas da meta; a meta com etapas não é apurada, cada etapa é',
+  })
+  etapas!: number;
 
   @ApiProperty({ enum: OrigemMeta })
   origem!: OrigemMeta;
@@ -94,7 +105,8 @@ export class ReportPreviewGoalResponse {
   situacao!: SituacaoMeta;
 
   @ApiProperty({
-    description: 'Meta sem indicador, forma de comprovação ou período não entra na apuração',
+    description:
+      'Etapa ou meta sem etapas sem indicador, forma de comprovação ou período não entra na apuração',
   })
   rascunho!: boolean;
 

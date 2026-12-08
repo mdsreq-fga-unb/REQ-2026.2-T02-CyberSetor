@@ -21,6 +21,9 @@ enum SituacaoInstrumento {
   AGUARDANDO_RECURSO
   EM_EXECUCAO
   TRAVADO
+  APLICADO
+  APROVADO
+  CONTA_ABERTA
 }
 
 enum OrigemMeta {
@@ -46,6 +49,7 @@ enum TipoAvisoEmail {
   SEM_RESPONSAVEL
   ADICIONAL
   TRAVA_RELATORIO
+  ENCAMINHAMENTO
 }
 
 enum SituacaoAvisoEmail {
@@ -62,6 +66,7 @@ enum Perfil {
   ADMINISTRATIVO_FINANCEIRO
   CONCEDENTE_AUDITORIA
   ADMINISTRACAO_SISTEMA
+  CAPTACAO
 }
 
 enum AutorTipo {
@@ -185,6 +190,8 @@ model Meta {
   id                 String              @id @default(uuid()) @db.Uuid
   versao             Int                 @default(1)
   projetoId          String              @map("projeto_id") @db.Uuid
+  /// Meta mãe da etapa; um nível só.
+  metaPaiId          String?             @map("meta_pai_id") @db.Uuid
   ordem              Int
   origem             OrigemMeta
   objetivo           String
@@ -205,6 +212,8 @@ model Meta {
   atualizadoEm       DateTime            @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
   projeto        Projeto              @relation(fields: [projetoId], references: [id], onDelete: Restrict)
+  metaPai        Meta?                @relation("etapas", fields: [metaPaiId], references: [id], onDelete: Restrict)
+  etapas         Meta[]               @relation("etapas")
   responsavel    Usuario?             @relation(fields: [responsavelId], references: [id], onDelete: Restrict)
   setor          Setor?               @relation(fields: [setorId], references: [id], onDelete: Restrict)
   requisitos     MetaRequisito[]
@@ -217,6 +226,7 @@ model Meta {
   arquivos       ArquivoProjetoMeta[]
 
   @@index([projetoId])
+  @@index([metaPaiId])
   @@index([responsavelId])
   @@index([setorId])
   @@map("meta")
@@ -289,6 +299,7 @@ model Atividade {
   inscricao   ConfiguracaoInscricao?
   inscricoes  Inscricao[]
   arquivos    ArquivoProjeto[]
+  presencas   Presenca[]
 
   @@index([projetoId])
   @@index([modalidadeId])
@@ -338,9 +349,42 @@ model ConfiguracaoInscricao {
   criadoEm              DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm          DateTime         @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
-  atividade Atividade @relation(fields: [atividadeId], references: [id], onDelete: Restrict)
+  atividade Atividade           @relation(fields: [atividadeId], references: [id], onDelete: Restrict)
+  perguntas PerguntaInscricao[]
 
   @@map("configuracao_inscricao")
+}
+
+enum TipoPergunta {
+  TEXTO_CURTO
+  TEXTO_LONGO
+  ESCOLHA_UNICA
+  MULTIPLA
+  DATA
+  SIM_NAO
+}
+
+/// Pergunta própria da atividade, com finalidade declarada a quem responde (RNF05).
+/// Depois da primeira resposta fica congelada: só pode ser desativada.
+model PerguntaInscricao {
+  id           String       @id @default(uuid()) @db.Uuid
+  versao       Int          @default(1)
+  atividadeId  String       @map("atividade_id") @db.Uuid
+  ordem        Int
+  tipo         TipoPergunta
+  texto        String
+  finalidade   String
+  obrigatoria  Boolean      @default(false)
+  opcoes       String[]
+  ativa        Boolean      @default(true)
+  congelada    Boolean      @default(false)
+  criadoEm     DateTime     @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm DateTime     @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  configuracao ConfiguracaoInscricao @relation(fields: [atividadeId], references: [atividadeId], onDelete: Restrict)
+
+  @@index([atividadeId, ordem])
+  @@map("pergunta_inscricao")
 }
 
 /// Pessoa que se inscreve numa atividade. Separada da `pessoa` da equipe do Instituto,
@@ -413,12 +457,15 @@ model Inscricao {
   ordemChegada              Int               @default(autoincrement()) @map("ordem_chegada")
   /// Último contato feito pela equipe para confirmar a vaga.
   contatoEm                 DateTime?         @map("contato_em") @db.Timestamptz(3)
+  /// Respostas às perguntas próprias, pelo id da pergunta.
+  respostas                 Json              @default("{}")
   criadoPorId               String?           @map("criado_por_id") @db.Uuid
   criadoEm                  DateTime          @default(now()) @map("criado_em") @db.Timestamptz(3)
 
   atividade    Atividade    @relation(fields: [atividadeId], references: [id], onDelete: Restrict)
   participante Participante @relation(fields: [participanteId], references: [id], onDelete: Restrict)
   criadoPor    Usuario?     @relation("inscricaoCriadaPor", fields: [criadoPorId], references: [id], onDelete: Restrict)
+  presencas    Presenca[]
 
   @@unique([atividadeId, chaveDuplicidade])
   @@index([participanteId])
@@ -480,6 +527,8 @@ model Usuario {
   ativo           Boolean   @default(true)
   versao          Int       @default(1)
   deveTrocarSenha Boolean   @default(true) @map("deve_trocar_senha")
+  /// Indicadores escolhidos pela pessoa; vazio usa o padrão do perfil.
+  indicadores     String[]  @default([])
   ultimoAcessoEm  DateTime? @map("ultimo_acesso_em") @db.Timestamptz(3)
   falhasLogin     Int       @default(0) @map("falhas_login")
   bloqueadoAte    DateTime? @map("bloqueado_ate") @db.Timestamptz(3)
@@ -502,6 +551,8 @@ model Usuario {
   avisosEmail          AvisoEmail[]
   arquivosEnviados     ArquivoProjeto[]       @relation("arquivoEnviadoPor")
   arquivosRemovidos    ArquivoProjeto[]       @relation("arquivoRemovidoPor")
+  presencasRegistradas Presenca[]
+  visibilidades        VisibilidadePerfil[]
 
   @@map("usuario")
 }
@@ -596,6 +647,10 @@ model RelatorioMeta {
   metaId                  String              @map("meta_id") @db.Uuid
   resultadoMetaId         String              @map("resultado_meta_id") @db.Uuid
   metaOrdem               Int                 @map("meta_ordem")
+  /// Número da folha na emissão ("1", "1.2").
+  numero                  String?
+  /// Ordem da folha no relatório.
+  posicao                 Int?
   metaOrigem              OrigemMeta          @map("meta_origem")
   metaObjetivo            String              @map("meta_objetivo")
   metaDescricao           String              @map("meta_descricao")
@@ -763,4 +818,59 @@ model ArquivoProjetoMeta {
   @@id([arquivoId, metaId])
   @@index([metaId])
   @@map("arquivo_projeto_meta")
+}
+
+/// Marcação da chamada: o id vem do aparelho, para o reenvio sem conexão não duplicar.
+/// Uma por inscrição; quem veio sem inscrição entra pelo nome.
+model Presenca {
+  id              String   @id @db.Uuid
+  atividadeId     String   @map("atividade_id") @db.Uuid
+  inscricaoId     String?  @map("inscricao_id") @db.Uuid
+  nomeAvulso      String?  @map("nome_avulso")
+  presente        Boolean
+  /// Hora da marcação no aparelho; entre duas marcações da mesma pessoa vale a mais recente.
+  marcadoEm       DateTime @map("marcado_em") @db.Timestamptz(3)
+  registradoPorId String   @map("registrado_por_id") @db.Uuid
+  /// Lançada depois do dia da atividade, com justificativa (RF19).
+  extemporanea    Boolean  @default(false)
+  justificativa   String?
+  criadoEm        DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm    DateTime @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  atividade     Atividade  @relation(fields: [atividadeId], references: [id], onDelete: Restrict)
+  inscricao     Inscricao? @relation(fields: [inscricaoId], references: [id], onDelete: Restrict)
+  registradoPor Usuario    @relation(fields: [registradoPorId], references: [id], onDelete: Restrict)
+
+  @@unique([atividadeId, inscricaoId])
+  @@index([inscricaoId])
+  @@index([registradoPorId])
+  @@map("presenca")
+}
+
+/// Item que a tabela "O que cada perfil vê" liga ou desliga.
+enum ItemVisibilidade {
+  PLANO_CRONOGRAMA
+  PLANO_EQUIPES
+  PLANO_COMPROVACAO
+  PLANO_ITENS
+  COMPROVACOES_IMAGENS
+  COMPROVANTES_DESPESA
+  NOMES_PESSOAS
+  DOCUMENTO_COMPLETO
+  COLABORADORES
+}
+
+/// Mudança da Gestão sobre o padrão da tabela de visibilidade; sem linha, vale o padrão.
+model VisibilidadePerfil {
+  perfil          Perfil
+  item            ItemVisibilidade
+  permitido       Boolean
+  atualizadoPorId String           @map("atualizado_por_id") @db.Uuid
+  atualizadoEm    DateTime         @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  atualizadoPor Usuario @relation(fields: [atualizadoPorId], references: [id], onDelete: Restrict)
+
+  @@id([perfil, item])
+  @@index([atualizadoPorId])
+  @@map("visibilidade_perfil")
 }

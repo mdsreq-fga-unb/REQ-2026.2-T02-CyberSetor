@@ -63,6 +63,9 @@ export class TimelineGoalResponse {
   @ApiProperty()
   ordem!: number;
 
+  @ApiProperty({ example: '1.2', description: 'Número pela ordem: "1" na meta, "1.2" na etapa' })
+  numero!: string;
+
   @ApiProperty()
   objetivo!: string;
 
@@ -94,6 +97,9 @@ export class RequirementGoalResponse {
 
   @ApiProperty()
   ordem!: number;
+
+  @ApiProperty({ example: '1.2', description: 'Número pela ordem: "1" na meta, "1.2" na etapa' })
+  numero!: string;
 
   @ApiProperty()
   objetivo!: string;

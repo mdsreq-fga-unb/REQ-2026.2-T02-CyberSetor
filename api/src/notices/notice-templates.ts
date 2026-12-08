@@ -26,6 +26,13 @@ export interface BlockedReportNotice {
   url: string | null;
 }
 
+export interface ForwardedGoalNotice {
+  projeto: string;
+  numero: string;
+  equipe: string;
+  url: string | null;
+}
+
 // Assuntos e títulos 🔧, a validar com o Instituto; o corpo fica nos arquivos de templates/.
 const TEXTS = {
   digestOne: '1 aviso de meta',
@@ -35,6 +42,7 @@ const TEXTS = {
   vencendo: 'Vencem em até 30 dias',
   semResponsavel: 'Sem responsável',
   blocked: (projeto: string) => `Relatório do ${projeto} bloqueado`,
+  forwarded: (numero: string, projeto: string) => `Meta ${numero} do ${projeto} encaminhada`,
 };
 
 type TemplateName = keyof typeof COMPILED_TEMPLATES;
@@ -53,6 +61,7 @@ function compiled(name: TemplateName) {
 const TEMPLATES = {
   'resumo-metas': compiled('resumo-metas'),
   'relatorio-bloqueado': compiled('relatorio-bloqueado'),
+  'meta-encaminhada': compiled('meta-encaminhada'),
 };
 
 function render(name: TemplateName, subject: string, context: object): RenderedEmail {
@@ -75,4 +84,12 @@ export function goalDigestEmail(digest: GoalDigest): RenderedEmail {
 
 export function blockedReportEmail(report: BlockedReportNotice): RenderedEmail {
   return render('relatorio-bloqueado', TEXTS.blocked(report.projeto), report);
+}
+
+export function forwardedGoalEmail(notice: ForwardedGoalNotice): RenderedEmail {
+  return render('meta-encaminhada', TEXTS.forwarded(notice.numero, notice.projeto), {
+    meta: `meta ${notice.numero} do ${notice.projeto}`,
+    equipe: notice.equipe,
+    url: notice.url,
+  });
 }

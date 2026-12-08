@@ -55,6 +55,9 @@ export const INSTRUMENT_READERS = [
   Perfil.ADMINISTRATIVO_FINANCEIRO,
 ];
 
+/** A captação vê só a lista, a ficha e a situação dos instrumentos; metas, atividades e arquivos não. */
+const INSTRUMENT_CARD_READERS = [...INSTRUMENT_READERS, Perfil.CAPTACAO];
+
 function actorOf(user: ValidSession, res: Response): Actor {
   return { usuarioId: user.usuarioId, correlationId: String(res.locals.correlationId ?? '') };
 }
@@ -69,21 +72,21 @@ export class InstrumentsController {
   ) {}
 
   @Get()
-  @Profiles(...INSTRUMENT_READERS)
+  @Profiles(...INSTRUMENT_CARD_READERS)
   @ApiOkResponse({ type: [InstrumentResponse] })
   list(@Query() query: ListInstrumentsQuery): Promise<InstrumentResponse[]> {
     return this.instruments.list(query.ativo);
   }
 
   @Get(':id')
-  @Profiles(...INSTRUMENT_READERS)
+  @Profiles(...INSTRUMENT_CARD_READERS)
   @ApiOkResponse({ type: InstrumentResponse })
   get(@Param('id', ParseUUIDPipe) id: string): Promise<InstrumentResponse> {
     return this.instruments.get(id);
   }
 
   @Post()
-  @Profiles(Perfil.PRESIDENCIA_GESTAO)
+  @Profiles(Perfil.PRESIDENCIA_GESTAO, Perfil.CAPTACAO)
   @ApiCreatedResponse({ type: SavedInstrumentResponse })
   @ApiConflictResponse({ description: 'INSTRUMENT_CODE_TAKEN' })
   create(
@@ -110,7 +113,7 @@ export class InstrumentsController {
   }
 
   @Patch(':id/situation')
-  @Profiles(Perfil.PRESIDENCIA_GESTAO, Perfil.ADMINISTRACAO_SISTEMA)
+  @Profiles(Perfil.PRESIDENCIA_GESTAO, Perfil.ADMINISTRACAO_SISTEMA, Perfil.CAPTACAO)
   @ApiOkResponse({ type: InstrumentResponse })
   @ApiConflictResponse({ description: 'Versão desatualizada: outra pessoa alterou o instrumento' })
   changeSituation(

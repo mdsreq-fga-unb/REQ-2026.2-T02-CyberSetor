@@ -31,6 +31,7 @@ import {
   ProjectResponse,
   UpdateProjectDto,
 } from './projects.dto.js';
+import { ProjectOverviewResponse } from './project-overview.dto.js';
 import { ReportPreviewQueryDto, ReportPreviewResponse } from './report-preview.dto.js';
 import { ProjectsService } from './projects.service.js';
 
@@ -82,6 +83,14 @@ export class ProjectsController {
   @ApiOkResponse({ type: ProjectResponse })
   get(@Param('id', ParseUUIDPipe) id: string): Promise<ProjectResponse> {
     return this.projects.get(id);
+  }
+
+  @Get('projects/:projectId/overview')
+  @Profiles(...INSTRUMENT_READERS)
+  @ApiOkResponse({ type: ProjectOverviewResponse })
+  @ApiNotFoundResponse({ description: 'Projeto não encontrado' })
+  overview(@Param('projectId', ParseUUIDPipe) projectId: string): Promise<ProjectOverviewResponse> {
+    return this.projects.overview(projectId);
   }
 
   @Get('projects/:id/report-preview')

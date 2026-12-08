@@ -1,5 +1,5 @@
 import { ModalidadeAfericao } from '../generated/prisma/enums.js';
-import { missingFields } from './goal-completion.js';
+import { draftFields, missingFields } from './goal-completion.js';
 
 const complete = {
   indicador: 'Participantes com frequência mínima de 70%',
@@ -29,5 +29,30 @@ describe('completude da meta', () => {
     expect(
       missingFields({ ...complete, modalidadeAfericao: ModalidadeAfericao.QUALITATIVA }),
     ).toEqual([]);
+  });
+});
+
+describe('rascunho na folha', () => {
+  const vazia = {
+    indicador: null,
+    modalidadeAfericao: null,
+    parametroPlanejado: null,
+    formaComprovacao: null,
+    periodoInicio: null,
+    periodoFim: null,
+  };
+
+  it('meta com etapas nao fica em rascunho pelos campos dela', () => {
+    expect(draftFields({ ...vazia, etapas: 2 })).toEqual([]);
+  });
+
+  it('a etapa e a meta sem etapas seguem a regra dos campos', () => {
+    expect(draftFields({ ...vazia, etapas: 0 })).toEqual([
+      'indicador',
+      'formaComprovacao',
+      'periodoInicio',
+      'periodoFim',
+    ]);
+    expect(draftFields({ ...complete, etapas: 0 })).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { CampoInscricao, SituacaoInscricao } from '../generated/prisma/enums.js';
+import type { Answers } from './questions.js';
 import { ageOn, birthDateProblem } from '../public-registrations/participant-data.js';
 import { termVersion } from './term.js';
 import type { AdmissionRules } from './admission.js';
@@ -100,6 +101,7 @@ export interface EnrollmentInput {
   autorizaImagem: boolean;
   guardian: Guardian | null;
   termo: string | null;
+  respostas: Answers;
   /** Quem registrou a inscrição presencial; nulo no formulário público. */
   criadoPorId?: string;
   /** Cria ou completa o cadastro do participante depois das checagens de repetição e vaga. */
@@ -146,6 +148,7 @@ export async function enroll(
       responsavelTelefone: input.guardian?.telefone ?? null,
       termoAceito: input.termo,
       termoAceitoEm: input.termo ? new Date() : null,
+      respostas: input.respostas,
       criadoPorId: input.criadoPorId ?? null,
     },
   });

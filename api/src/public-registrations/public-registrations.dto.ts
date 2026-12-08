@@ -4,6 +4,7 @@ import {
   IsBoolean,
   IsEmail,
   IsNotEmpty,
+  IsObject,
   IsString,
   Matches,
   MaxLength,
@@ -12,6 +13,7 @@ import {
 } from 'class-validator';
 import { trimString } from '../common/trim.js';
 import { CampoInscricao, SituacaoInscricao } from '../generated/prisma/enums.js';
+import { PublicQuestionResponse } from '../registrations/questions.dto.js';
 import { toDigits, toLowerTrim, toPhoneDigits } from './participant-data.js';
 
 const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -114,6 +116,16 @@ export class SubmitRegistrationDto {
   @IsString()
   @Matches(PHONE, { message: 'responsavelTelefone deve ter DDD e número, com 10 ou 11 dígitos' })
   responsavelTelefone?: string;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description:
+      'Respostas às perguntas da atividade, pelo id da pergunta: texto, data AAAA-MM-DD, opção, lista de opções ou sim/não',
+  })
+  @ValidateIf(sent)
+  @IsObject()
+  respostas?: Record<string, unknown>;
 }
 
 export class PublicActivityResponse {
@@ -205,6 +217,9 @@ export class PublicFormResponse {
 
   @ApiProperty({ nullable: true, example: '61999998888', description: 'WhatsApp do Instituto' })
   contatoWhatsapp!: string | null;
+
+  @ApiProperty({ type: [PublicQuestionResponse], description: 'Perguntas ativas, pela ordem' })
+  perguntas!: PublicQuestionResponse[];
 }
 
 export class SubmittedRegistrationResponse {

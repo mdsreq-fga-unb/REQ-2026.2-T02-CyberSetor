@@ -17,6 +17,8 @@ interface Timeline {
   projeto: { codigo: string; inicio: string };
   pendencias: { metas: number; vencendo: number; vencidas: number; semResponsavel: number };
   metas: {
+    ordem: number;
+    numero: string;
     objetivo: string;
     periodoFim: string | null;
     alerta: string | null;
@@ -29,6 +31,8 @@ interface Timeline {
     descricao: string;
     situacao: string;
     metas: {
+      ordem: number;
+      numero: string;
       objetivo: string;
       projetoCodigo: string;
       rascunho: boolean;
@@ -155,9 +159,16 @@ describe('Linha do tempo do projeto (e2e)', () => {
       situacao: 'CONCLUIDA',
     });
 
+    let criados = 0;
     const requisito = async (descricao: string, metaIds: string[]) => {
+      // A lista ordena por criacao; sem horas distintas o empate cairia no id aleatorio.
+      criados += 1;
       const row = await prisma.requisitoInstrumento.create({
-        data: { instrumentoId: instrumento.id, descricao },
+        data: {
+          instrumentoId: instrumento.id,
+          descricao,
+          criadoEm: new Date(Date.UTC(2026, 0, 1, 0, 0, criados)),
+        },
       });
       for (const metaId of metaIds) {
         await prisma.metaRequisito.create({ data: { metaId, requisitoId: row.id } });
@@ -270,5 +281,156 @@ describe('Linha do tempo do projeto (e2e)', () => {
   it('responde 404 para projeto inexistente e 400 para id inválido', async () => {
     await get('00000000-0000-4000-8000-000000000000', Perfil.PRESIDENCIA_GESTAO).expect(404);
     await get('nao-e-uuid', Perfil.PRESIDENCIA_GESTAO).expect(400);
+  });
+
+  describe('número da meta e da etapa', () => {
+    let comEtapas: string;
+    let vizinha: string;
+
+    beforeAll(async () => {
+      const instrumento = await prisma.instrumento.create({
+        data: {
+          tipo: TipoInstrumento.PARCERIA,
+          orgaoConcedente: 'Secretaria de Cultura',
+          numeroProcesso: 'P-NUMERO',
+          valorGlobal: '50000.00',
+          dataCelebracao: new Date('2026-01-05T00:00:00.000Z'),
+          vigenciaInicio: new Date('2026-01-10T00:00:00.000Z'),
+          vigenciaFim: new Date('2027-12-31T00:00:00.000Z'),
+        },
+      });
+      const parte = async (codigo: string) =>
+        prisma.projeto.create({
+          data: {
+            instrumentoId: instrumento.id,
+            coordenadorId: ids[Perfil.NUCLEO_PEDAGOGICO],
+            codigo,
+            titulo: `Projeto ${codigo}`,
+            inicio: new Date('2026-02-01T00:00:00.000Z'),
+            fim: new Date('2027-11-30T00:00:00.000Z'),
+          },
+        });
+      comEtapas = (await parte('N01')).id;
+      vizinha = (await parte('N02')).id;
+      const meta = async (ordem: number, objetivo: string, metaPaiId: string | null = null) =>
+        prisma.meta.create({
+          data: {
+            projetoId: comEtapas,
+            metaPaiId,
+            ordem,
+            origem: 'EDITAL',
+            objetivo,
+            descricao: objetivo,
+          },
+        });
+      const semEtapas = await meta(2, 'Meta sem etapas');
+      const mae = await meta(4, 'Meta com etapa');
+      const etapa = await meta(1, 'Primeira etapa', mae.id);
+      const segunda = await meta(2, 'Segunda etapa', mae.id);
+      const depois = await meta(5, 'Meta depois das etapas');
+      const requisito = await prisma.requisitoInstrumento.create({
+        data: { instrumentoId: instrumento.id, descricao: 'Exigencia com etapa' },
+      });
+      for (const metaId of [depois.id, segunda.id, etapa.id, mae.id, semEtapas.id]) {
+        await prisma.metaRequisito.create({ data: { metaId, requisitoId: requisito.id } });
+      }
+    });
+
+    it('numera a etapa pela meta mãe nas metas do projeto e na exigência vista de outro projeto', async () => {
+      const proprio = (await get(comEtapas, Perfil.PRESIDENCIA_GESTAO).expect(200))
+        .body as Timeline;
+      expect(
+        Object.fromEntries(proprio.metas.map((goal) => [goal.objetivo, [goal.numero, goal.ordem]])),
+      ).toEqual({
+        'Meta sem etapas': ['2', 2],
+        'Meta com etapa': ['4', 4],
+        'Primeira etapa': ['4.1', 1],
+        'Segunda etapa': ['4.2', 2],
+        'Meta depois das etapas': ['5', 5],
+      });
+      const outro = (await get(vizinha, Perfil.PRESIDENCIA_GESTAO).expect(200)).body as Timeline;
+      expect(
+        Object.fromEntries(
+          outro.requisitos[0].metas.map((goal) => [
+            goal.objetivo,
+            [goal.numero, goal.projetoCodigo],
+          ]),
+        ),
+      ).toMatchObject({ 'Primeira etapa': ['4.1', 'N01'], 'Meta sem etapas': ['2', 'N01'] });
+    });
+
+    it('põe a meta antes das etapas dela e as etapas pelo número, nas metas e na exigência', async () => {
+      const proprio = (await get(comEtapas, Perfil.PRESIDENCIA_GESTAO).expect(200))
+        .body as Timeline;
+      expect(proprio.metas.map((goal) => goal.numero)).toEqual(['2', '4', '4.1', '4.2', '5']);
+      const outro = (await get(vizinha, Perfil.PRESIDENCIA_GESTAO).expect(200)).body as Timeline;
+      expect(outro.requisitos[0].metas.map((goal) => goal.numero)).toEqual([
+        '2',
+        '4',
+        '4.1',
+        '4.2',
+        '5',
+      ]);
+    });
+  });
+
+  describe('mesmo número em projetos diferentes', () => {
+    let segundo: string;
+
+    beforeAll(async () => {
+      const instrumento = await prisma.instrumento.create({
+        data: {
+          tipo: TipoInstrumento.PARCERIA,
+          orgaoConcedente: 'Secretaria de Cultura',
+          numeroProcesso: 'P-DESEMPATE',
+          valorGlobal: '50000.00',
+          dataCelebracao: new Date('2026-01-05T00:00:00.000Z'),
+          vigenciaInicio: new Date('2026-01-10T00:00:00.000Z'),
+          vigenciaFim: new Date('2027-12-31T00:00:00.000Z'),
+        },
+      });
+      const parte = async (codigo: string) =>
+        prisma.projeto.create({
+          data: {
+            instrumentoId: instrumento.id,
+            coordenadorId: ids[Perfil.NUCLEO_PEDAGOGICO],
+            codigo,
+            titulo: `Projeto ${codigo}`,
+            inicio: new Date('2026-02-01T00:00:00.000Z'),
+            fim: new Date('2027-11-30T00:00:00.000Z'),
+          },
+        });
+      const b01 = await parte('B01');
+      const a01 = await parte('A01');
+      segundo = b01.id;
+      // Pelo id a B01 viria antes: só o código do projeto põe a A01 na frente.
+      const meta = async (id: string, projetoId: string) =>
+        prisma.meta.create({
+          data: {
+            id,
+            projetoId,
+            ordem: 1,
+            origem: 'EDITAL',
+            objetivo: 'Meta 1',
+            descricao: 'Meta 1',
+          },
+        });
+      const daB01 = await meta('00000000-0000-4000-8000-000000000001', b01.id);
+      const daA01 = await meta('ffffffff-ffff-4fff-bfff-ffffffffffff', a01.id);
+      const requisito = await prisma.requisitoInstrumento.create({
+        data: { instrumentoId: instrumento.id, descricao: 'Exigencia de dois projetos' },
+      });
+      for (const metaId of [daB01.id, daA01.id]) {
+        await prisma.metaRequisito.create({ data: { metaId, requisitoId: requisito.id } });
+      }
+    });
+
+    it('a exigência desempata o mesmo número pelo código do projeto', async () => {
+      const body = (await get(segundo, Perfil.PRESIDENCIA_GESTAO).expect(200)).body as Timeline;
+      expect(body.requisitos[0].metas.map((goal) => [goal.projetoCodigo, goal.numero])).toEqual([
+        ['A01', '1'],
+        ['B01', '1'],
+      ]);
+    });
   });
 });

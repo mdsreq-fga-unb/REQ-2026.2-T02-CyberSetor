@@ -180,6 +180,7 @@ describe('Formulário público de inscrição (e2e)', () => {
       prazoInscricao: null,
       prazoHora: null,
       contatoWhatsapp: null,
+      perguntas: [],
     });
   });
 

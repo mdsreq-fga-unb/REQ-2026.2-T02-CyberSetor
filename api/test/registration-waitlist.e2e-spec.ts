@@ -342,7 +342,35 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
     const confirmada = await confirmar(Perfil.NUCLEO_PEDAGOGICO, await idDe(1)).expect(409);
     expect((confirmada.body as { code: string }).code).toBe('NOT_IN_WAITLIST');
     await confirmar(Perfil.NUCLEO_PEDAGOGICO, '00000000-0000-4000-8000-000000000000').expect(404);
-    await confirmar(Perfil.PRESIDENCIA_GESTAO, await idDe(2)).expect(403);
+    await confirmar(Perfil.ADMINISTRATIVO_FINANCEIRO, await idDe(2)).expect(403);
+  });
+
+  it('a gestao confirma da espera numa vaga livre, com a trilha no seu nome', async () => {
+    await prisma.configuracaoInscricao.update({
+      where: { atividadeId },
+      data: { promocaoAutomatica: false },
+    });
+    await inscrever(1, SituacaoInscricao.CONFIRMADA);
+    await inscrever(2, SituacaoInscricao.LISTA_ESPERA);
+    const idDoSegundo = (
+      await prisma.inscricao.findFirstOrThrow({
+        where: { participante: { email: 'pessoa2@exemplo.com' } },
+      })
+    ).id;
+
+    const res = await server()
+      .post(`${listPath()}/${idDoSegundo}/confirmation`)
+      .set('Authorization', `Bearer ${tokens[Perfil.PRESIDENCIA_GESTAO]}`)
+      .expect(200);
+
+    expect((res.body as ListBody).inscricoes.map((i) => [i.nome, i.situacao])).toEqual([
+      ['Pessoa 1', 'CONFIRMADA'],
+      ['Pessoa 2', 'CONFIRMADA'],
+    ]);
+    const trilha = await prisma.trilhaAuditoria.findFirstOrThrow({
+      where: { acao: 'REGISTRATION_CONFIRMED_FROM_WAITLIST', entidadeId: idDoSegundo },
+    });
+    expect(trilha.usuarioId).toBe(ids[Perfil.PRESIDENCIA_GESTAO]);
   });
 
   describe('cancelamento ou desistencia', () => {
@@ -486,12 +514,24 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
         '00000000-0000-4000-8000-000000000000',
         PEDIDO,
       ).expect(404);
-      await cancelar(Perfil.PRESIDENCIA_GESTAO, await idDe(2), PEDIDO).expect(403);
+      await cancelar(Perfil.ADMINISTRATIVO_FINANCEIRO, await idDe(2), PEDIDO).expect(403);
       expect(await prisma.inscricao.count({ where: { situacao: 'CANCELADA' } })).toBe(1);
+    });
+
+    it('a gestao cancela a inscricao, com a trilha no seu nome', async () => {
+      await cancelar(Perfil.PRESIDENCIA_GESTAO, await idDe(1), PEDIDO).expect(200);
+
+      const trilha = await prisma.trilhaAuditoria.findFirstOrThrow({
+        where: { acao: 'REGISTRATION_CANCELLED', entidadeId: await idDe(1) },
+      });
+      expect(trilha.usuarioId).toBe(ids[Perfil.PRESIDENCIA_GESTAO]);
+      expect(
+        (await prisma.inscricao.findUniqueOrThrow({ where: { id: await idDe(1) } })).situacao,
+      ).toBe('CANCELADA');
     });
   });
 
-  it('lista os inscritos ao Nucleo, com busca, menor e responsavel; os demais veem so os totais', async () => {
+  it('lista os inscritos ao Nucleo e a gestao, com busca, menor e responsavel; os demais veem so os totais', async () => {
     await inscrever(1, SituacaoInscricao.CONFIRMADA);
     await inscrever(2, SituacaoInscricao.CONFIRMADA, true);
     await inscrever(3, SituacaoInscricao.LISTA_ESPERA);
@@ -524,11 +564,14 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
       ['Pessoa 3', 0],
     ]);
 
+    const daGestao = (await as(Perfil.PRESIDENCIA_GESTAO).get(listPath()).expect(200))
+      .body as ListBody;
+    expect(daGestao.inscricoes.map((i) => i.nome)).toEqual(lista.inscricoes.map((i) => i.nome));
     for (const perfil of [
-      Perfil.PRESIDENCIA_GESTAO,
       Perfil.ADMINISTRATIVO_FINANCEIRO,
       Perfil.CONCEDENTE_AUDITORIA,
       Perfil.ADMINISTRACAO_SISTEMA,
+      Perfil.CAPTACAO,
     ]) {
       await as(perfil).get(listPath()).expect(403);
     }
@@ -636,7 +679,25 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
         'confirmation',
       ).expect(409);
       expect((repetida.body as { code: string }).code).toBe('NOT_CONFIRMED');
-      await acao('delete', Perfil.PRESIDENCIA_GESTAO, await idDe(3), 'confirmation').expect(403);
+      await acao('delete', Perfil.ADMINISTRATIVO_FINANCEIRO, await idDe(3), 'confirmation').expect(
+        403,
+      );
+    });
+
+    it('a gestao desfaz a confirmacao, com a trilha no seu nome', async () => {
+      await inscrever(1, SituacaoInscricao.LISTA_ESPERA);
+      const id = await idDe(1);
+      await acao('post', Perfil.NUCLEO_PEDAGOGICO, id, 'confirmation').expect(200);
+
+      await acao('delete', Perfil.PRESIDENCIA_GESTAO, id, 'confirmation').expect(200);
+
+      const trilha = await prisma.trilhaAuditoria.findFirstOrThrow({
+        where: { acao: 'REGISTRATION_UNCONFIRMED', entidadeId: id },
+      });
+      expect(trilha.usuarioId).toBe(ids[Perfil.PRESIDENCIA_GESTAO]);
+      expect((await prisma.inscricao.findUniqueOrThrow({ where: { id } })).situacao).toBe(
+        'LISTA_ESPERA',
+      );
     });
 
     it('a vaga liberada nao anda a espera sozinha, e menos vagas nao tiram a confirmada', async () => {
@@ -705,13 +766,31 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
         'REGISTRATION_CONTACTED',
         'REGISTRATION_CONTACT_CLEARED',
       ]);
-      await acao('put', Perfil.PRESIDENCIA_GESTAO, id, 'contact').expect(403);
+      await acao('put', Perfil.ADMINISTRATIVO_FINANCEIRO, id, 'contact').expect(403);
       await acao(
         'put',
         Perfil.NUCLEO_PEDAGOGICO,
         '00000000-0000-4000-8000-000000000000',
         'contact',
       ).expect(404);
+    });
+
+    it('a gestao marca e limpa o contato, com a trilha no seu nome', async () => {
+      await inscrever(1, SituacaoInscricao.LISTA_ESPERA);
+      const id = await idDe(1);
+
+      await acao('put', Perfil.PRESIDENCIA_GESTAO, id, 'contact').expect(200);
+      expect(
+        (await prisma.inscricao.findUniqueOrThrow({ where: { id } })).contatoEm,
+      ).not.toBeNull();
+      await acao('delete', Perfil.PRESIDENCIA_GESTAO, id, 'contact').expect(200);
+      expect((await prisma.inscricao.findUniqueOrThrow({ where: { id } })).contatoEm).toBeNull();
+
+      const trilhas = await prisma.trilhaAuditoria.findMany({ where: { entidadeId: id } });
+      expect(trilhas.map((t) => [t.acao, t.usuarioId]).sort()).toEqual([
+        ['REGISTRATION_CONTACTED', ids[Perfil.PRESIDENCIA_GESTAO]],
+        ['REGISTRATION_CONTACT_CLEARED', ids[Perfil.PRESIDENCIA_GESTAO]],
+      ]);
     });
   });
 });

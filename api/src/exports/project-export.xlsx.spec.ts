@@ -12,7 +12,7 @@ const DATA: ProjectExportData = {
   geradoEm: new Date('2025-07-01T13:00:00Z'),
   metas: [
     {
-      ordem: 1,
+      numero: '1',
       origem: 'EDITAL',
       objetivo: '=HYPERLINK("http://exemplo.test")',
       descricao: 'Formar 100 pessoas',
@@ -71,7 +71,7 @@ describe('buildProjectExportXlsx (RF38, CA-13.1)', () => {
 
   it('guarda números como número e texto que pareceria fórmula como texto', async () => {
     const sheet = await load(DATA);
-    const meta = rowStarting(sheet, 1);
+    const meta = rowStarting(sheet, '1');
     expect(meta?.getCell(3).value).toBe('=HYPERLINK("http://exemplo.test")');
     expect(meta?.getCell(3).formula).toBeUndefined();
     expect(meta?.getCell(14).value).toBe(90.5);

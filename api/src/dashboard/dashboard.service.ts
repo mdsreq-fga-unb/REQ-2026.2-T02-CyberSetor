@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { deadlineAlert, DEADLINE_WARNING_DAYS, todayInBrasilia } from '../goals/goal-deadline.js';
+import { compareGoalNumber, goalNumber } from '../goals/goal-steps.js';
 import { Perfil, SituacaoInscricao, SituacaoMeta } from '../generated/prisma/enums.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { INSTRUMENT_READERS } from '../instruments/instruments.controller.js';
@@ -25,6 +26,7 @@ const PROJECT_REF = { select: { id: true, codigo: true, titulo: true, instrument
 const GOAL_REF = {
   id: true,
   ordem: true,
+  metaPai: { select: { ordem: true } },
   objetivo: true,
   periodoFim: true,
   situacao: true,
@@ -48,6 +50,24 @@ function addDays(iso: string, days: number): string {
   return isoDate(date);
 }
 
+function deadline(row: GoalRow): number {
+  return row.periodoFim?.getTime() ?? Infinity;
+}
+
+/** Ordem do plano; o mesmo número em projetos diferentes vai pelo código do projeto. */
+function planOrder(a: GoalRow, b: GoalRow): number {
+  return (
+    compareGoalNumber(a, b) ||
+    a.projeto.codigo.localeCompare(b.projeto.codigo) ||
+    a.id.localeCompare(b.id)
+  );
+}
+
+/** Do prazo mais próximo ao mais distante, sem prazo por último; no empate, a ordem do plano. */
+function byDeadline(a: GoalRow, b: GoalRow): number {
+  return deadline(a) - deadline(b) || planOrder(a, b);
+}
+
 function projectRef(row: ProjectRefResponse): ProjectRefResponse {
   return { id: row.id, codigo: row.codigo, titulo: row.titulo, instrumentoId: row.instrumentoId };
 }
@@ -57,6 +77,7 @@ function goalRef(row: GoalRow, today: string): GoalRefResponse {
   return {
     metaId: row.id,
     ordem: row.ordem,
+    numero: goalNumber(row.ordem, row.metaPai),
     objetivo: row.objetivo,
     periodoFim,
     alerta: deadlineAlert(periodoFim, row.situacao, today),
@@ -130,24 +151,10 @@ export class DashboardService {
       this.prisma.meta.count({ where: unowned }),
       this.prisma.configuracaoInscricao.count({ where: openRegistration }),
       this.prisma.atividade.count({ where: upcoming }),
-      this.prisma.meta.findMany({
-        where: dueSoon,
-        select: GOAL_REF,
-        orderBy: [{ periodoFim: 'asc' }, { ordem: 'asc' }],
-        take: LIST_SIZE.prazos,
-      }),
-      this.prisma.meta.findMany({
-        where: overdue,
-        select: GOAL_REF,
-        orderBy: [{ periodoFim: 'desc' }, { ordem: 'asc' }],
-        take: LIST_SIZE.prazos,
-      }),
-      this.prisma.meta.findMany({
-        where: unowned,
-        select: GOAL_REF,
-        orderBy: [{ periodoFim: { sort: 'asc', nulls: 'last' } }, { ordem: 'asc' }],
-        take: LIST_SIZE.semResponsavel,
-      }),
+      // Sem limite no banco: o corte vem depois da ordem do plano, que o banco não aplica.
+      this.prisma.meta.findMany({ where: dueSoon, select: GOAL_REF }),
+      this.prisma.meta.findMany({ where: overdue, select: GOAL_REF }),
+      this.prisma.meta.findMany({ where: unowned, select: GOAL_REF }),
       this.prisma.atividade.findMany({
         where: upcoming,
         select: {
@@ -196,11 +203,13 @@ export class DashboardService {
     ]);
 
     // Vencidas mais recentes primeiro na seleção; na tela, do prazo mais antigo ao mais próximo.
-    const dueSoonShown = vencendo.slice(
-      0,
-      Math.max(DUE_SOON_SLOTS, LIST_SIZE.prazos - vencidas.length),
-    );
-    const overdueShown = vencidas.slice(0, LIST_SIZE.prazos - dueSoonShown.length).reverse();
+    const recentOverdue = vencidas.sort((a, b) => deadline(b) - deadline(a) || planOrder(a, b));
+    const dueSoonShown = vencendo
+      .sort(byDeadline)
+      .slice(0, Math.max(DUE_SOON_SLOTS, LIST_SIZE.prazos - recentOverdue.length));
+    const overdueShown = recentOverdue
+      .slice(0, LIST_SIZE.prazos - dueSoonShown.length)
+      .sort(byDeadline);
     const prazos = [...overdueShown, ...dueSoonShown].slice(0, LIST_SIZE.prazos);
 
     return {
@@ -214,7 +223,10 @@ export class DashboardService {
         atividadesProximas,
       },
       prazos: prazos.map((row) => goalRef(row, today)),
-      semResponsavel: semResponsavel.map((row) => goalRef(row, today)),
+      semResponsavel: semResponsavel
+        .sort(byDeadline)
+        .slice(0, LIST_SIZE.semResponsavel)
+        .map((row) => goalRef(row, today)),
       proximasAtividades: atividades.map((row) => ({
         id: row.id,
         titulo: row.titulo,

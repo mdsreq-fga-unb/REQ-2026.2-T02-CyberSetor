@@ -322,6 +322,7 @@ export class CreateAssistedRegistrationDto extends IntersectionType(
     'autorizaImagem',
     'responsavelNome',
     'responsavelTelefone',
+    'respostas',
   ] as const),
 ) {
   @ApiPropertyOptional({

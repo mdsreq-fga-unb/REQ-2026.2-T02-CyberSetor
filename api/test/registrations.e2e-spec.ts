@@ -478,7 +478,11 @@ describe('Configuração da inscrição da atividade (e2e)', () => {
 
     await as(Perfil.ADMINISTRATIVO_FINANCEIRO).post(path(), VALID).expect(403);
     await as(Perfil.ADMINISTRATIVO_FINANCEIRO).patch(path(), { versao: 1, vagas: 5 }).expect(403);
-    for (const perfil of [Perfil.CONCEDENTE_AUDITORIA, Perfil.ADMINISTRACAO_SISTEMA]) {
+    for (const perfil of [
+      Perfil.CAPTACAO,
+      Perfil.CONCEDENTE_AUDITORIA,
+      Perfil.ADMINISTRACAO_SISTEMA,
+    ]) {
       await as(perfil).get(path()).expect(403);
       await as(perfil).patch(path(), { versao: 1, vagas: 5 }).expect(403);
     }

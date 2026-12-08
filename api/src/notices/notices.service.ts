@@ -18,8 +18,10 @@ import {
 import { INSTRUMENT_READERS } from '../instruments/instruments.controller.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ReportPendencia } from '../reports/report-finalization.js';
+import { goalNumber } from '../goals/goal-steps.js';
 import {
   blockedReportEmail,
+  forwardedGoalEmail,
   goalDigestEmail,
   type GoalDigest,
   type GoalLine,
@@ -42,6 +44,7 @@ const PROJECT = {
 const GOAL = {
   id: true,
   ordem: true,
+  metaPai: { select: { ordem: true } },
   periodoFim: true,
   situacao: true,
   responsavel: RECIPIENT,
@@ -77,6 +80,13 @@ export interface BlockedReport {
   autorId: string;
 }
 
+export interface ForwardedGoal {
+  metaId: string;
+  versao: number;
+  /** Quem encaminhou já sabe e não recebe o e-mail. */
+  autorId: string;
+}
+
 const PENDENCY_LABEL: Record<ReportPendencia['motivo'], string> = {
   SEM_RESULTADO_REGISTRADO: 'sem resultado registrado',
   SEM_JUSTIFICATIVA: 'sem justificativa',
@@ -104,8 +114,8 @@ function active(...people: (Recipient | null)[]): Recipient[] {
   return [...unique.values()];
 }
 
-function goalLabel(goal: Pick<GoalRow, 'ordem' | 'projeto'>): string {
-  return `${goal.projeto.codigo}, meta ${goal.ordem}`;
+function goalLabel(goal: Pick<GoalRow, 'ordem' | 'metaPai' | 'projeto'>): string {
+  return `${goal.projeto.codigo}, meta ${goalNumber(goal.ordem, goal.metaPai)}`;
 }
 
 function linesOf(items: DigestItem[], tipo: TipoAvisoEmail): GoalLine[] {
@@ -173,7 +183,7 @@ export class NoticesService {
             projeto: project.codigo,
             periodo: `${brazilianDate(report.from)} a ${brazilianDate(report.to)}`,
             pendencias: report.pendencias.map(
-              ({ ordem, motivo }) => `Meta ${ordem}: ${PENDENCY_LABEL[motivo]}.`,
+              ({ numero, motivo }) => `Meta ${numero}: ${PENDENCY_LABEL[motivo]}.`,
             ),
             url: this.projectUrl(project, 'relatorios'),
           }),
@@ -184,7 +194,42 @@ export class NoticesService {
     }
   }
 
-  private projectUrl(project: ProjectRow, tab: 'prazos' | 'relatorios'): string | null {
+  /** Nunca lança: o encaminhamento não depende do aviso. */
+  async goalForwarded({ metaId, versao, autorId }: ForwardedGoal): Promise<void> {
+    try {
+      const goal = await this.prisma.meta.findUniqueOrThrow({
+        where: { id: metaId },
+        select: {
+          ...GOAL,
+          setor: { select: { nome: true } },
+        },
+      });
+      const equipe = goal.setor?.nome;
+      if (!equipe) return;
+      const numero = goalNumber(goal.ordem, goal.metaPai);
+      for (const usuario of active(goal.responsavel).filter((person) => person.id !== autorId)) {
+        const item: NoticeItem = {
+          chave: `${TipoAvisoEmail.ENCAMINHAMENTO}:${goal.id}:${versao}:${usuario.id}`,
+          tipo: TipoAvisoEmail.ENCAMINHAMENTO,
+          usuario,
+          projetoId: goal.projeto.id,
+          metaId: goal.id,
+        };
+        await this.deliver([item], TipoAvisoEmail.ENCAMINHAMENTO, () =>
+          forwardedGoalEmail({
+            projeto: goal.projeto.codigo,
+            numero,
+            equipe,
+            url: this.projectUrl(goal.projeto, 'metas'),
+          }),
+        );
+      }
+    } catch (error) {
+      this.logger.error(`Aviso de encaminhamento não registrado: ${String(error)}`);
+    }
+  }
+
+  private projectUrl(project: ProjectRow, tab: 'prazos' | 'relatorios' | 'metas'): string | null {
     if (!this.webUrl) return null;
     return `${this.webUrl}/instrumentos/${project.instrumentoId}/projetos/${project.id}#${tab}`;
   }

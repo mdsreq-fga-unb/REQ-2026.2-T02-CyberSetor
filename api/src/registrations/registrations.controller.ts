@@ -79,9 +79,9 @@ export class RegistrationsController {
     return this.registrations.update(id, body, actorOf(user, res));
   }
 
-  /** Inscrição presencial assistida: restrita ao Núcleo Pedagógico (CA-08.1, RF13, RNF04). */
+  /** Inscrição presencial assistida: Núcleo Pedagógico e Gestão (RF13, RNF04). */
   @Post('assisted')
-  @Profiles(Perfil.NUCLEO_PEDAGOGICO)
+  @Profiles(Perfil.NUCLEO_PEDAGOGICO, Perfil.PRESIDENCIA_GESTAO)
   @ApiCreatedResponse({ type: AssistedRegistrationResponse })
   @ApiBadRequestResponse({
     description:
@@ -94,6 +94,6 @@ export class RegistrationsController {
     @CurrentUser() user: ValidSession,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AssistedRegistrationResponse> {
-    return this.assisted.create(id, body, actorOf(user, res));
+    return this.assisted.create(id, body, actorOf(user, res), user.perfil);
   }
 }

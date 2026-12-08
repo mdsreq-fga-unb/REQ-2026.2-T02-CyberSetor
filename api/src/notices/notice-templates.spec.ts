@@ -1,4 +1,4 @@
-import { blockedReportEmail, goalDigestEmail } from './notice-templates.js';
+import { blockedReportEmail, forwardedGoalEmail, goalDigestEmail } from './notice-templates.js';
 
 const line = (texto: string, url: string | null = null) => ({ texto, url });
 const EMPTY = { avisos: [], vencidas: [], vencendo: [], semResponsavel: [] };
@@ -45,6 +45,7 @@ describe('modelos de e-mail', () => {
         pendencias: ['x'],
         url: 'https://app.test/p1',
       }),
+      forwardedGoalEmail({ projeto: 'P01', numero: '1', equipe: 'x', url: null }),
     ];
 
     for (const { html, text } of emails) {
@@ -66,5 +67,19 @@ describe('modelos de e-mail', () => {
     expect(subject).toBe('Relatório do P01 bloqueado');
     expect(text).toContain('Meta 1: sem justificativa.');
     expect(html).toContain('Abrir no CyberSetor');
+  });
+
+  it('o encaminhamento diz a meta, a nova equipe e escapa o nome dela no HTML', () => {
+    const { subject, text, html } = forwardedGoalEmail({
+      projeto: 'P01',
+      numero: '1.2',
+      equipe: 'Comunicação & <Mídia>',
+      url: 'https://app.test/p1',
+    });
+
+    expect(subject).toBe('Meta 1.2 do P01 encaminhada');
+    expect(text).toContain('A meta 1.2 do P01 passou para a equipe Comunicação & <Mídia>.');
+    expect(html).toContain('Comunicação &amp; &lt;Mídia&gt;');
+    expect(html).toContain('href="https://app.test/p1"');
   });
 });

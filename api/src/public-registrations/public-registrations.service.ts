@@ -17,6 +17,11 @@ import {
   guardianOf,
   invalid,
 } from '../registrations/enrollment.js';
+import {
+  activeQuestions,
+  answerQuestions,
+  toPublicQuestion,
+} from '../registrations/questions.service.js';
 import { lockRegistration } from '../registrations/waitlist.js';
 import { DATA_NOTICE } from './notice.js';
 import { isValidCpf } from './participant-data.js';
@@ -88,6 +93,7 @@ export class PublicRegistrationsService {
       prazoInscricao: config.prazoInscricao?.toISOString().slice(0, 10) ?? null,
       prazoHora: config.prazoHora?.toISOString().slice(11, 16) ?? null,
       contatoWhatsapp: config.contatoWhatsapp,
+      perguntas: (await activeQuestions(this.prisma, config.atividadeId)).map(toPublicQuestion),
     };
   }
 
@@ -122,6 +128,7 @@ export class PublicRegistrationsService {
       return await this.prisma.$transaction(async (tx) => {
         const regras = await lockRegistration(tx, config.atividadeId);
         if (!regras) throw this.linkNotFound();
+        const respostas = await answerQuestions(tx, config.atividadeId, data.respostas);
         const { inscricao } = await enroll(tx, {
           atividadeId: config.atividadeId,
           regras,
@@ -131,6 +138,7 @@ export class PublicRegistrationsService {
           autorizaImagem: data.autorizaImagem,
           guardian,
           termo: config.termoCompromisso,
+          respostas,
           participante: () =>
             tx.participante.create({
               data: {

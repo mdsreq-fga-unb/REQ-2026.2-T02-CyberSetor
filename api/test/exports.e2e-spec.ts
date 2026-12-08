@@ -27,6 +27,7 @@ const NAMES: Record<Perfil, string> = {
   ADMINISTRATIVO_FINANCEIRO: 'Carla Financeiro',
   CONCEDENTE_AUDITORIA: 'Davi Auditoria',
   ADMINISTRACAO_SISTEMA: 'Eva Administração',
+  CAPTACAO: 'Fábio Captação',
 };
 
 interface ErrorBody {
@@ -345,6 +346,48 @@ describe('Exportação dos dados do projeto em planilha (e2e, HU-13)', () => {
     expect(all).not.toContain('Resumo das metas');
   });
 
+  it('metas e etapas saem na ordem do plano quando só a etapa entra no período, no CSV e no XLSX', async () => {
+    await createGoal();
+    const foraDoPeriodo = await createGoal();
+    await createGoal();
+    await prisma.meta.update({
+      where: { id: foraDoPeriodo },
+      data: { periodoFim: new Date('2025-02-28T00:00:00.000Z') },
+    });
+    await as(Perfil.PRESIDENCIA_GESTAO)
+      .post(`/v1/goals/${foraDoPeriodo}/steps`, { linhas: ['Ensaios abertos'] })
+      .expect(201);
+    const query = `from=${FROM}&to=${TO}&visao=CONSOLIDADA`;
+    const numero = /^\d+(\.\d+)*$/;
+
+    const csv = await as(Perfil.PRESIDENCIA_GESTAO)
+      .get(exportPath(`${query}&formato=csv`))
+      .expect(200);
+    expect(
+      lines(csv.text)
+        .map((line) => line.split(';')[0])
+        .filter((first) => numero.test(first)),
+    ).toEqual(['1', '2.1', '3']);
+
+    const xlsx = await as(Perfil.PRESIDENCIA_GESTAO)
+      .get(exportPath(`${query}&formato=xlsx`))
+      .buffer(true)
+      .parse((response, done) => {
+        const chunks: Buffer[] = [];
+        response.on('data', (chunk: Buffer) => chunks.push(chunk));
+        response.on('end', () => done(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(xlsx.body as Parameters<ExcelJS.Xlsx['load']>[0]);
+    const primeiras: string[] = [];
+    workbook.getWorksheet('Exportação')?.eachRow((row) => {
+      const first = row.getCell(1).value;
+      if (typeof first === 'string' && numero.test(first)) primeiras.push(first);
+    });
+    expect(primeiras).toEqual(['1', '2.1', '3']);
+  });
+
   it('CA-13.6: período sem registro gera o arquivo com a legenda, a data de corte e a indicação', async () => {
     const res = await as(Perfil.PRESIDENCIA_GESTAO)
       .get(exportPath('from=2026-01-01&to=2026-01-31&visao=CONSOLIDADA'))
@@ -430,7 +473,7 @@ describe('Exportação dos dados do projeto em planilha (e2e, HU-13)', () => {
 
     let quantitativa: ExcelJS.Row | undefined;
     sheet?.eachRow((row) => {
-      if (row.getCell(1).value === 1 && row.getCell(2).value === 'Edital') quantitativa = row;
+      if (row.getCell(1).value === '1' && row.getCell(2).value === 'Edital') quantitativa = row;
     });
     expect(quantitativa?.getCell(14).value).toBe(90.5);
     expect(quantitativa?.getCell(16).value).toBe(90.5);

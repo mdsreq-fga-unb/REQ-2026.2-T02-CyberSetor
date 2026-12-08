@@ -1,8 +1,13 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Actor } from '../accounts/accounts.service.js';
 import { AuditTrailService } from '../audit/audit-trail.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { AutorTipo } from '../generated/prisma/enums.js';
+import { AutorTipo, Perfil } from '../generated/prisma/enums.js';
 import { todayInBrasilia } from '../goals/goal-deadline.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DATA_NOTICE } from '../public-registrations/notice.js';
@@ -23,6 +28,7 @@ import type {
   AssistedRegistrationResponse,
   CreateAssistedRegistrationDto,
 } from './registrations.dto.js';
+import { answerQuestions } from './questions.service.js';
 import { lockRegistration } from './waitlist.js';
 
 const CONFIG_WITH_INSTRUMENT = {
@@ -44,7 +50,24 @@ export class AssistedRegistrationsService {
     atividadeId: string,
     data: CreateAssistedRegistrationDto,
     actor: Actor,
+    perfil: Perfil,
   ): Promise<AssistedRegistrationResponse> {
+    // Reaproveitar um cadastro lê dado pessoal pelo id: a ficha completa é só do Núcleo.
+    if (data.reaproveitarParticipanteId && perfil !== Perfil.NUCLEO_PEDAGOGICO) {
+      await this.audit.record({
+        autorTipo: AutorTipo.USUARIO,
+        usuarioId: actor.usuarioId,
+        acao: 'ACCESS_DENIED',
+        entidade: 'atividade',
+        entidadeId: atividadeId,
+        depois: { operacao: 'ASSISTED_REUSE_PARTICIPANT' },
+        correlationId: actor.correlationId,
+      });
+      throw new ForbiddenException({
+        code: 'NOT_PARTICIPANT_READER',
+        message: 'Só o Núcleo Pedagógico reaproveita o cadastro de um participante.',
+      });
+    }
     const config = await this.prisma.configuracaoInscricao.findUnique({
       where: { atividadeId },
       include: CONFIG_WITH_INSTRUMENT,
@@ -123,6 +146,7 @@ export class AssistedRegistrationsService {
         assertAskedPresent(config.camposAdicionais, person.values);
         const guardian = guardianOf(person.dataNascimento, data, today);
         const chave = person.values[FIELD_OF[config.campoDuplicidade]]!;
+        const respostas = await answerQuestions(tx, atividadeId, data.respostas);
 
         const { inscricao, participanteId, posicaoEspera } = await enroll(tx, {
           atividadeId,
@@ -133,6 +157,7 @@ export class AssistedRegistrationsService {
           autorizaImagem: data.autorizaImagem,
           guardian,
           termo: config.termoCompromisso,
+          respostas,
           criadoPorId: actor.usuarioId,
           participante: async () => {
             if (existing) {

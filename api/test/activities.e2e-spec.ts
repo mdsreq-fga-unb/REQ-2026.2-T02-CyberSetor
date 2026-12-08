@@ -17,6 +17,7 @@ const NAMES: Record<Perfil, string> = {
   ADMINISTRATIVO_FINANCEIRO: 'Carla Financeiro',
   CONCEDENTE_AUDITORIA: 'Davi Auditoria',
   ADMINISTRACAO_SISTEMA: 'Eva Administração',
+  CAPTACAO: 'Fábio Captação',
 };
 
 interface ActivityBody {
@@ -400,6 +401,7 @@ describe('Atividades do projeto (e2e)', () => {
       { id: ids[Perfil.ADMINISTRATIVO_FINANCEIRO], nome: 'Carla Financeiro' },
       { id: ids[Perfil.CONCEDENTE_AUDITORIA], nome: 'Davi Auditoria' },
       { id: ids[Perfil.ADMINISTRACAO_SISTEMA], nome: 'Eva Administração' },
+      { id: ids[Perfil.CAPTACAO], nome: 'Fábio Captação' },
     ]);
   });
 
@@ -521,7 +523,11 @@ describe('Atividades do projeto (e2e)', () => {
       .get('/v1/activities/eligible-responsibles')
       .expect(403);
 
-    for (const perfil of [Perfil.CONCEDENTE_AUDITORIA, Perfil.ADMINISTRACAO_SISTEMA]) {
+    for (const perfil of [
+      Perfil.CAPTACAO,
+      Perfil.CONCEDENTE_AUDITORIA,
+      Perfil.ADMINISTRACAO_SISTEMA,
+    ]) {
       await as(perfil).get(list).expect(403);
       await as(perfil).get(detail).expect(403);
       await as(perfil).post(list, valid()).expect(403);

@@ -16,14 +16,18 @@ import {
   SituacaoMeta,
 } from '../generated/prisma/enums.js';
 import { toDate } from '../instruments/instruments.service.js';
+import { NoticesService } from '../notices/notices.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { missingFields } from './goal-completion.js';
+import { draftFields } from './goal-completion.js';
 import { deadlineAlert, todayInBrasilia } from './goal-deadline.js';
 import { percentOf, plannedNumber, reachOf } from './goal-result.js';
+import { goalNumber, stepTexts } from './goal-steps.js';
 import type {
   ChangeSituationDto,
   CreateGoalDto,
+  CreateStepsDto,
   EligibleOwnerResponse,
+  ForwardGoalDto,
   GoalResponse,
   GoalResultResponse,
   RecordResultDto,
@@ -48,6 +52,7 @@ const LATEST_FIRST = [
 ] satisfies Prisma.ResultadoMetaOrderByWithRelationInput[];
 
 const WITH_REQUIREMENTS = {
+  metaPai: { select: { ordem: true } },
   resultados: { include: WITH_AUTHOR, orderBy: LATEST_FIRST, take: 1 },
   responsavel: { select: { id: true, ativo: true, pessoa: { select: { nome: true } } } },
   setor: { select: { id: true, nome: true, ativo: true } },
@@ -55,7 +60,9 @@ const WITH_REQUIREMENTS = {
     select: { requisito: { select: { id: true, referencia: true, descricao: true } } },
     orderBy: [{ requisito: { criadoEm: 'asc' } }, { requisitoId: 'asc' }],
   },
-  _count: { select: { arquivos: { where: { arquivo: { removidoEm: null } } } } },
+  _count: {
+    select: { arquivos: { where: { arquivo: { removidoEm: null } } }, etapas: true },
+  },
 } satisfies Prisma.MetaInclude;
 
 type GoalRow = Prisma.MetaGetPayload<{ include: typeof WITH_REQUIREMENTS }>;
@@ -125,12 +132,14 @@ export function toResult(row: ResultRow): GoalResultResponse {
 function toResponse(row: GoalRow): GoalResponse {
   const periodoInicio = isoDate(row.periodoInicio);
   const periodoFim = isoDate(row.periodoFim);
-  const faltantes = missingFields({ ...row, periodoInicio, periodoFim });
+  const faltantes = draftFields({ ...row, periodoInicio, periodoFim, etapas: row._count.etapas });
   return {
     id: row.id,
     versao: row.versao,
     projetoId: row.projetoId,
     ordem: row.ordem,
+    metaPaiId: row.metaPaiId,
+    numero: goalNumber(row.ordem, row.metaPai),
     origem: row.origem,
     objetivo: row.objetivo,
     descricao: row.descricao,
@@ -157,6 +166,19 @@ function toResponse(row: GoalRow): GoalResponse {
     resultado: row.resultados[0] ? toResult(row.resultados[0]) : null,
     comprovacoes: row._count.arquivos,
   };
+}
+
+/** Cada meta seguida das etapas dela; a lista continua plana. */
+export function treeOrder<T extends { id: string; metaPaiId: string | null }>(rows: T[]): T[] {
+  const steps = new Map<string, T[]>();
+  for (const row of rows) {
+    if (row.metaPaiId) steps.set(row.metaPaiId, [...(steps.get(row.metaPaiId) ?? []), row]);
+  }
+  const ordered = rows
+    .filter((row) => row.metaPaiId === null)
+    .flatMap((row) => [row, ...(steps.get(row.id) ?? [])]);
+  const placed = new Set(ordered.map((row) => row.id));
+  return [...ordered, ...rows.filter((row) => !placed.has(row.id))];
 }
 
 function valuesOf(goal: GoalResponse): GoalValues {
@@ -251,6 +273,7 @@ export class GoalsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditTrailService,
+    private readonly notices: NoticesService,
   ) {}
 
   async list(projetoId: string): Promise<GoalResponse[]> {
@@ -260,10 +283,14 @@ export class GoalsService {
       include: WITH_REQUIREMENTS,
       orderBy: [{ ordem: 'asc' }, { criadoEm: 'asc' }],
     });
-    return rows.map(toResponse);
+    return treeOrder(rows).map(toResponse);
   }
 
-  async create(projetoId: string, data: CreateGoalDto, actor: Actor): Promise<GoalResponse> {
+  async create(
+    projetoId: string,
+    { metaPaiId, ...data }: CreateGoalDto,
+    actor: Actor,
+  ): Promise<GoalResponse> {
     return this.prisma.$transaction(async (tx) => {
       const project = await this.project(tx, projetoId);
       assertActive(project.instrumento);
@@ -273,33 +300,81 @@ export class GoalsService {
       await this.assertSameInstrument(tx, project.instrumentoId, values.requisitoIds);
       await this.assertOwner(tx, values.responsavelId);
       await this.assertSector(tx, values.setorId);
+      if (metaPaiId) await this.lockParent(tx, metaPaiId, projetoId);
 
-      const last = await tx.meta.aggregate({ where: { projetoId }, _max: { ordem: true } });
-      const ordem = (last._max.ordem ?? 0) + 1;
-      const row = await tx.meta.create({
-        data: {
-          ...(columns(values) as Prisma.MetaUncheckedCreateInput),
-          projetoId,
-          ordem,
-          requisitos: { create: values.requisitoIds.map((requisitoId) => ({ requisitoId })) },
-        },
-        include: WITH_REQUIREMENTS,
-      });
-      const meta = toResponse(row);
-      await this.audit.record(
-        {
-          autorTipo: AutorTipo.USUARIO,
-          usuarioId: actor.usuarioId,
-          acao: 'GOAL_CREATED',
-          entidade: 'meta',
-          entidadeId: row.id,
-          depois: { projetoId, ordem, situacao: meta.situacao, ...valuesOf(meta) },
-          correlationId: actor.correlationId,
-        },
-        tx,
-      );
-      return meta;
+      return this.insert(tx, projetoId, metaPaiId ?? null, values, actor);
     });
+  }
+
+  /** Uma etapa por linha, abaixo da meta, na ordem enviada. */
+  async addSteps(id: string, { linhas }: CreateStepsDto, actor: Actor): Promise<GoalResponse[]> {
+    const texts = stepTexts(linhas);
+    if (texts.length === 0) {
+      throw new BadRequestException({
+        code: 'STEPS_EMPTY',
+        message: 'Cole ao menos uma linha com o texto da etapa.',
+      });
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const parent = await tx.meta.findUnique({
+        where: { id },
+        include: { projeto: { include: { instrumento: true } } },
+      });
+      if (!parent) throw new NotFoundException('Meta não encontrada.');
+      assertActive(parent.projeto.instrumento);
+      await this.lockParent(tx, id, parent.projetoId);
+
+      const created: GoalResponse[] = [];
+      for (const text of texts) {
+        const values = { ...BLANK, origem: parent.origem, objetivo: text, descricao: text };
+        created.push(await this.insert(tx, parent.projetoId, id, values, actor));
+      }
+      return created;
+    });
+  }
+
+  private async insert(
+    tx: Prisma.TransactionClient,
+    projetoId: string,
+    metaPaiId: string | null,
+    values: GoalValues,
+    actor: Actor,
+  ): Promise<GoalResponse> {
+    const last = await tx.meta.aggregate({
+      where: { projetoId, metaPaiId },
+      _max: { ordem: true },
+    });
+    const ordem = (last._max.ordem ?? 0) + 1;
+    const row = await tx.meta.create({
+      data: {
+        ...(columns(values) as Prisma.MetaUncheckedCreateInput),
+        projetoId,
+        metaPaiId,
+        ordem,
+        requisitos: { create: values.requisitoIds.map((requisitoId) => ({ requisitoId })) },
+      },
+      include: WITH_REQUIREMENTS,
+    });
+    const meta = toResponse(row);
+    await this.audit.record(
+      {
+        autorTipo: AutorTipo.USUARIO,
+        usuarioId: actor.usuarioId,
+        acao: 'GOAL_CREATED',
+        entidade: 'meta',
+        entidadeId: row.id,
+        depois: {
+          projetoId,
+          ...(metaPaiId ? { metaPaiId } : {}),
+          ordem,
+          situacao: meta.situacao,
+          ...valuesOf(meta),
+        },
+        correlationId: actor.correlationId,
+      },
+      tx,
+    );
+    return meta;
   }
 
   async update(
@@ -423,6 +498,58 @@ export class GoalsService {
     });
   }
 
+  /** A gestão encaminha qualquer meta; a equipe, só as que estão com ela. */
+  async forward(
+    id: string,
+    { setorId, versao }: ForwardGoalDto,
+    actor: Actor,
+    perfil: Perfil,
+  ): Promise<GoalResponse> {
+    await this.assertMayForward(id, actor, perfil);
+
+    const { meta, encaminhada } = await this.prisma.$transaction(async (tx) => {
+      const current = await tx.meta.findUniqueOrThrow({
+        where: { id },
+        include: { ...WITH_REQUIREMENTS, projeto: { include: { instrumento: true } } },
+      });
+      if (current.versao !== versao) throw this.versionConflict();
+      assertActive(current.projeto.instrumento);
+      if (current.setorId === setorId) return { meta: toResponse(current), encaminhada: false };
+      await this.assertSector(tx, setorId);
+
+      const updated = await tx.meta.updateMany({
+        where: { id, versao },
+        data: { setorId, versao: { increment: 1 } },
+      });
+      if (updated.count === 0) throw this.versionConflict();
+
+      await this.audit.record(
+        {
+          autorTipo: AutorTipo.USUARIO,
+          usuarioId: actor.usuarioId,
+          acao: 'GOAL_FORWARDED',
+          entidade: 'meta',
+          entidadeId: id,
+          antes: { setorId: current.setorId },
+          depois: { setorId },
+          correlationId: actor.correlationId,
+        },
+        tx,
+      );
+      const row = await tx.meta.findUniqueOrThrow({ where: { id }, include: WITH_REQUIREMENTS });
+      return { meta: toResponse(row), encaminhada: true };
+    });
+
+    if (encaminhada && meta.responsavel) {
+      void this.notices.goalForwarded({
+        metaId: id,
+        versao: meta.versao,
+        autorId: actor.usuarioId,
+      });
+    }
+    return meta;
+  }
+
   async listResults(id: string): Promise<GoalResultResponse[]> {
     const goal = await this.prisma.meta.count({ where: { id } });
     if (goal === 0) throw new NotFoundException('Meta não encontrada.');
@@ -450,11 +577,18 @@ export class GoalsService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM meta WHERE id = ${id}::uuid FOR UPDATE`;
       const current = await tx.meta.findUniqueOrThrow({
         where: { id },
         include: { ...WITH_REQUIREMENTS, projeto: { include: { instrumento: true } } },
       });
       assertActive(current.projeto.instrumento);
+      if (current._count.etapas > 0) {
+        throw new ConflictException({
+          code: 'GOAL_HAS_STEPS',
+          message: 'Registre o resultado em cada etapa: a meta com etapas não recebe resultado.',
+        });
+      }
       const goal = toResponse(current);
       if (goal.rascunho) {
         throw new BadRequestException({
@@ -562,6 +696,63 @@ export class GoalsService {
           ? 'Só a Presidência e Gestão ou quem responde pela meta muda a situação dela.'
           : 'Só a Presidência e Gestão ou quem responde pela meta registra o resultado dela.',
     });
+  }
+
+  private async assertMayForward(id: string, actor: Actor, perfil: Perfil): Promise<void> {
+    const goal = await this.prisma.meta.findUnique({ where: { id }, select: { setorId: true } });
+    if (!goal) throw new NotFoundException('Meta não encontrada.');
+    if (perfil === Perfil.PRESIDENCIA_GESTAO) return;
+    if (goal.setorId !== null) {
+      const sameTeam = await this.prisma.usuario.count({
+        where: { id: actor.usuarioId, pessoa: { setorId: goal.setorId } },
+      });
+      if (sameTeam > 0) return;
+    }
+    await this.audit.record({
+      autorTipo: AutorTipo.USUARIO,
+      usuarioId: actor.usuarioId,
+      acao: 'ACCESS_DENIED',
+      entidade: 'meta',
+      entidadeId: id,
+      depois: { operacao: 'GOAL_FORWARD' },
+      correlationId: actor.correlationId,
+    });
+    throw new ForbiddenException({
+      code: 'NOT_GOAL_TEAM',
+      message: 'Só a Presidência e Gestão ou a equipe que está com a meta pode encaminhá-la.',
+    });
+  }
+
+  /** Trava a meta mãe: o resultado e a etapa nova não entram ao mesmo tempo. */
+  private async lockParent(
+    tx: Prisma.TransactionClient,
+    metaPaiId: string,
+    projetoId: string,
+  ): Promise<void> {
+    await tx.$queryRaw`SELECT id FROM meta WHERE id = ${metaPaiId}::uuid FOR UPDATE`;
+    const parent = await tx.meta.findUnique({
+      where: { id: metaPaiId },
+      select: { projetoId: true, metaPaiId: true, _count: { select: { resultados: true } } },
+    });
+    if (!parent || parent.projetoId !== projetoId) {
+      throw new BadRequestException({
+        code: 'PARENT_GOAL_OUTSIDE_PROJECT',
+        message: 'Escolha a meta entre as deste projeto.',
+      });
+    }
+    if (parent.metaPaiId !== null) {
+      throw new ConflictException({
+        code: 'STEP_CANNOT_HAVE_STEPS',
+        message: 'A etapa não tem etapas: crie a nova etapa na meta.',
+      });
+    }
+    if (parent._count.resultados > 0) {
+      throw new ConflictException({
+        code: 'GOAL_HAS_RESULTS',
+        message:
+          'A meta já tem resultado registrado e não pode ser dividida em etapas; o resultado fica na meta.',
+      });
+    }
   }
 
   private async assertOwner(
