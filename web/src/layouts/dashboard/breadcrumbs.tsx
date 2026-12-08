@@ -68,8 +68,10 @@ export function HeaderBreadcrumbs() {
   const trail = useMemo(() => custom ?? fromNavigation(pathname), [custom, pathname]);
   if (trail.length === 0) return null;
 
+  // `w-0` impede a trilha longa de alargar a página; o corte fica no espaço dela, sem passar por
+  // baixo da conta, e o `px-1` guarda o anel de foco do primeiro link.
   return (
-    <nav aria-label="Trilha de navegação" className="min-w-0 flex-1">
+    <nav aria-label="Trilha de navegação" className="-mx-1 w-0 min-w-0 flex-1 overflow-x-clip px-1">
       <ol className="flex min-w-0 items-center gap-1 text-sm">
         {trail.map((crumb, index) => {
           const last = index === trail.length - 1;

@@ -16,7 +16,7 @@ describe('filtros das metas', () => {
     expect(defaultFilter({ ...NUCLEO, perfil: 'ADMINISTRATIVO_FINANCEIRO' })).toBe('TODAS');
   });
 
-  it('do meu setor so aparece para quem tem setor', () => {
+  it('da minha equipe so aparece para quem tem setor', () => {
     expect(filtersFor(NUCLEO)).toEqual(['TODAS', 'MINHAS', 'MEU_SETOR', 'PRAZO']);
     expect(filtersFor({ ...NUCLEO, setor: null })).toEqual(['TODAS', 'MINHAS', 'PRAZO']);
   });

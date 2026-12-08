@@ -15,6 +15,8 @@ import { toast } from '@/components/ui/toast';
 import { formatDate } from '@/lib/br';
 import { fetchProjectFileDownload } from '@/queries/arquivos';
 import type { Pasta, ProjectFile } from '@/types/arquivos';
+import type { Goal } from '@/types/metas';
+import { goalNumber } from '../metas/goal-tree';
 import { formatBytes } from '../instrumentos/format';
 import { PASTA_LABEL } from './format';
 
@@ -33,16 +35,22 @@ export async function downloadProjectFile(file: ProjectFile) {
 export function FilesTable({
   caption,
   files,
+  goals,
   showFolder = false,
   canRemove,
   onRemove,
 }: {
   caption: string;
   files: ProjectFile[];
+  goals: Goal[];
   showFolder?: boolean;
   canRemove: (pasta: Pasta) => boolean;
   onRemove: (file: ProjectFile) => void;
 }) {
+  const numberOf = (meta: ProjectFile['metas'][number]) => {
+    const goal = goals.find((item) => item.id === meta.id);
+    return goal ? goalNumber(goal) : String(meta.ordem);
+  };
   const actionsFor = (file: ProjectFile): RowAction[] => [
     { label: 'Baixar', onSelect: () => void downloadProjectFile(file) },
     ...(canRemove(file.pasta)
@@ -68,7 +76,7 @@ export function FilesTable({
         </TableHeader>
         <TableBody>
           {files.map((file) => (
-            <TableRow key={file.id}>
+            <TableRow key={file.id} data-file-id={file.id}>
               <TableCell className="px-4 py-3 whitespace-normal">
                 <div className="flex flex-col gap-1">
                   <span className="font-medium break-all">{file.nomeArquivo}</span>
@@ -80,7 +88,7 @@ export function FilesTable({
                   </span>
                   {file.metas.length > 0 && (
                     <span className="text-sm text-muted-foreground">
-                      Metas: {file.metas.map((meta) => meta.ordem).join(', ')}
+                      Metas: {file.metas.map(numberOf).join(', ')}
                     </span>
                   )}
                   {file.atividade && (

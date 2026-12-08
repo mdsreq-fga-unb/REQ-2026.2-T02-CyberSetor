@@ -172,7 +172,7 @@ describe('leiaute do painel', () => {
     await waitFor(() => expect(screen.queryByText('P01')).not.toBeInTheDocument());
   });
 
-  it('modalidades e equipes ficam no grupo de cadastros do menu', async () => {
+  it('modalidades, equipes e a tabela de perfis ficam no grupo de cadastros do menu', async () => {
     viewport(1280);
     await signedInAs('PRESIDENCIA_GESTAO');
     render(<DashboardLayout>x</DashboardLayout>);
@@ -185,7 +185,11 @@ describe('leiaute do painel', () => {
     const group = within(menu).getByText('Cadastros').closest('[data-sidebar="group"]');
     expect(group).not.toBeNull();
     const links = within(group as HTMLElement).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Modalidades', 'Equipes']);
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Modalidades',
+      'Equipes',
+      'O que cada perfil vê',
+    ]);
     expect(links[1]).toHaveAttribute('href', '/setores');
   });
 

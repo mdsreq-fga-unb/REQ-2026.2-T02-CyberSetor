@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { clearLocalSession, signIn } from '@/auth/session';
 import { Toaster } from '@/components/ui/toast';
 import type { Instrument } from '@/types/instrumentos';
@@ -121,7 +121,7 @@ const RASCUNHO: Goal = {
 
 const GOALS = `/projects/${PROJECT.id}/goals`;
 
-type Route = (body: unknown) => { status: number; body?: unknown };
+type Route = (body: unknown, url: URL) => { status: number; body?: unknown };
 
 function json(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), { status });
@@ -140,7 +140,7 @@ async function signedInAs(perfil: string, routes: Record<string, Route>) {
       }
       const route = routes[key];
       if (!route) return json(404, { code: 'NOT_FOUND', message: key });
-      const result = route(body);
+      const result = route(body, new URL(url));
       return json(result.status, result.body);
     }),
   );
@@ -250,8 +250,7 @@ describe('metas do projeto', () => {
     renderView();
 
     await screen.findByText('Apresentação pública ao fim das oficinas');
-    const [, grupo, completa, rascunho] = screen.getAllByRole('row');
-    expect(grupo).toHaveTextContent('Pendente (2)');
+    const [, completa, rascunho] = screen.getAllByRole('row');
     expect(completa).toHaveTextContent('Responsável: Ana PedagógicaEquipe: Coordenação Pedagógica');
     expect(within(completa).queryByText('Rascunho')).not.toBeInTheDocument();
     expect(completa).toHaveTextContent(
@@ -285,12 +284,7 @@ describe('metas do projeto', () => {
     renderView();
     fireEvent.click(await screen.findByRole('tab', { name: 'Relatórios' }));
     expect(await screen.findByRole('heading', { name: 'Relatórios emitidos' })).toBeInTheDocument();
-    expect(
-      screen.getByText(/vêm do resultado registrado em cada meta até o fim do período/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/abra a aba Metas e escolha .Registrar resultado./),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Passos do relatório' })).toBeInTheDocument();
     cleanup();
     clearLocalSession();
 
@@ -345,6 +339,7 @@ describe('metas do projeto', () => {
       'Atividades',
       'Arquivos',
       'Relatórios',
+      'Indicadores',
       'Plano de trabalho',
       'Prazos',
     ]);
@@ -562,6 +557,29 @@ describe('metas do projeto', () => {
     expect(screen.getAllByRole('menuitem')).toHaveLength(1);
   });
 
+  it('no plano de projeto inativo, a gestao completa so a identificacao e nao ve texto das outras partes', async () => {
+    await signedInAs(
+      'PRESIDENCIA_GESTAO',
+      page(
+        [RASCUNHO],
+        {
+          [`GET /projects/${PROJECT.id}/plan-versions`]: () => ({
+            status: 200,
+            body: { versoes: [], repactuadas: [], foraDaVigencia: [] },
+          }),
+          [`GET /projects/${PROJECT.id}/files`]: () => ({ status: 200, body: [] }),
+        },
+        { instrument: { ...INSTRUMENT, ativo: false, numeroInstrumento: null } },
+      ),
+    );
+    renderView(INSTRUMENT.id, { tab: 'plano' });
+
+    const parts = await screen.findByRole('list', { name: 'Partes do plano de trabalho' });
+    expect(within(parts).getByRole('button', { name: 'Completar identificação' })).toBeVisible();
+    expect(within(parts).getAllByRole('button')).toHaveLength(1);
+    expect(within(parts).queryByText(/a gestão/)).not.toBeInTheDocument();
+  });
+
   it('edita a meta, apaga indicador, modalidade e prazo, e envia a versao lida', async () => {
     const calls = await signedInAs(
       'PRESIDENCIA_GESTAO',
@@ -623,7 +641,7 @@ describe('metas do projeto', () => {
     expect(patches[1]).toMatchObject({ versao: 5, objetivo: 'Formação artística e cidadã' });
   });
 
-  it('agrupa por situacao, com responsavel, setor e alerta de prazo', async () => {
+  it('lista na ordem das metas, com responsavel, setor e alerta de prazo', async () => {
     const andamento = {
       ...COMPLETA,
       situacao: 'EM_ANDAMENTO' as const,
@@ -641,16 +659,13 @@ describe('metas do projeto', () => {
 
     await screen.findByText('Apresentação pública ao fim das oficinas');
     const rows = screen.getAllByRole('row').slice(1);
-    expect(rows.map((row) => row.textContent?.slice(0, 18))).toEqual([
-      'Pendente (1)',
-      expect.stringContaining('2 · Promover') as unknown as string,
-      'Em andamento (1)',
-      expect.stringContaining('1 · Promover') as unknown as string,
-      'Concluída (1)',
-      expect.stringContaining('3 · Promover') as unknown as string,
+    expect(rows.map((row) => row.textContent?.slice(0, 11))).toEqual([
+      '1 · Promove',
+      '2 · Promove',
+      '3 · Promove',
     ]);
     expect(rows[1]).toHaveTextContent('Sem responsável');
-    expect(within(rows[3]).getAllByText('Prazo em até 30 dias')[0]).toBeInTheDocument();
+    expect(within(rows[0]).getAllByText('Prazo em até 30 dias')[0]).toBeInTheDocument();
   });
 
   it('quem responde pela meta muda a situacao dela, e so dela', async () => {
@@ -1013,7 +1028,7 @@ describe('metas do projeto', () => {
       await signedInAs('NUCLEO_PEDAGOGICO', page([COMPLETA, outra], nucleo));
       renderView();
 
-      const meuSetor = await screen.findByRole('button', { name: 'Do meu setor' });
+      const meuSetor = await screen.findByRole('button', { name: 'Da minha equipe' });
       expect(meuSetor).toHaveAttribute('aria-pressed', 'true');
       expect(screen.getByText('Oficinas de dança com 120 participantes')).toBeInTheDocument();
       expect(
@@ -1064,7 +1079,7 @@ describe('metas do projeto', () => {
         'aria-pressed',
         'true',
       );
-      expect(screen.queryByRole('button', { name: 'Do meu setor' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Da minha equipe' })).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Minhas' }));
       expect(window.localStorage.getItem('cybersetor-metas-filtro-gestao')).toBe('MINHAS');
       fireEvent.click(await screen.findByRole('button', { name: 'Ver todas as metas' }));
@@ -1131,7 +1146,7 @@ describe('metas do projeto', () => {
         'true',
       );
 
-      fireEvent.click(screen.getByRole('button', { name: 'Lista' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Por meta' }));
       expect(screen.queryByRole('region', { name: 'Sem equipe (1)' })).not.toBeInTheDocument();
       expect(window.localStorage.getItem('cybersetor-metas-visao')).toBe('LISTA');
     });
@@ -1145,7 +1160,7 @@ describe('metas do projeto', () => {
       );
       renderView();
 
-      expect(await screen.findByRole('button', { name: 'Lista' })).toHaveAttribute(
+      expect(await screen.findByRole('button', { name: 'Por meta' })).toHaveAttribute(
         'aria-pressed',
         'true',
       );
@@ -1239,6 +1254,954 @@ describe('metas do projeto', () => {
       expect(
         calls.find((call) => call.key === `POST /project-files/${ARQUIVO.id}/removal`)?.body,
       ).toEqual({ justificativa: 'Enviado em duplicidade' });
+    });
+
+    describe('foco depois de remover pelo teclado', () => {
+      const OUTRO = {
+        ...ARQUIVO,
+        id: '00000000-0000-4000-8000-000000000a02',
+        nomeArquivo: 'fotos-abril.zip',
+      };
+
+      beforeEach(() => {
+        Element.prototype.scrollIntoView = vi.fn();
+      });
+      afterEach(() => {
+        delete (Element.prototype as Partial<Element>).scrollIntoView;
+      });
+
+      async function removeByKeyboard(files: (typeof ARQUIVO)[], name: string) {
+        let listed = files;
+        await signedInAs(
+          'PRESIDENCIA_GESTAO',
+          page([COMPLETA], {
+            [`GET ${FILES}`]: () => ({ status: 200, body: listed }),
+            [`POST /project-files/${ARQUIVO.id}/removal`]: () => {
+              listed = listed.filter((file) => file.id !== ARQUIVO.id);
+              return { status: 200, body: ARQUIVO };
+            },
+          }),
+        );
+        renderView();
+        fireEvent.click(await screen.findByRole('tab', { name: 'Arquivos' }));
+        const actions = await screen.findByRole('button', { name: `Ações de ${name}` });
+        actions.focus();
+        fireEvent.click(actions);
+        const item = await screen.findByRole('menuitem', { name: 'Remover' });
+        item.focus();
+        fireEvent.click(item);
+        const dialog = await screen.findByRole('dialog', { name: 'Remover arquivo' });
+        fireEvent.change(within(dialog).getByLabelText('Justificativa'), {
+          target: { value: 'Enviado em duplicidade' },
+        });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Remover arquivo' }));
+        expect(await screen.findByText(`${name} removido`)).toBeInTheDocument();
+        await waitFor(() =>
+          expect(screen.queryByRole('dialog', { name: 'Remover arquivo' })).not.toBeInTheDocument(),
+        );
+      }
+
+      it('o foco vai para o arquivo seguinte da mesma pasta', async () => {
+        await removeByKeyboard([ARQUIVO, OUTRO], 'presenca-marco.pdf');
+
+        const next = screen.getByRole('button', { name: 'Ações de fotos-abril.zip' });
+        await waitFor(() => expect(next).toHaveFocus());
+        expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(next);
+        expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+      });
+
+      it('sem outro arquivo na pasta, o foco vai para o arquivo de outra pasta', async () => {
+        const PLANO = {
+          ...ARQUIVO,
+          id: '00000000-0000-4000-8000-000000000a03',
+          pasta: 'MONITORAMENTO',
+          nomeArquivo: 'plano-de-monitoramento.pdf',
+        };
+        await removeByKeyboard([ARQUIVO, PLANO], 'presenca-marco.pdf');
+
+        const next = screen.getByRole('button', { name: 'Ações de plano-de-monitoramento.pdf' });
+        await waitFor(() => expect(next).toHaveFocus());
+        expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([next]);
+      });
+
+      it('na segunda pasta, o foco vai para o arquivo seguinte dela e nao para a primeira pasta', async () => {
+        const gestao = (n: number) => ({
+          ...ARQUIVO,
+          id: `00000000-0000-4000-8000-000000000b0${n}`,
+          pasta: 'DOCUMENTOS_GESTAO',
+          nomeArquivo: `ata-${n}.pdf`,
+        });
+        await removeByKeyboard([gestao(1), gestao(2), ARQUIVO, OUTRO], 'presenca-marco.pdf');
+
+        const next = screen.getByRole('button', { name: 'Ações de fotos-abril.zip' });
+        await waitFor(() => expect(next).toHaveFocus());
+        expect(screen.getByRole('button', { name: 'Ações de ata-1.pdf' })).not.toHaveFocus();
+      });
+
+      it('sem nenhum arquivo, o foco vai para Enviar arquivo sem rolar a pagina', async () => {
+        await removeByKeyboard([ARQUIVO], 'presenca-marco.pdf');
+
+        const panel = screen.getByRole('tabpanel', { name: 'Arquivos' });
+        expect(within(panel).getByText('Nenhum arquivo neste projeto')).toBeInTheDocument();
+        const send = within(panel).getByRole('button', { name: 'Enviar arquivo' });
+        await waitFor(() => expect(send).toHaveFocus());
+        expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('painel da meta', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-03T15:00:00.000Z'));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    const ATIVIDADE = {
+      id: '00000000-0000-4000-8000-000000000b01',
+      versao: 1,
+      projetoId: PROJECT.id,
+      modalidade: { id: 'm', nome: 'Oficina', ativo: true },
+      responsavel: { id: 'r', nome: 'Ana Pedagógica', ativo: true },
+      titulo: 'Oficina de abertura',
+      data: '2026-03-01',
+      horaInicio: null,
+      horaFim: null,
+      cargaHorariaMinutos: null,
+      local: 'Sede',
+      metas: [{ id: COMPLETA.id, ordem: 1, objetivo: COMPLETA.objetivo }],
+      inscricao: null,
+    };
+    const ANTIGO = {
+      id: '00000000-0000-4000-8000-000000000a02',
+      projetoId: PROJECT.id,
+      pasta: 'EXECUCAO_TECNICA',
+      metas: [{ id: COMPLETA.id, ordem: 1, objetivo: COMPLETA.objetivo }],
+      atividade: null,
+      dataReferencia: '2026-02-01',
+      descricao: 'Lista de presença de fevereiro',
+      nomeArquivo: 'presenca-fevereiro.pdf',
+      tipoConteudo: 'application/pdf',
+      tamanho: 1024,
+      enviadoPor: { id: 'gestao', nome: 'Gestão' },
+      enviadoEm: '2026-02-02T12:00:00.000Z',
+    };
+    const META: Goal = {
+      ...COMPLETA,
+      periodoFim: '2030-12-31',
+      formaComprovacao: 'Listas de presença; Relatório fotográfico',
+    };
+    const GESTAO_ME = { usuarioId: 'gestao', perfil: 'PRESIDENCIA_GESTAO', setor: null };
+    const COMUNICACAO = { id: 'comunicacao', nome: 'Comunicação', ativo: true };
+
+    function panelRoutes(extra: Record<string, Route> = {}) {
+      return page([META], {
+        'GET /auth/session': () => ({ status: 200, body: GESTAO_ME }),
+        [`GET /projects/${PROJECT.id}/activities`]: () => ({ status: 200, body: [ATIVIDADE] }),
+        [`GET /projects/${PROJECT.id}/files`]: () => ({ status: 200, body: [ANTIGO] }),
+        [`GET /goals/${COMPLETA.id}/results`]: () => ({ status: 200, body: [] }),
+        ...extra,
+      });
+    }
+
+    async function openPanel() {
+      window.localStorage.setItem('cybersetor-metas-visao', 'LISTA');
+      renderView();
+      fireEvent.click(await screen.findByRole('button', { name: /1 · Promover/ }));
+      return screen.findByRole('dialog');
+    }
+
+    it('abre a ficha, os meios com a falta, as comprovacoes e as atividades ligadas', async () => {
+      await signedInAs('PRESIDENCIA_GESTAO', panelRoutes());
+      const panel = await openPanel();
+
+      expect(within(panel).getByRole('heading', { name: COMPLETA.objetivo })).toBeInTheDocument();
+      expect(await within(panel).findByText('Oficina de abertura')).toBeInTheDocument();
+      expect(
+        await within(panel).findByText('Falta: comprovação de Oficina de abertura, de 01/03/2026.'),
+      ).toBeInTheDocument();
+      expect(within(panel).getByText('Atenção')).toBeInTheDocument();
+      expect(
+        within(panel).getByText('falta comprovação de atividade já realizada'),
+      ).toBeInTheDocument();
+      const means = within(panel).getByRole('list', { name: 'Meios de aferição da meta 1' });
+      expect(within(means).getAllByRole('listitem')).toHaveLength(2);
+      expect(within(panel).getByText('presenca-fevereiro.pdf')).toBeInTheDocument();
+      expect(within(panel).getByText('Nenhum resultado registrado.')).toBeInTheDocument();
+      expect(within(panel).getByText('Coordenação Pedagógica')).toBeInTheDocument();
+
+      fireEvent.click(within(panel).getByRole('button', { name: 'Voltar' }));
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('no painel largo, removida a ultima comprovacao, o foco fica no painel sem rolar a pagina', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+      );
+      Element.prototype.scrollIntoView = vi.fn();
+      const SOLTO = {
+        ...ANTIGO,
+        id: '00000000-0000-4000-8000-000000000a04',
+        metas: [],
+        nomeArquivo: 'relatorio-solto.pdf',
+      };
+      let listed = [ANTIGO, SOLTO];
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        panelRoutes({
+          [`GET /projects/${PROJECT.id}/files`]: (_, url) => {
+            const metaId = url.searchParams.get('metaId');
+            const body = metaId
+              ? listed.filter((file) => file.metas.some((meta) => meta.id === metaId))
+              : listed;
+            return { status: 200, body };
+          },
+          [`POST /project-files/${ANTIGO.id}/removal`]: () => {
+            listed = listed.filter((file) => file.id !== ANTIGO.id);
+            return { status: 200, body: ANTIGO };
+          },
+        }),
+      );
+      window.localStorage.setItem('cybersetor-metas-visao', 'LISTA');
+      renderView();
+      fireEvent.click(await screen.findByRole('button', { name: /1 · Promover/ }));
+      const panel = await screen.findByRole('complementary', { name: COMPLETA.objetivo });
+      const actions = await within(panel).findByRole('button', {
+        name: 'Ações de presenca-fevereiro.pdf',
+      });
+      expect(within(panel).queryByText('relatorio-solto.pdf')).not.toBeInTheDocument();
+      actions.focus();
+      fireEvent.click(actions);
+      const item = await screen.findByRole('menuitem', { name: 'Remover' });
+      item.focus();
+      fireEvent.click(item);
+      const dialog = await screen.findByRole('dialog', { name: 'Remover arquivo' });
+      fireEvent.change(within(dialog).getByLabelText('Justificativa'), {
+        target: { value: 'Enviado em duplicidade' },
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Remover arquivo' }));
+      expect(
+        await within(panel).findByText('Nenhuma comprovação ligada a esta meta.'),
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'Remover arquivo' })).not.toBeInTheDocument(),
+      );
+
+      const heading = within(panel).getByRole('heading', { name: COMPLETA.objetivo });
+      await waitFor(() => expect(heading).toHaveFocus());
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+
+    it('comprovacao com data igual ou posterior a atividade tira a falta', async () => {
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        panelRoutes({
+          [`GET /projects/${PROJECT.id}/files`]: () => ({
+            status: 200,
+            body: [{ ...ANTIGO, dataReferencia: '2026-03-01' }],
+          }),
+        }),
+      );
+      const panel = await openPanel();
+
+      expect(await within(panel).findByText('No prazo')).toBeInTheDocument();
+      expect(within(panel).queryByText(/^Falta:/)).not.toBeInTheDocument();
+    });
+
+    it('encaminha pela rota propria quando ela existe', async () => {
+      const calls = await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        panelRoutes({
+          'GET /sectors': () => ({
+            status: 200,
+            body: [
+              { ...COMPLETA.setor, versao: 1 },
+              { ...COMUNICACAO, versao: 1 },
+            ],
+          }),
+          [`POST /goals/${COMPLETA.id}/forward`]: () => ({
+            status: 200,
+            body: { ...META, setor: COMUNICACAO },
+          }),
+        }),
+      );
+      const panel = await openPanel();
+      fireEvent.click(within(panel).getByRole('button', { name: 'Encaminhar para equipe' }));
+
+      const dialog = await screen.findByRole('dialog', { name: 'Encaminhar a meta 1' });
+      await within(dialog).findByRole('option', { name: 'Comunicação' });
+      expect(within(dialog).getAllByRole('option')).toHaveLength(1);
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+
+      expect(await screen.findByText('Meta 1 encaminhada para Comunicação')).toBeInTheDocument();
+      expect(calls.find((call) => call.key === `POST /goals/${COMPLETA.id}/forward`)?.body).toEqual(
+        { setorId: 'comunicacao', versao: COMPLETA.versao },
+      );
+      expect(calls.some((call) => call.key === `PATCH /goals/${COMPLETA.id}`)).toBe(false);
+    });
+
+    it('meta que sumiu nao e encaminhada pela edicao', async () => {
+      const calls = await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        panelRoutes({
+          'GET /sectors': () => ({ status: 200, body: [{ ...COMUNICACAO, versao: 1 }] }),
+          [`POST /goals/${COMPLETA.id}/forward`]: () => ({
+            status: 404,
+            body: { code: 'NOT_FOUND', message: 'Meta não encontrada.' },
+          }),
+          [`PATCH /goals/${COMPLETA.id}`]: () => ({
+            status: 200,
+            body: { ...META, setor: COMUNICACAO },
+          }),
+        }),
+      );
+      renderView();
+      fireEvent.click(await screen.findByRole('button', { name: 'Ações da meta 1' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Encaminhar para equipe' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Encaminhar a meta 1' });
+      await within(dialog).findByRole('option', { name: 'Comunicação' });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'A meta não foi encontrada. Feche e confira a lista.',
+      );
+      expect(calls.some((call) => call.key === `POST /goals/${COMPLETA.id}/forward`)).toBe(true);
+      expect(calls.some((call) => call.key === `PATCH /goals/${COMPLETA.id}`)).toBe(false);
+    });
+
+    it('a recusa do encaminhamento aparece em texto fixo, sem a mensagem da API', async () => {
+      const answers = [
+        {
+          status: 400,
+          body: { code: 'INVALID_SECTOR', message: 'Escolha o setor entre os ativos.' },
+        },
+        { status: 409, body: { code: 'CODIGO_NOVO', message: 'Mensagem crua da API' } },
+      ];
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        panelRoutes({
+          'GET /sectors': () => ({ status: 200, body: [{ ...COMUNICACAO, versao: 1 }] }),
+          [`POST /goals/${COMPLETA.id}/forward`]: () => answers.shift() ?? { status: 500 },
+        }),
+      );
+      const panel = await openPanel();
+      fireEvent.click(within(panel).getByRole('button', { name: 'Encaminhar para equipe' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Encaminhar a meta 1' });
+      await within(dialog).findByRole('option', { name: 'Comunicação' });
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'A equipe escolhida não está mais ativa. Escolha outra equipe.',
+      );
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+      await waitFor(() =>
+        expect(within(dialog).getByRole('alert')).toHaveTextContent(
+          'Não foi possível encaminhar. Tente de novo.',
+        ),
+      );
+      expect(within(dialog).queryByText(/Mensagem crua da API/)).not.toBeInTheDocument();
+    });
+
+    it('a equipe da meta encaminha a meta', async () => {
+      await signedInAs(
+        'NUCLEO_PEDAGOGICO',
+        page([COMPLETA], {
+          'GET /auth/session': () => ({
+            status: 200,
+            body: { ...ME, usuarioId: 'outra', setor: COMPLETA.setor },
+          }),
+        }),
+      );
+      renderView();
+      fireEvent.click(await screen.findByRole('button', { name: 'Ações da meta 1' }));
+      expect(
+        await screen.findByRole('menuitem', { name: 'Encaminhar para equipe' }),
+      ).toBeInTheDocument();
+    });
+
+    it('quem e de outra equipe nao encaminha', async () => {
+      await signedInAs(
+        'NUCLEO_PEDAGOGICO',
+        page([COMPLETA], {
+          'GET /auth/session': () => ({
+            status: 200,
+            body: { ...ME, usuarioId: 'outra', setor: COMUNICACAO },
+          }),
+        }),
+      );
+      window.localStorage.setItem('cybersetor-metas-filtro-outra', 'TODAS');
+      renderView();
+      fireEvent.click(await screen.findByRole('button', { name: 'Ações da meta 1' }));
+      await screen.findByRole('menuitem', { name: 'Ver comprovações' });
+      expect(
+        screen.queryByRole('menuitem', { name: 'Encaminhar para equipe' }),
+      ).not.toBeInTheDocument();
+    });
+
+    describe('foco depois de encaminhar pelo menu da linha', () => {
+      beforeEach(() => {
+        Element.prototype.scrollIntoView = vi.fn();
+      });
+
+      afterEach(() => {
+        delete (Element.prototype as Partial<Element>).scrollIntoView;
+      });
+
+      const DIVULGAR: Goal = {
+        ...COMPLETA,
+        id: '00000000-0000-4000-8000-000000000810',
+        ordem: 2,
+        objetivo: 'Divulgar as apresentações',
+        setor: COMUNICACAO,
+      };
+
+      async function openForward(view: 'EQUIPE' | 'LISTA') {
+        let goals = [META, DIVULGAR];
+        await signedInAs(
+          'PRESIDENCIA_GESTAO',
+          panelRoutes({
+            [`GET ${GOALS}`]: () => ({ status: 200, body: goals }),
+            'GET /sectors': () => ({
+              status: 200,
+              body: [
+                { ...COMPLETA.setor, versao: 1 },
+                { ...COMUNICACAO, versao: 1 },
+              ],
+            }),
+            [`POST /goals/${COMPLETA.id}/forward`]: () => {
+              goals = [{ ...META, versao: META.versao + 1, setor: COMUNICACAO }, DIVULGAR];
+              return { status: 200, body: goals[0] };
+            },
+          }),
+        );
+        window.localStorage.setItem('cybersetor-metas-visao', view);
+        renderView();
+        const actions = await screen.findByRole('button', { name: 'Ações da meta 1' });
+        actions.focus();
+        fireEvent.click(actions);
+        const item = await screen.findByRole('menuitem', { name: 'Encaminhar para equipe' });
+        item.focus();
+        fireEvent.click(item);
+        const dialog = await screen.findByRole('dialog', { name: 'Encaminhar a meta 1' });
+        await within(dialog).findByRole('option', { name: 'Comunicação' });
+        return { actions, dialog };
+      }
+
+      it('por equipe, o foco vai para as acoes da meta no grupo novo', async () => {
+        const { actions, dialog } = await openForward('EQUIPE');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+
+        const group = await screen.findByRole('region', { name: 'Comunicação (2)' });
+        const moved = await within(group).findByRole('button', { name: 'Ações da meta 1' });
+        await waitFor(() => expect(moved).toHaveFocus());
+        expect(actions).not.toBe(moved);
+        expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(moved);
+        expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+        expect(screen.getByText('Meta 1 encaminhada para Comunicação')).toBeInTheDocument();
+      });
+
+      it('por equipe, o Esc devolve o foco ao botao que abriu', async () => {
+        const { actions, dialog } = await openForward('EQUIPE');
+        fireEvent.keyDown(dialog, { key: 'Escape' });
+
+        await waitFor(() =>
+          expect(
+            screen.queryByRole('dialog', { name: 'Encaminhar a meta 1' }),
+          ).not.toBeInTheDocument(),
+        );
+        await waitFor(() => expect(actions).toHaveFocus());
+      });
+
+      it('pelo painel da meta, o foco volta ao botao do painel', async () => {
+        let goals = [META, DIVULGAR];
+        await signedInAs(
+          'PRESIDENCIA_GESTAO',
+          panelRoutes({
+            [`GET ${GOALS}`]: () => ({ status: 200, body: goals }),
+            'GET /sectors': () => ({ status: 200, body: [{ ...COMUNICACAO, versao: 1 }] }),
+            [`POST /goals/${COMPLETA.id}/forward`]: () => {
+              goals = [{ ...META, versao: META.versao + 1, setor: COMUNICACAO }, DIVULGAR];
+              return { status: 200, body: goals[0] };
+            },
+          }),
+        );
+        const panel = await openPanel();
+        const button = within(panel).getByRole('button', { name: 'Encaminhar para equipe' });
+        button.focus();
+        fireEvent.click(button);
+        const dialog = await screen.findByRole('dialog', { name: 'Encaminhar a meta 1' });
+        await within(dialog).findByRole('option', { name: 'Comunicação' });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+
+        expect(await screen.findByText('Meta 1 encaminhada para Comunicação')).toBeInTheDocument();
+        await waitFor(() => expect(button).toHaveFocus());
+        expect(
+          screen.getByRole('button', { name: 'Ações da meta 1', hidden: true }),
+        ).not.toHaveFocus();
+      });
+
+      it('com o filtro da equipe, a meta encaminhada sai da lista e o foco vai para o filtro', async () => {
+        let goals = [META, DIVULGAR];
+        await signedInAs(
+          'NUCLEO_PEDAGOGICO',
+          panelRoutes({
+            'GET /auth/session': () => ({
+              status: 200,
+              body: { ...ME, setor: { id: COMPLETA.setor?.id, nome: COMPLETA.setor?.nome } },
+            }),
+            [`GET ${GOALS}`]: () => ({ status: 200, body: goals }),
+            'GET /sectors': () => ({ status: 200, body: [{ ...COMUNICACAO, versao: 1 }] }),
+            [`POST /goals/${COMPLETA.id}/forward`]: () => {
+              goals = [{ ...META, versao: META.versao + 1, setor: COMUNICACAO }, DIVULGAR];
+              return { status: 200, body: goals[0] };
+            },
+          }),
+        );
+        window.localStorage.setItem('cybersetor-metas-visao', 'LISTA');
+        renderView();
+        const mine = await screen.findByRole('button', { name: 'Da minha equipe' });
+        expect(mine).toHaveAttribute('aria-pressed', 'true');
+        const actions = await screen.findByRole('button', { name: 'Ações da meta 1' });
+        actions.focus();
+        fireEvent.click(actions);
+        const item = await screen.findByRole('menuitem', { name: 'Encaminhar para equipe' });
+        item.focus();
+        fireEvent.click(item);
+        const dialog = await screen.findByRole('dialog', { name: 'Encaminhar a meta 1' });
+        await within(dialog).findByRole('option', { name: 'Comunicação' });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+
+        expect(await screen.findByText('Meta 1 encaminhada para Comunicação')).toBeInTheDocument();
+        await waitFor(() => expect(mine).toHaveFocus());
+        expect(actions).not.toBeInTheDocument();
+        expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(mine);
+      });
+
+      it('no quadro, com outra situacao, o foco vai para as acoes da meta na coluna nova', async () => {
+        let goals = [META, DIVULGAR];
+        await signedInAs(
+          'PRESIDENCIA_GESTAO',
+          panelRoutes({
+            [`GET ${GOALS}`]: () => ({ status: 200, body: goals }),
+            [`PATCH /goals/${COMPLETA.id}/situation`]: () => {
+              goals = [{ ...META, versao: META.versao + 1, situacao: 'EM_ANDAMENTO' }, DIVULGAR];
+              return { status: 200, body: goals[0] };
+            },
+          }),
+        );
+        window.localStorage.setItem('cybersetor-metas-visao', 'QUADRO');
+        renderView();
+        const pending = await screen.findByRole('region', { name: 'Pendente (2)' });
+        const actions = within(pending).getByRole('button', { name: 'Ações da meta 1' });
+        actions.focus();
+        fireEvent.click(actions);
+        const item = await screen.findByRole('menuitem', { name: 'Mudar situação' });
+        item.focus();
+        fireEvent.click(item);
+        fireEvent.change(await screen.findByLabelText('Situação'), {
+          target: { value: 'EM_ANDAMENTO' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar situação' }));
+
+        const column = await screen.findByRole('region', { name: 'Em andamento (1)' });
+        const moved = await within(column).findByRole('button', { name: 'Ações da meta 1' });
+        await waitFor(() => expect(moved).toHaveFocus());
+        expect(actions).not.toBe(moved);
+        expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(moved);
+        expect(screen.getByText('Meta 1: em andamento')).toBeInTheDocument();
+      });
+
+      it('no quadro, o Esc na situacao devolve o foco ao botao que abriu', async () => {
+        await signedInAs(
+          'PRESIDENCIA_GESTAO',
+          panelRoutes({ [`GET ${GOALS}`]: () => ({ status: 200, body: [META, DIVULGAR] }) }),
+        );
+        window.localStorage.setItem('cybersetor-metas-visao', 'QUADRO');
+        renderView();
+        const actions = await screen.findByRole('button', { name: 'Ações da meta 1' });
+        actions.focus();
+        fireEvent.click(actions);
+        const item = await screen.findByRole('menuitem', { name: 'Mudar situação' });
+        item.focus();
+        fireEvent.click(item);
+        fireEvent.keyDown(await screen.findByRole('dialog', { name: 'Situação da meta 1' }), {
+          key: 'Escape',
+        });
+
+        await waitFor(() =>
+          expect(
+            screen.queryByRole('dialog', { name: 'Situação da meta 1' }),
+          ).not.toBeInTheDocument(),
+        );
+        await waitFor(() => expect(actions).toHaveFocus());
+      });
+
+      it('por meta, a linha fica no lugar e o foco volta a ela', async () => {
+        const { actions, dialog } = await openForward('LISTA');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Encaminhar' }));
+
+        expect(await screen.findByText('Meta 1 encaminhada para Comunicação')).toBeInTheDocument();
+        await waitFor(() => expect(actions).toHaveFocus());
+        expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+      });
+
+      it('por meta, com outra situacao, a linha fica no lugar sem rolar a pagina', async () => {
+        let goals = [META, DIVULGAR];
+        await signedInAs(
+          'PRESIDENCIA_GESTAO',
+          panelRoutes({
+            [`GET ${GOALS}`]: () => ({ status: 200, body: goals }),
+            [`PATCH /goals/${COMPLETA.id}/situation`]: () => {
+              goals = [{ ...META, versao: META.versao + 1, situacao: 'EM_ANDAMENTO' }, DIVULGAR];
+              return { status: 200, body: goals[0] };
+            },
+          }),
+        );
+        window.localStorage.setItem('cybersetor-metas-visao', 'LISTA');
+        renderView();
+        const actions = await screen.findByRole('button', { name: 'Ações da meta 1' });
+        actions.focus();
+        fireEvent.click(actions);
+        const item = await screen.findByRole('menuitem', { name: 'Mudar situação' });
+        item.focus();
+        fireEvent.click(item);
+        fireEvent.change(await screen.findByLabelText('Situação'), {
+          target: { value: 'EM_ANDAMENTO' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar situação' }));
+
+        expect(await screen.findByText('Meta 1: em andamento')).toBeInTheDocument();
+        await waitFor(() => expect(actions).toHaveFocus());
+        expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('etapas', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-03T15:00:00.000Z'));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    const MAE: Goal = {
+      ...COMPLETA,
+      id: '00000000-0000-4000-8000-000000000c01',
+      numero: '1',
+      metaPaiId: null,
+      objetivo: 'Realizar o desfile',
+      descricao: 'Realizar o desfile',
+    };
+    const ATRASADA: Goal = {
+      ...COMPLETA,
+      id: '00000000-0000-4000-8000-000000000c02',
+      ordem: 1,
+      numero: '1.1',
+      metaPaiId: MAE.id,
+      objetivo: 'Ensaio aberto',
+      descricao: 'Ensaio aberto',
+      periodoFim: '2026-02-28',
+    };
+    const NO_PRAZO: Goal = {
+      ...ATRASADA,
+      id: '00000000-0000-4000-8000-000000000c03',
+      ordem: 2,
+      numero: '1.2',
+      objetivo: 'Desfile de encerramento',
+      descricao: 'Desfile de encerramento',
+      periodoFim: '2030-12-31',
+    };
+    const SOLTA: Goal = { ...RASCUNHO, numero: '2', metaPaiId: null };
+    const GESTAO_ME = { usuarioId: 'gestao', perfil: 'PRESIDENCIA_GESTAO', setor: null };
+
+    function stepsPage(extra: Record<string, Route> = {}) {
+      return page([MAE, ATRASADA, NO_PRAZO, SOLTA], {
+        'GET /auth/session': () => ({ status: 200, body: GESTAO_ME }),
+        [`GET /goals/${ATRASADA.id}/results`]: () => ({ status: 200, body: [] }),
+        ...extra,
+      });
+    }
+
+    function renderByGoal() {
+      window.localStorage.setItem('cybersetor-metas-visao', 'LISTA');
+      renderView();
+    }
+
+    it('por meta, as etapas ficam sob a meta, com o numero e o pior sinal na meta', async () => {
+      await signedInAs('PRESIDENCIA_GESTAO', stepsPage());
+      renderByGoal();
+
+      await screen.findByRole('button', { name: '1.2 · Desfile de encerramento' });
+      const rows = screen.getAllByRole('row').slice(1);
+      expect(rows.map((row) => row.textContent?.slice(0, 9))).toEqual([
+        '1 · Reali',
+        '1.1 · Ens',
+        '1.2 · Des',
+        '2 · Promo',
+      ]);
+      expect(rows[0]).toHaveTextContent('Atrasada1 etapa atrasada');
+      expect(rows[0]).toHaveTextContent('2 etapas');
+      expect(rows[1]).toHaveTextContent('Atrasadao prazo venceu em 28/02/2026');
+      expect(screen.getByText('Exibindo 3 de 3 metas e etapas')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Ações da meta 1' }));
+      await screen.findByRole('menuitem', { name: 'Nova etapa' });
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+        'Editar meta',
+        'Nova etapa',
+        'Colar etapas',
+      ]);
+    });
+
+    it('o painel da meta lista as etapas e o da etapa leva a meta mae', async () => {
+      await signedInAs('PRESIDENCIA_GESTAO', stepsPage());
+      renderByGoal();
+
+      fireEvent.click(await screen.findByRole('button', { name: '1 · Realizar o desfile' }));
+      const panel = await screen.findByRole('dialog');
+      expect(within(panel).getByText('1 etapa atrasada')).toBeInTheDocument();
+      expect(within(panel).getByText('0 de 2')).toBeInTheDocument();
+      const steps = within(panel).getByRole('list', { name: 'Etapas da meta 1' });
+      fireEvent.click(within(steps).getByRole('button', { name: '1.1 · Ensaio aberto' }));
+
+      const stepPanel = await screen.findByRole('dialog', { name: /Ensaio aberto/ });
+      expect(within(stepPanel).getByText('Etapa da meta')).toBeInTheDocument();
+      fireEvent.click(within(stepPanel).getByRole('button', { name: '1 · Realizar o desfile' }));
+      expect(await screen.findByRole('list', { name: 'Etapas da meta 1' })).toBeInTheDocument();
+    });
+
+    it('nova etapa sai do menu da meta e vai com a meta mae', async () => {
+      const calls = await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        stepsPage({
+          [`POST ${GOALS}`]: (body) => ({
+            status: 201,
+            body: { ...NO_PRAZO, ...(body as object), numero: '1.3' },
+          }),
+        }),
+      );
+      renderByGoal();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Ações da meta 1' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Nova etapa' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Nova etapa na meta 1' });
+      fill('Etapa', 'Avaliação final');
+      fill('Descrição', 'Roda de conversa com as famílias');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar etapa' }));
+
+      expect(await screen.findByText('Etapa 1.3 salva')).toBeInTheDocument();
+      expect(calls.find((call) => call.key === `POST ${GOALS}`)?.body).toMatchObject({
+        origem: MAE.origem,
+        objetivo: 'Avaliação final',
+        metaPaiId: MAE.id,
+        setorId: MAE.setor?.id,
+      });
+    });
+
+    it('colar etapas mostra a previa das linhas limpas e envia so elas', async () => {
+      const calls = await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        stepsPage({
+          [`POST /goals/${SOLTA.id}/steps`]: () => ({ status: 201, body: [ATRASADA, NO_PRAZO] }),
+        }),
+      );
+      renderByGoal();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Ações da meta 2' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Colar etapas' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Colar etapas na meta 2' });
+      fill('Etapas, uma por linha', '\n  \n');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Criar etapas' }));
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Cole ao menos uma linha com o texto da etapa.',
+      );
+      expect(calls.some((call) => call.key === `POST /goals/${SOLTA.id}/steps`)).toBe(false);
+      fill('Etapas, uma por linha', 'Etapa 2.1 - Inscrições\n\n2.2) Oficinas');
+      const preview = within(dialog).getByRole('region', { name: 'Vai criar 2 etapas' });
+      expect(
+        within(preview)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual(['2.1Inscrições', '2.2Oficinas']);
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Criar etapas' }));
+
+      expect(await screen.findByText('2 etapas criadas')).toBeInTheDocument();
+      expect(calls.find((call) => call.key === `POST /goals/${SOLTA.id}/steps`)?.body).toEqual({
+        linhas: ['Inscrições', 'Oficinas'],
+      });
+    });
+
+    it('a recusa ao colar etapas aparece em texto fixo, sem a mensagem da API', async () => {
+      const answers = [
+        {
+          status: 409,
+          body: { code: 'GOAL_HAS_RESULTS', message: 'Texto da API sobre resultado' },
+        },
+        { status: 400, body: { code: 'VALIDATION_ERROR', message: 'Mensagem crua da API' } },
+      ];
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        stepsPage({
+          [`POST /goals/${SOLTA.id}/steps`]: () => answers.shift() ?? { status: 500 },
+        }),
+      );
+      renderByGoal();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Ações da meta 2' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Colar etapas' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Colar etapas na meta 2' });
+      fill('Etapas, uma por linha', 'Inscrições');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Criar etapas' }));
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'A meta já tem resultado registrado e não pode ser dividida em etapas.',
+      );
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Criar etapas' }));
+      await waitFor(() =>
+        expect(within(dialog).getByRole('alert')).toHaveTextContent(
+          'Não foi possível salvar. Tente de novo.',
+        ),
+      );
+      expect(within(dialog).queryByText(/Texto da API|Mensagem crua/)).not.toBeInTheDocument();
+    });
+
+    it('a etapa nao oferece nova etapa, mas recebe resultado', async () => {
+      await signedInAs('PRESIDENCIA_GESTAO', stepsPage());
+      renderByGoal();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Ações da etapa 1.1' }));
+      await screen.findByRole('menuitem', { name: 'Editar etapa' });
+      expect(screen.queryByRole('menuitem', { name: 'Nova etapa' })).not.toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: 'Registrar resultado' })).toBeInTheDocument();
+    });
+
+    it('situacao, resultado e comprovacoes da etapa dizem etapa e o numero dela', async () => {
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        stepsPage({ [`GET /projects/${PROJECT.id}/files`]: () => ({ status: 200, body: [] }) }),
+      );
+      renderByGoal();
+
+      const open = async (actions: string, item: string, dialog: string) => {
+        fireEvent.click(await screen.findByRole('button', { name: actions }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: item }));
+        return screen.findByRole('dialog', { name: dialog });
+      };
+      const close = async (dialog: HTMLElement) => {
+        fireEvent.keyDown(dialog, { key: 'Escape' });
+        await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      };
+
+      await close(await open('Ações da meta 2', 'Mudar situação', 'Situação da meta 2'));
+      await close(await open('Ações da etapa 1.1', 'Mudar situação', 'Situação da etapa 1.1'));
+      await close(
+        await open('Ações da etapa 1.1', 'Registrar resultado', 'Resultado da etapa 1.1'),
+      );
+
+      const goalFiles = await open('Ações da meta 2', 'Ver comprovações', 'Comprovações da meta 2');
+      expect(
+        await within(goalFiles).findByText('Nenhuma comprovação ligada a esta meta.'),
+      ).toBeInTheDocument();
+      await close(goalFiles);
+      const stepFiles = await open(
+        'Ações da etapa 1.1',
+        'Ver comprovações',
+        'Comprovações da etapa 1.1',
+      );
+      expect(
+        await within(stepFiles).findByText('Nenhuma comprovação ligada a esta etapa.'),
+      ).toBeInTheDocument();
+    });
+
+    it('o painel da etapa diz etapa quando nao ha comprovacao nem atividade', async () => {
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        stepsPage({
+          [`GET /projects/${PROJECT.id}/files`]: () => ({ status: 200, body: [] }),
+          [`GET /projects/${PROJECT.id}/activities`]: () => ({ status: 200, body: [] }),
+        }),
+      );
+      renderByGoal();
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: '2 · Promover a formação artística de jovens' }),
+      );
+      const goalPanel = await screen.findByRole('dialog');
+      expect(
+        await within(goalPanel).findByText('Nenhuma comprovação ligada a esta meta.'),
+      ).toBeInTheDocument();
+      expect(
+        await within(goalPanel).findByText('Nenhuma atividade ligada a esta meta.'),
+      ).toBeInTheDocument();
+      fireEvent.keyDown(goalPanel, { key: 'Escape' });
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole('button', { name: '1.1 · Ensaio aberto' }));
+      const stepPanel = await screen.findByRole('dialog', { name: /Ensaio aberto/ });
+      expect(
+        await within(stepPanel).findByText('Nenhuma comprovação ligada a esta etapa.'),
+      ).toBeInTheDocument();
+      expect(
+        await within(stepPanel).findByText('Nenhuma atividade ligada a esta etapa.'),
+      ).toBeInTheDocument();
+    });
+
+    it('os arquivos mostram a etapa pelo numero dela', async () => {
+      const arquivo = {
+        id: '00000000-0000-4000-8000-000000000c11',
+        projetoId: PROJECT.id,
+        pasta: 'EXECUCAO_TECNICA',
+        metas: [{ id: NO_PRAZO.id, ordem: NO_PRAZO.ordem, objetivo: NO_PRAZO.objetivo }],
+        atividade: null,
+        dataReferencia: '2026-03-10',
+        descricao: 'Fotos do desfile',
+        nomeArquivo: 'desfile.pdf',
+        tipoConteudo: 'application/pdf',
+        tamanho: 1024,
+        enviadoPor: { id: 'gestao', nome: 'Gestão' },
+        enviadoEm: '2026-03-11T12:00:00.000Z',
+      };
+      await signedInAs(
+        'PRESIDENCIA_GESTAO',
+        stepsPage({
+          [`GET /projects/${PROJECT.id}/files`]: () => ({ status: 200, body: [arquivo] }),
+        }),
+      );
+      renderByGoal();
+
+      fireEvent.click(await screen.findByRole('button', { name: '1.2 · Desfile de encerramento' }));
+      const panel = await screen.findByRole('dialog', { name: /Desfile de encerramento/ });
+      expect(await within(panel).findByText('Metas: 1.2')).toBeInTheDocument();
+      expect(within(panel).queryByText('Metas: 2')).not.toBeInTheDocument();
+      fireEvent.click(within(panel).getByRole('button', { name: /Fechar|Voltar/ }));
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Ações da etapa 1.2' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Ver comprovações' }));
+      const evidence = await screen.findByRole('dialog', { name: 'Comprovações da etapa 1.2' });
+      expect(await within(evidence).findByText('desfile.pdf')).toBeInTheDocument();
+      expect(within(evidence).getByText('Metas: 1.2')).toBeInTheDocument();
+      expect(within(evidence).queryByText('Metas: 2')).not.toBeInTheDocument();
+      fireEvent.keyDown(evidence, { key: 'Escape' });
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Arquivos' }));
+      const tecnica = await screen.findByRole('region', { name: 'Execução técnica (1)' });
+      expect(await within(tecnica).findByText('Metas: 1.2')).toBeInTheDocument();
+      expect(within(tecnica).queryByText('Metas: 2')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar arquivo' }));
+      const upload = await screen.findByRole('dialog', { name: 'Enviar arquivo' });
+      const options = within(upload)
+        .getAllByRole('checkbox')
+        .map((box) => box.closest('label')?.textContent);
+      expect(options).toEqual([
+        '1 · Realizar o desfile',
+        '1.1 · Ensaio aberto',
+        '1.2 · Desfile de encerramento',
+        '2 · Promover a formação artística de jovens',
+      ]);
     });
   });
 

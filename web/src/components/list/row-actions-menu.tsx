@@ -1,6 +1,7 @@
 'use client';
 
 import { EllipsisVerticalIcon } from 'lucide-react';
+import Link from 'next/link';
 import { Fragment } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,7 +15,9 @@ import {
 
 export interface RowAction {
   label: string;
-  onSelect: () => void;
+  onSelect?: () => void;
+  /** Ação que leva a outra página: o item vira link. */
+  href?: string;
   destructive?: boolean;
   disabled?: boolean;
 }
@@ -28,6 +31,7 @@ export function RowActionsMenu({ label, actions }: { label: string; actions: Row
       variant={action.destructive ? 'destructive' : 'default'}
       disabled={action.disabled}
       onClick={action.onSelect}
+      render={action.href ? <Link href={action.href} /> : undefined}
     >
       {action.label}
     </DropdownMenuItem>

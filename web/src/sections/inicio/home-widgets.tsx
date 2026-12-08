@@ -18,6 +18,7 @@ import { toast } from '@/components/ui/toast';
 import { paths } from '@/routes/paths';
 import { InstrumentSituationBadge } from '@/sections/instrumentos/instrument-situation-badge';
 import { instrumentName } from '@/sections/instrumentos/format';
+import { goalLabel } from '@/sections/metas/goal-tree';
 import type { Instrument } from '@/types/instrumentos';
 import type { InstrumentTerm, OpenRegistration, PanelGoal, UpcomingActivity } from '@/types/painel';
 import { formatDate } from '@/lib/br';
@@ -245,7 +246,7 @@ export function DeadlineList({
   return (
     <ul className="divide-y">
       {goals.map((goal) => {
-        const title = `Meta ${goal.ordem} · ${goal.objetivo}`;
+        const title = `${goalLabel(goal)} · ${goal.objetivo}`;
         return (
           <li
             key={goal.metaId}
@@ -301,7 +302,7 @@ export function UnownedGoalList({ goals }: { goals: PanelGoal[] }) {
       {goals.map((goal) => (
         <li key={goal.metaId} className="py-3 first:pt-0 last:pb-0">
           <Link href={projectHref(goal.projeto)} className={ITEM_LINK}>
-            Meta {goal.ordem} · {goal.objetivo}
+            {goalLabel(goal)} · {goal.objetivo}
             <ItemArrow />
           </Link>
           <p className="text-sm text-muted-foreground">

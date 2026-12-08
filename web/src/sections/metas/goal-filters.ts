@@ -9,7 +9,7 @@ export type GoalFilter = (typeof GOAL_FILTERS)[number];
 export const FILTER_LABELS: Record<GoalFilter, string> = {
   TODAS: 'Todas',
   MINHAS: 'Minhas',
-  MEU_SETOR: 'Do meu setor',
+  MEU_SETOR: 'Da minha equipe',
   PRAZO: 'Prazo próximo ou vencido',
 };
 

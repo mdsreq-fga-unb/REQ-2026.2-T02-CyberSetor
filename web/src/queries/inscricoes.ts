@@ -56,7 +56,7 @@ const PROJECT_ACTIVITIES = {
   predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey[2] === 'atividades',
 };
 
-/** Inscritos da atividade: só o Núcleo Pedagógico (seção 8.5.1, RNF04). */
+/** Inscritos da atividade: Gestão e Núcleo Pedagógico. */
 export function useRegistrationList(activityId: string | undefined, busca: string, enabled = true) {
   const query = busca.trim();
   return useQuery({
@@ -103,6 +103,14 @@ export function useOpenRegistration(activityId: string) {
 
 export function useUpdateRegistration(activityId: string) {
   const queryClient = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: registrationKey(activityId) }),
+      // Mais vagas promovem a lista de espera, e a ficha do participante mostra a situação.
+      queryClient.invalidateQueries({ queryKey: registrationListsKey(activityId) }),
+      queryClient.invalidateQueries({ queryKey: ['participantes'] }),
+      queryClient.invalidateQueries(PROJECT_ACTIVITIES),
+    ]);
   return useMutation({
     mutationFn: (data: UpdateRegistrationInput) =>
       authorizedRequest<Registration>(
@@ -112,18 +120,14 @@ export function useUpdateRegistration(activityId: string) {
           body: data,
         },
       ),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: registrationKey(activityId) }),
-        // Mais vagas promovem a lista de espera, e a ficha do participante mostra a situação.
-        queryClient.invalidateQueries({ queryKey: registrationListsKey(activityId) }),
-        queryClient.invalidateQueries({ queryKey: ['participantes'] }),
-        queryClient.invalidateQueries(PROJECT_ACTIVITIES),
-      ]),
+    onSuccess: refresh,
+    // No conflito, o que outra pessoa salvou também vale para o cabeçalho e os inscritos.
+    onError: (error) =>
+      error instanceof ApiError && error.code === 'VERSION_CONFLICT' ? refresh() : undefined,
   });
 }
 
-/** Promoção manual: o Núcleo confirma a vaga de quem está na espera (HU-07c). */
+/** Promoção manual: a Gestão ou o Núcleo confirma a vaga de quem está na espera. */
 export function useConfirmFromWaitlist(activityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -169,7 +173,7 @@ export function useRegistrationContact(activityId: string) {
   });
 }
 
-/** Cancelamento ou desistência registrado pelo Núcleo; a vaga liberada anda a espera. */
+/** Cancelamento ou desistência pela Gestão ou pelo Núcleo; a vaga liberada anda a espera. */
 export function useCancelRegistration(activityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -204,7 +208,7 @@ function refreshAfterChange(
   ]);
 }
 
-/** Inscrição presencial registrada pelo Núcleo (HU-08). */
+/** Inscrição presencial registrada pela Gestão ou pelo Núcleo. */
 export function useCreateAssistedRegistration(activityId: string) {
   const queryClient = useQueryClient();
   return useMutation({

@@ -27,7 +27,7 @@ function failureOf(error: unknown): string {
     return 'Outra pessoa alterou este projeto. Feche, confira a situação atual e tente de novo.';
   }
   if (error.status === 403) {
-    return 'Só a Presidência e Gestão de Projetos e a Administração do sistema mudam a situação.';
+    return 'Só a Presidência e Gestão de Projetos, a Captação e a Administração do sistema mudam a situação.';
   }
   if ([400, 404, 409].includes(error.status)) return error.message;
   return 'Não foi possível salvar. Tente de novo.';

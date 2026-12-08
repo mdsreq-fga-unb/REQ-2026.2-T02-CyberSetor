@@ -17,10 +17,18 @@ import {
 } from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
 import { useDialogState } from '@/hooks/use-dialog-state';
+import { ApiError } from '@/lib/api';
 import { useRequirements } from '@/queries/requisitos';
 import type { Instrument } from '@/types/instrumentos';
 import type { Requirement } from '@/types/requisitos';
 import { RequirementFormDialog } from './requirement-form-dialog';
+
+function loadFailure(error: unknown): string {
+  if (error instanceof ApiError && error.status === 403) {
+    return 'O seu perfil não consulta as exigências do projeto.';
+  }
+  return 'Não foi possível carregar as exigências. Tente de novo.';
+}
 
 export function InstrumentRequirements({
   instrument,
@@ -56,7 +64,7 @@ export function InstrumentRequirements({
       </div>
 
       {requirements.error && !requirements.data ? (
-        <ListError message="Não foi possível carregar as exigências. Tente de novo." />
+        <ListError message={loadFailure(requirements.error)} />
       ) : requirements.data?.length === 0 ? (
         <ListEmpty
           icon={ListChecksIcon}

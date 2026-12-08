@@ -54,7 +54,7 @@ function TabsTab({ className, ...props }: ComponentProps<typeof TabsPrimitive.Ta
     <TabsPrimitive.Tab
       data-slot="tabs-tab"
       className={cn(
-        'min-h-12 shrink-0 cursor-pointer border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-[active]:border-primary data-[active]:text-foreground',
+        'min-h-12 shrink-0 cursor-pointer border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset data-[active]:border-primary data-[active]:text-foreground',
         className,
       )}
       {...props}

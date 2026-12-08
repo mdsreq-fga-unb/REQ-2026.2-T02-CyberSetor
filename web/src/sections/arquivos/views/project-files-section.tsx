@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { useProjectFiles } from '@/queries/arquivos';
 import type { Pasta, ProjectFile } from '@/types/arquivos';
+import type { Goal } from '@/types/metas';
 import { PASTA_LABEL } from '../format';
 import { FilesTable } from '../files-table';
 
@@ -21,6 +22,7 @@ function loadFailure(error: unknown): string {
 export function ProjectFilesSection({
   projectId,
   folders,
+  goals,
   canSend,
   canRemove,
   onSend,
@@ -29,6 +31,7 @@ export function ProjectFilesSection({
   projectId: string;
   /** Pastas que o perfil vê. */
   folders: Pasta[];
+  goals: Goal[];
   canSend: boolean;
   canRemove: (pasta: Pasta) => boolean;
   onSend: () => void;
@@ -79,6 +82,7 @@ export function ProjectFilesSection({
                 <FilesTable
                   caption={`Arquivos da pasta ${PASTA_LABEL[pasta]}.`}
                   files={inFolder}
+                  goals={goals}
                   canRemove={canRemove}
                   onRemove={onRemove}
                 />

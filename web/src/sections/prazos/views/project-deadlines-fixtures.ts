@@ -14,6 +14,7 @@ function goal(ordem: number, data: Partial<TimelineGoal>): TimelineGoal {
   return {
     metaId: `00000000-0000-4000-8000-00000000080${ordem}`,
     ordem,
+    numero: String(ordem),
     objetivo: 'Promover a formação artística de jovens do Setor Comercial Sul',
     periodoFim: '2026-09-30',
     situacao: 'EM_ANDAMENTO',
@@ -84,6 +85,7 @@ export const TIMELINE: ProjectTimeline = {
         {
           metaId: '00000000-0000-4000-8000-000000000804',
           ordem: 4,
+          numero: '4',
           objetivo: 'Mapear as famílias do território',
           situacao: 'CONCLUIDA',
           rascunho: false,
@@ -94,6 +96,7 @@ export const TIMELINE: ProjectTimeline = {
         {
           metaId: '00000000-0000-4000-8000-000000000899',
           ordem: 1,
+          numero: '1',
           objetivo: 'Mapear as escolas',
           situacao: 'CONCLUIDA',
           rascunho: false,
@@ -112,6 +115,7 @@ export const TIMELINE: ProjectTimeline = {
         {
           metaId: '00000000-0000-4000-8000-000000000803',
           ordem: 3,
+          numero: '3',
           objetivo: 'Promover a formação artística',
           situacao: 'EM_ANDAMENTO',
           rascunho: false,

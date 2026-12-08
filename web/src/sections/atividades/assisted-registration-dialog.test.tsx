@@ -160,6 +160,7 @@ describe('AssistedRegistrationDialog (HU-08)', () => {
     cleanup();
     clearLocalSession();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('mostra os campos pedidos e o aviso de dados, que precisa ser confirmado antes de enviar', async () => {
@@ -226,7 +227,45 @@ describe('AssistedRegistrationDialog (HU-08)', () => {
     await waitFor(() => expect(submitted(calls)).toMatchObject({ versaoTermo: 'termo-v1' }));
   });
 
+  it('pede as perguntas proprias da atividade e envia as respostas', async () => {
+    const calls = await signedInAs('NUCLEO_PEDAGOGICO', {
+      [FORM_PATH]: () => ({
+        status: 200,
+        body: {
+          ...PUBLIC_FORM,
+          perguntas: [
+            {
+              id: 'pergunta-camiseta',
+              tipo: 'TEXTO_CURTO',
+              texto: 'Tamanho da camiseta',
+              finalidade: 'Para a camiseta da turma',
+              obrigatoria: true,
+              opcoes: [],
+            },
+          ],
+        },
+      }),
+      [SUBMIT_PATH]: () => CREATED,
+    });
+    renderDialog();
+
+    await fillAdult();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li o aviso para a pessoa/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir inscrição' }));
+    expect(await screen.findByText('Responda a esta pergunta.')).toBeInTheDocument();
+    expect(submitted(calls)).toBeUndefined();
+
+    fireEvent.change(screen.getByLabelText('Tamanho da camiseta'), { target: { value: 'M' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir inscrição' }));
+
+    await waitFor(() =>
+      expect(submitted(calls)).toMatchObject({ respostas: { 'pergunta-camiseta': 'M' } }),
+    );
+  });
+
   it('pede o responsavel legal quando a pessoa e menor de 18 anos', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T15:00:00.000Z'));
     await signedInAs('NUCLEO_PEDAGOGICO', {});
     renderDialog();
 
@@ -280,6 +319,46 @@ describe('AssistedRegistrationDialog (HU-08)', () => {
         autorizaImagem: false,
       }),
     );
+  });
+
+  it('a Gestao digita o CPF sem busca de cadastro nem oferta de reaproveitar, e o Nucleo ve a sugestao', async () => {
+    const existing = {
+      status: 200,
+      body: {
+        existe: true,
+        participante: {
+          id: 'part-uuid-1',
+          nome: 'Maria da Silva',
+          telefoneMascarado: '(**) *****-7777',
+          cpfMascarado: '***.***.247-**',
+          emailMascarado: null,
+          camposDisponiveis: ['cpf'],
+        },
+      },
+    };
+    const routes = { 'POST /participants/check-duplicate': () => existing };
+    const lookups = (calls: { key: string }[]) =>
+      calls.filter((c) => c.key === 'POST /participants/check-duplicate');
+
+    const nucleo = await signedInAs('NUCLEO_PEDAGOGICO', routes);
+    renderDialog();
+    fireEvent.change(await screen.findByLabelText('CPF'), { target: { value: '52998224725' } });
+    expect(
+      await screen.findByRole('region', { name: 'Cadastro já existente' }),
+    ).toBeInTheDocument();
+    expect(lookups(nucleo)).toHaveLength(1);
+    cleanup();
+    clearLocalSession();
+
+    const gestao = await signedInAs('PRESIDENCIA_GESTAO', routes);
+    renderDialog();
+    const cpf = await screen.findByLabelText('CPF');
+    fireEvent.change(cpf, { target: { value: '52998224725' } });
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(cpf).toHaveValue('529.982.247-25');
+    expect(screen.queryByRole('region', { name: 'Cadastro já existente' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reaproveitar cadastro' })).not.toBeInTheDocument();
+    expect(lookups(gestao)).toHaveLength(0);
   });
 
   it('inscricao repetida mostra a recusa, e falha inesperada a mensagem padrao', async () => {

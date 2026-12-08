@@ -129,6 +129,47 @@ describe('painel de prazos do projeto', () => {
     expect(region.getByText('Meta 3 · Em andamento · Parcialmente cumprida')).toBeInTheDocument();
   });
 
+  it('a etapa aparece pelo numero dela e a meta sem etapas continua Meta N', async () => {
+    const numbers: Record<string, string> = {
+      '00000000-0000-4000-8000-000000000802': '3.2',
+      '00000000-0000-4000-8000-000000000803': '4.3',
+      '00000000-0000-4000-8000-000000000805': '2.1',
+      '00000000-0000-4000-8000-000000000899': '4.1',
+    };
+    const numbered = <T extends { metaId: string; numero: string }>(goal: T): T => ({
+      ...goal,
+      numero: numbers[goal.metaId] ?? goal.numero,
+    });
+    await respondWith([
+      200,
+      {
+        ...TIMELINE,
+        metas: TIMELINE.metas.map(numbered),
+        requisitos: TIMELINE.requisitos.map((item) => ({
+          ...item,
+          metas: item.metas.map(numbered),
+        })),
+      },
+    ]);
+    renderSection();
+
+    const timeline = within(await screen.findByRole('region', { name: 'Linha do tempo' }));
+    expect(timeline.getByText('Meta 1 · Publicar o calendário das oficinas')).toBeInTheDocument();
+    expect(timeline.getByText('Etapa 3.2 · Certificar os participantes')).toBeInTheDocument();
+    expect(
+      timeline.getByText('Etapa 2.1 · Apresentação pública ao fim das oficinas'),
+    ).toBeInTheDocument();
+    const deadlines = within(screen.getByRole('region', { name: 'Prazos das metas' }));
+    expect(deadlines.getByText('Meta 1 · Publicar o calendário das oficinas')).toBeInTheDocument();
+    expect(deadlines.getByText('Etapa 3.2 · Certificar os participantes')).toBeInTheDocument();
+    const requirements = within(screen.getByRole('region', { name: 'Exigências do instrumento' }));
+    expect(
+      requirements.getByText('Etapa 4.3 · Em andamento · Parcialmente cumprida'),
+    ).toBeInTheDocument();
+    expect(requirements.getByText('P02 · Etapa 4.1 · Concluída · Cumprida')).toBeInTheDocument();
+    expect(requirements.queryByText('P02 · Meta 1 · Concluída · Cumprida')).not.toBeInTheDocument();
+  });
+
   it('projeto sem meta indica o cadastro com a acao recebida (CA-02b.5)', async () => {
     await respondWith([200, NO_GOALS]);
     renderSection(<Button>Nova meta</Button>);

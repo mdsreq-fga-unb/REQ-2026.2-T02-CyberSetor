@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearLocalSession, signIn } from '@/auth/session';
+import { shiftMonth } from '@/components/month-agenda';
 import { todayInBrasilia } from '@/lib/br';
 import type { Activity } from '@/types/atividades';
-import type { RegisteredPerson, SituacaoInscricao } from '@/types/inscricoes';
 import type { Instrument } from '@/types/instrumentos';
+import type { Goal } from '@/types/metas';
 import type { Project } from '@/types/projetos';
 import { ProjectActivitiesSection } from './project-activities-section';
 
@@ -88,32 +89,6 @@ function json(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), { status });
 }
 
-function person(
-  nome: string,
-  situacao: SituacaoInscricao,
-  posicaoEspera: number | null,
-): RegisteredPerson {
-  return {
-    id: `inscricao-${nome}`,
-    participanteId: `participante-${nome}`,
-    nome,
-    idade: 30,
-    menor: false,
-    telefone: '61999998888',
-    email: null,
-    situacao,
-    posicaoEspera,
-    inscritoEm: '2026-10-28T13:00:00.000Z',
-    autorizaComunicados: true,
-    autorizaImagem: false,
-    responsavelNome: null,
-    responsavelTelefone: null,
-    cancelamento: null,
-    cadastroExistente: null,
-    contatoEm: null,
-  };
-}
-
 async function signedInAs(perfil: string, routes: Record<string, Route>) {
   const calls: { key: string; body: unknown }[] = [];
   vi.stubGlobal(
@@ -135,11 +110,14 @@ async function signedInAs(perfil: string, routes: Record<string, Route>) {
   return calls;
 }
 
-function renderSection(instrument = INSTRUMENT, project = PROJECT) {
+const REGISTRATION_PAGE = (activity: Activity) =>
+  `/instrumentos/${INSTRUMENT.id}/projetos/${PROJECT.id}/atividades/${activity.id}/inscricao`;
+
+function renderSection(instrument = INSTRUMENT, project = PROJECT, goals: Goal[] = []) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <ProjectActivitiesSection instrument={instrument} project={project} />
+      <ProjectActivitiesSection instrument={instrument} project={project} goals={goals} />
     </QueryClientProvider>,
   );
 }
@@ -149,6 +127,7 @@ describe('ProjectActivitiesSection', () => {
     cleanup();
     clearLocalSession();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('exibe estado vazio quando nao ha atividades cadastradas', async () => {
@@ -207,6 +186,20 @@ describe('ProjectActivitiesSection', () => {
     ).toBeInTheDocument();
   });
 
+  it('a etapa ligada a atividade aparece pelo numero dela', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT.id}/activities`]: () => ({ status: 200, body: [ACTIVITY_2] }),
+    });
+    renderSection(INSTRUMENT, PROJECT, [
+      { id: 'meta-1', ordem: 1, numero: '4.1', metaPaiId: 'meta-4' } as Goal,
+      { id: 'meta-2', ordem: 2, numero: '2', metaPaiId: null } as Goal,
+    ]);
+
+    const [step] = await screen.findAllByText('Etapa 4.1');
+    expect(step.parentElement).toHaveTextContent(/^Meta 2Etapa 4\.1$/);
+    expect(screen.queryByText('Meta 1')).not.toBeInTheDocument();
+  });
+
   it('mostra a situacao da inscricao com a acao visivel de abrir ou divulgar', async () => {
     await signedInAs('NUCLEO_PEDAGOGICO', {
       [`GET /projects/${PROJECT.id}/activities`]: () => ({
@@ -222,8 +215,8 @@ describe('ProjectActivitiesSection', () => {
     expect((await screen.findAllByText('Inscrição aberta · 12 de 30')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Inscrição não aberta').length).toBeGreaterThan(0);
     expect(
-      screen.getByRole('button', { name: `Abrir inscrição de ${ACTIVITY_2.titulo}` }),
-    ).toBeInTheDocument();
+      screen.getByRole('link', { name: `Abrir inscrição de ${ACTIVITY_2.titulo}` }),
+    ).toHaveAttribute('href', REGISTRATION_PAGE(ACTIVITY_2));
 
     fireEvent.click(
       screen.getByRole('button', { name: `Divulgar a inscrição de ${ACTIVITY_1.titulo}` }),
@@ -403,414 +396,55 @@ describe('ProjectActivitiesSection', () => {
     expect(screen.queryByRole('menuitem', { name: /Encerrar|Link e QR Code/ })).toBeNull();
   });
 
-  it('Nucleo ve os inscritos confirmados e a lista de espera pela posicao', async () => {
-    await signedInAs('NUCLEO_PEDAGOGICO', {
-      [`GET /projects/${PROJECT.id}/activities`]: () => ({
-        status: 200,
-        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 1, inscritos: 1, emEspera: 1 } }],
-      }),
-      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => ({
-        status: 200,
-        body: {
-          vagas: 1,
-          confirmadas: 1,
-          emEspera: 1,
-          canceladas: 0,
-          inscricoes: [
-            { ...person('Ana Souza', 'CONFIRMADA', null), cadastroExistente: 'REAPROVEITADO' },
-            {
-              ...person('Bruno Lima', 'LISTA_ESPERA', 1),
-              cadastroExistente: 'CPF',
-              menor: true,
-              responsavelNome: 'Carla Lima',
-            },
-          ],
-        },
-      }),
-    });
-    renderSection();
-
-    fireEvent.click(
-      await screen.findByRole('button', { name: `Ações da atividade ${ACTIVITY_1.titulo}` }),
-    );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Ver inscritos' }));
-
-    expect(
-      await screen.findByText('1 de 1 vagas confirmadas · 1 na lista de espera'),
-    ).toBeInTheDocument();
-    const confirmadas = screen.getByRole('region', { name: 'Vagas confirmadas (1)' });
-    expect(within(confirmadas).getByText('Ana Souza')).toBeInTheDocument();
-    expect(within(confirmadas).getByText('Cadastro já existente')).toBeInTheDocument();
-    const espera = screen.getByRole('region', { name: 'Lista de espera (1)' });
-    expect(within(espera).getByText(/1º ·/)).toBeInTheDocument();
-    expect(within(espera).getByText('Bruno Lima', { exact: false })).toBeInTheDocument();
-    expect(within(espera).getByText('Menor')).toBeInTheDocument();
-    expect(within(espera).getByText('Possível cadastro repetido (CPF)')).toBeInTheDocument();
-    expect(within(espera).getByText(/Responsável: Carla Lima/)).toBeInTheDocument();
-
-    // Sem vaga livre, a pessoa da espera só pode ter a inscrição cancelada.
-    fireEvent.click(within(espera).getByRole('button', { name: 'Ações de Bruno Lima' }));
-    expect(await screen.findByRole('menuitem', { name: 'Cancelar inscrição' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Confirmar vaga' })).not.toBeInTheDocument();
-  });
-
-  const lista = (
-    confirmadas: RegisteredPerson[],
-    espera: RegisteredPerson[],
-    canceladas: RegisteredPerson[] = [],
-  ) => ({
-    status: 200,
-    body: {
-      vagas: 2,
-      confirmadas: confirmadas.length,
-      emEspera: espera.length,
-      canceladas: canceladas.length,
-      inscricoes: [...confirmadas, ...espera, ...canceladas],
-    },
-  });
-
-  async function openRegistrations() {
-    fireEvent.click(
-      await screen.findByRole('button', { name: `Ações da atividade ${ACTIVITY_1.titulo}` }),
-    );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Ver inscritos' }));
-  }
-
-  it('o telefone do inscrito abre o WhatsApp com a mensagem de confirmacao pronta', async () => {
-    const ana = person('Ana Souza', 'CONFIRMADA', null);
+  it('a inscricao e os inscritos abrem na pagina da inscricao da atividade', async () => {
     await signedInAs('NUCLEO_PEDAGOGICO', {
       [`GET /projects/${PROJECT.id}/activities`]: () => ({
         status: 200,
         body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 0 } }],
       }),
-      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => lista([ana], []),
     });
     renderSection();
 
-    await openRegistrations();
-    const links = await screen.findAllByRole('link', {
-      name: /\(61\) 99999-8888: confirmar a participação de Ana Souza pelo WhatsApp/,
-    });
-    const mensagem =
-      'Olá, Ana Souza! Aqui é do Instituto No Setor. Você se inscreveu em Oficina de Teatro — Turma A, dia 10/05/2026. Você confirma a participação?';
-    for (const link of links) {
-      expect(link).toHaveAttribute(
-        'href',
-        `https://wa.me/5561999998888?text=${encodeURIComponent(mensagem)}`,
-      );
-      expect(link).toHaveAttribute('target', '_blank');
-      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    }
-  });
-
-  const listaEquipe = (confirmadas: RegisteredPerson[], aguardando: RegisteredPerson[]) => ({
-    status: 200,
-    body: { ...lista(confirmadas, aguardando).body, confirmacaoPelaEquipe: true },
-  });
-
-  it('com a vaga confirmada pela equipe, mostra quem aguarda e confirma a vaga', async () => {
-    const ana = person('Ana Souza', 'CONFIRMADA', null);
-    const bruno = person('Bruno Lima', 'LISTA_ESPERA', 1);
-    const brunoConfirmado = { ...bruno, situacao: 'CONFIRMADA' as const, posicaoEspera: null };
-    const calls = await signedInAs('NUCLEO_PEDAGOGICO', {
-      [`GET /projects/${PROJECT.id}/activities`]: () => ({
-        status: 200,
-        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 1 } }],
-      }),
-      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => listaEquipe([ana], [bruno]),
-      [`GET /activities/${ACTIVITY_1.id}/registration`]: () => ({
-        status: 200,
-        body: { promocaoAutomatica: false, listaEspera: true, confirmacaoPelaEquipe: true },
-      }),
-      [`POST /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(bruno.id)}/confirmation`]:
-        () => listaEquipe([ana, brunoConfirmado], []),
-    });
-    renderSection();
-
-    await openRegistrations();
-    expect(await screen.findByText('Confirmadas 1 de 2 · Aguardando 1')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Imprimir folha de presença/ })).toHaveAttribute(
+    fireEvent.click(
+      await screen.findByRole('button', { name: `Ações da atividade ${ACTIVITY_1.titulo}` }),
+    );
+    expect(await screen.findByRole('menuitem', { name: 'Inscrição' })).toHaveAttribute(
       'href',
-      `/folha-de-presenca/${ACTIVITY_1.projetoId}/${ACTIVITY_1.id}`,
+      REGISTRATION_PAGE(ACTIVITY_1),
     );
-    const aguardando = screen.getByRole('region', { name: 'Aguardando confirmação (1)' });
-    expect(within(aguardando).queryByText(/1º ·/)).not.toBeInTheDocument();
-    fireEvent.click(within(aguardando).getByRole('button', { name: 'Ações de Bruno Lima' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Confirmar vaga' }));
-
-    expect(
-      await screen.findByRole('region', { name: 'Vagas confirmadas (2)' }),
-    ).toBeInTheDocument();
-    expect(calls.some((c) => c.key.startsWith('POST') && c.key.endsWith('/confirmation'))).toBe(
-      true,
+    expect(screen.getByRole('menuitem', { name: 'Ver inscritos' })).toHaveAttribute(
+      'href',
+      `${REGISTRATION_PAGE(ACTIVITY_1)}#inscritos`,
     );
+    expect(screen.queryByRole('menuitem', { name: 'Configurar inscrição' })).toBeNull();
   });
 
-  it('desfaz a confirmacao depois de confirmar no dialogo', async () => {
-    const ana = person('Ana Souza', 'CONFIRMADA', null);
-    const anaAguardando = { ...ana, situacao: 'LISTA_ESPERA' as const, posicaoEspera: 1 };
-    const calls = await signedInAs('NUCLEO_PEDAGOGICO', {
-      [`GET /projects/${PROJECT.id}/activities`]: () => ({
-        status: 200,
-        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 0 } }],
-      }),
-      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => listaEquipe([ana], []),
-      [`DELETE /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(ana.id)}/confirmation`]:
-        () => listaEquipe([], [anaAguardando]),
-    });
-    renderSection();
-
-    await openRegistrations();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Souza' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Desfazer confirmação' }));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(calls.some((c) => c.key.startsWith('DELETE'))).toBe(false);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Desfazer confirmação' }));
-
-    expect(
-      await screen.findByRole('region', { name: 'Aguardando confirmação (1)' }),
-    ).toBeInTheDocument();
-  });
-
-  it('clicar no telefone marca o contato feito, e o menu limpa o contato', async () => {
-    const ana = person('Ana Souza', 'LISTA_ESPERA', 1);
-    const anaContatada = { ...ana, contatoEm: '2026-11-28T14:00:00.000Z' };
-    let contatada = false;
-    const calls = await signedInAs('NUCLEO_PEDAGOGICO', {
-      [`GET /projects/${PROJECT.id}/activities`]: () => ({
-        status: 200,
-        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 0, emEspera: 1 } }],
-      }),
-      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () =>
-        listaEquipe([], [contatada ? anaContatada : ana]),
-      [`PUT /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(ana.id)}/contact`]:
-        () => {
-          contatada = true;
-          return listaEquipe([], [anaContatada]);
-        },
-      [`DELETE /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(ana.id)}/contact`]:
-        () => {
-          contatada = false;
-          return listaEquipe([], [ana]);
-        },
-    });
-    renderSection();
-
-    await openRegistrations();
-    const [link] = await screen.findAllByRole('link', { name: /Ana Souza pelo WhatsApp/ });
-    fireEvent.click(link);
-    expect(await screen.findByText('Contato em 28/11')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Ações de Ana Souza' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Limpar contato' }));
-    await waitFor(() => expect(screen.queryByText('Contato em 28/11')).not.toBeInTheDocument());
-    expect(
-      calls.map((c) => c.key.split(' ')[0]).filter((_, i) => calls[i].key.endsWith('/contact')),
-    ).toEqual(['PUT', 'DELETE']);
-  });
-
-  it('cancela a inscricao com o canal e a data do pedido e mostra a cancelada a parte', async () => {
-    const ana = person('Ana Souza', 'CONFIRMADA', null);
-    const anaCancelada = {
-      ...ana,
-      situacao: 'CANCELADA' as const,
-      cancelamento: { pedidoEm: '2026-10-29', canal: 'WHATSAPP' as const },
-    };
-    let cancelled = false;
-    const calls = await signedInAs('NUCLEO_PEDAGOGICO', {
-      [`GET /projects/${PROJECT.id}/activities`]: () => ({
-        status: 200,
-        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 0 } }],
-      }),
-      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () =>
-        cancelled ? lista([], [], [anaCancelada]) : lista([ana], []),
-      [`POST /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(ana.id)}/cancellation`]:
-        () => {
-          cancelled = true;
-          return lista([], [], [anaCancelada]);
-        },
-    });
-    renderSection();
-
-    await openRegistrations();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Souza' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cancelar inscrição' }));
-    expect(
-      await screen.findByText(/A vaga de Ana Souza fica livre para uma nova inscrição/),
-    ).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Canal do pedido'), { target: { value: 'WHATSAPP' } });
-    fireEvent.change(screen.getByLabelText('Data do pedido'), { target: { value: '2026-10-29' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar inscrição' }));
-
-    const canceladas = await screen.findByRole('region', { name: 'Canceladas (1)' });
-    expect(
-      within(canceladas).getByText('Cancelada a pedido em 29/10/2026 · WhatsApp'),
-    ).toBeInTheDocument();
-    // A cancelada só abre a ficha.
-    fireEvent.click(within(canceladas).getByRole('button', { name: 'Ações de Ana Souza' }));
-    expect(await screen.findByRole('menuitem', { name: 'Ver ficha' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Cancelar inscrição' })).not.toBeInTheDocument();
-    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
-    expect(calls.find((c) => c.key.endsWith('/cancellation'))?.body).toEqual({
-      canal: 'WHATSAPP',
-      pedidoEm: '2026-10-29',
-    });
-  });
-
-  it('com vaga livre, o Nucleo confirma a vaga de quem esta na espera', async () => {
-    const ana = person('Ana Souza', 'CONFIRMADA', null);
-    const bruno = person('Bruno Lima', 'LISTA_ESPERA', 1);
-    const brunoConfirmado = { ...bruno, situacao: 'CONFIRMADA' as const, posicaoEspera: null };
-    let confirmed = false;
-    await signedInAs('NUCLEO_PEDAGOGICO', {
-      [`GET /projects/${PROJECT.id}/activities`]: () => ({
-        status: 200,
-        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 1 } }],
-      }),
-      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () =>
-        confirmed ? lista([ana, brunoConfirmado], []) : lista([ana], [bruno]),
-      [`GET /activities/${ACTIVITY_1.id}/registration`]: () => ({
-        status: 200,
-        body: { promocaoAutomatica: false, listaEspera: true },
-      }),
-      [`POST /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(bruno.id)}/confirmation`]:
-        () => {
-          confirmed = true;
-          return lista([ana, brunoConfirmado], []);
-        },
-    });
-    renderSection();
-
-    await openRegistrations();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Bruno Lima' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Confirmar vaga' }));
-
-    expect(
-      await screen.findByRole('region', { name: 'Vagas confirmadas (2)' }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: /Lista de espera/ })).not.toBeInTheDocument();
-  });
-
-  it('sem promocao automatica, o cancelamento avisa que o Nucleo escolhe quem confirmar', async () => {
-    const ana = person('Ana Souza', 'CONFIRMADA', null);
-    const bruno = person('Bruno Lima', 'LISTA_ESPERA', 1);
-    await signedInAs('NUCLEO_PEDAGOGICO', {
-      [`GET /projects/${PROJECT.id}/activities`]: () => ({
-        status: 200,
-        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 1, inscritos: 1, emEspera: 1 } }],
-      }),
-      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => lista([ana], [bruno]),
-      [`GET /activities/${ACTIVITY_1.id}/registration`]: () => ({
-        status: 200,
-        body: { promocaoAutomatica: false, listaEspera: true },
-      }),
-    });
-    renderSection();
-
-    await openRegistrations();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Souza' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cancelar inscrição' }));
-
-    expect(
-      await screen.findByText(/fica livre para o Núcleo confirmar alguém da lista de espera/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/passa para a primeira da lista de espera/)).not.toBeInTheDocument();
-  });
-
-  it('com promocao automatica ligada, nao oferece confirmacao manual mesmo com vaga livre', async () => {
-    const ana = person('Ana Souza', 'CONFIRMADA', null);
-    const bruno = person('Bruno Lima', 'LISTA_ESPERA', 1);
-    await signedInAs('NUCLEO_PEDAGOGICO', {
-      [`GET /projects/${PROJECT.id}/activities`]: () => ({
-        status: 200,
-        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 1 } }],
-      }),
-      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => lista([ana], [bruno]),
-      [`GET /activities/${ACTIVITY_1.id}/registration`]: () => ({
-        status: 200,
-        body: { promocaoAutomatica: true, listaEspera: true },
-      }),
-    });
-    renderSection();
-
-    await openRegistrations();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Bruno Lima' }));
-    expect(await screen.findByRole('menuitem', { name: 'Cancelar inscrição' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Confirmar vaga' })).not.toBeInTheDocument();
-  });
-
-  it('ao trocar de atividade, a lista de inscritos nao mostra as pessoas da anterior', async () => {
-    let releaseSecond: () => void = () => undefined;
-    await signedInAs('NUCLEO_PEDAGOGICO', {
+  it('alterna para a agenda do mes e guarda a escolha', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T15:00:00.000Z'));
+    const month = '2026-12';
+    await signedInAs('PRESIDENCIA_GESTAO', {
       [`GET /projects/${PROJECT.id}/activities`]: () => ({
         status: 200,
         body: [
-          { ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 0 } },
-          { ...ACTIVITY_2, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 0 } },
+          { ...ACTIVITY_1, data: `${month}-15` },
+          { ...ACTIVITY_2, data: `${shiftMonth(month, 1)}-15` },
         ],
       }),
-      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () =>
-        lista([person('Ana Souza', 'CONFIRMADA', null)], []),
-      [`GET /activities/${ACTIVITY_2.id}/registrations`]: () =>
-        new Promise((resolve) => {
-          releaseSecond = () => resolve(lista([person('Caio Reis', 'CONFIRMADA', null)], []));
-        }),
     });
     renderSection();
 
-    await openRegistrations();
-    expect(await screen.findByText('Ana Souza')).toBeInTheDocument();
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await screen.findByText(ACTIVITY_1.titulo);
+    expect(screen.getByRole('button', { name: 'Lista' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Agenda' }));
 
-    fireEvent.click(
-      await screen.findByRole('button', { name: `Ações da atividade ${ACTIVITY_2.titulo}` }),
-    );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Ver inscritos' }));
-
-    expect(await screen.findByText(`Inscritos: ${ACTIVITY_2.titulo}`)).toBeInTheDocument();
-    expect(screen.queryByText('Ana Souza')).not.toBeInTheDocument();
-    releaseSecond();
-    expect(await screen.findByText('Caio Reis')).toBeInTheDocument();
-  });
-
-  it('com o instrumento inativo, o Nucleo ve os inscritos e abre a ficha, sem confirmar nem cancelar', async () => {
-    await signedInAs('NUCLEO_PEDAGOGICO', {
-      [`GET /projects/${PROJECT.id}/activities`]: () => ({
-        status: 200,
-        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 1 } }],
-      }),
-      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () =>
-        lista([person('Ana Souza', 'CONFIRMADA', null)], [person('Bruno Lima', 'LISTA_ESPERA', 1)]),
-      [`GET /participants/${encodeURIComponent('participante-Ana Souza')}`]: () => ({
-        status: 200,
-        body: {
-          id: 'participante-Ana Souza',
-          versao: 1,
-          nome: 'Ana Souza',
-          nomePreferencia: null,
-          telefone: '61999998888',
-          dataNascimento: '1990-05-20',
-          idade: 36,
-          email: null,
-          cpf: null,
-          bairroRegiao: null,
-          escolaridade: null,
-          anonimizadoEm: null,
-          inscricoes: [],
-        },
-      }),
-    });
-    renderSection({ ...INSTRUMENT, ativo: false });
-
-    await openRegistrations();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Souza' }));
-
-    expect(screen.queryByRole('menuitem', { name: 'Cancelar inscrição' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Confirmar vaga' })).not.toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Ver ficha' }));
-    // A ficha abre sobre a lista, com o título no nome da pessoa.
-    expect(await screen.findByRole('heading', { name: 'Ana Souza' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Agenda' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('columnheader', { name: 'Responsável' })).not.toBeInTheDocument();
+    const links = screen.getAllByRole('link', { name: new RegExp(ACTIVITY_1.titulo) });
+    expect(links[0]).toHaveAttribute('href', REGISTRATION_PAGE(ACTIVITY_1));
+    expect(screen.queryByText(ACTIVITY_2.titulo)).not.toBeInTheDocument();
+    expect(window.localStorage.getItem('cybersetor-atividades-visao')).toBe('AGENDA');
+    window.localStorage.removeItem('cybersetor-atividades-visao');
   });
 
   it('perfil de consulta (ADMINISTRATIVO_FINANCEIRO) consulta mas nao altera', async () => {
@@ -824,9 +458,32 @@ describe('ProjectActivitiesSection', () => {
 
     expect(await screen.findByText('Oficina de Teatro — Turma A')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Nova atividade' })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: `Ações da atividade ${ACTIVITY_1.titulo}` }),
-    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: `Ações da atividade ${ACTIVITY_1.titulo}` }),
+    );
+    const items = await screen.findAllByRole('menuitem');
+    expect(items.map((item) => item.textContent)).toEqual(['Ver chamada']);
+  });
+
+  it('a Gestao tem no menu os inscritos e a inscricao presencial, como o Nucleo', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [`GET /projects/${PROJECT.id}/activities`]: () => ({
+        status: 200,
+        body: [
+          { ...ACTIVITY_1, inscricao: { aberta: true, vagas: 30, inscritos: 12, emEspera: 0 } },
+        ],
+      }),
+    });
+    renderSection();
+
+    expect(await screen.findByText('Oficina de Teatro — Turma A')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: `Ações da atividade ${ACTIVITY_1.titulo}` }),
+    );
+    const items = (await screen.findAllByRole('menuitem')).map((item) => item.textContent);
+    expect(items).toContain('Editar atividade');
+    expect(items).toContain('Nova inscrição presencial');
+    expect(items).toContain('Ver inscritos');
   });
 
   it('instrumento inativo exibe aviso e nao permite cadastrar nem editar', async () => {
@@ -841,12 +498,42 @@ describe('ProjectActivitiesSection', () => {
 
     expect(await screen.findByText('Oficina de Teatro — Turma A')).toBeInTheDocument();
     expect(
-      screen.getByText('Instrumento inativo: não recebe nem altera atividades.'),
+      screen.getByText('Projeto inativo: não recebe nem altera atividades.'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Nova atividade' })).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: `Ações da atividade ${ACTIVITY_1.titulo}` }),
+      screen.queryByText('Instrumento inativo: não recebe nem altera atividades.'),
     ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nova atividade' })).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: `Ações da atividade ${ACTIVITY_1.titulo}` }),
+    );
+    const items = await screen.findAllByRole('menuitem');
+    expect(items.map((item) => item.textContent)).toEqual(['Ver chamada']);
+  });
+
+  it('a chamada aparece no menu so a partir do dia da atividade', async () => {
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET /projects/${PROJECT.id}/activities`]: () => ({
+        status: 200,
+        body: [
+          ACTIVITY_1,
+          { ...ACTIVITY_1, id: 'futura', titulo: 'Ensaio futuro', data: '2999-01-01' },
+        ],
+      }),
+    });
+    renderSection();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: `Ações da atividade ${ACTIVITY_1.titulo}` }),
+    );
+    expect(await screen.findByRole('menuitem', { name: 'Fazer chamada' })).toHaveAttribute(
+      'href',
+      `/instrumentos/${INSTRUMENT.id}/projetos/${PROJECT.id}/atividades/${ACTIVITY_1.id}/chamada`,
+    );
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Ações da atividade Ensaio futuro' }));
+    await screen.findAllByRole('menuitem');
+    expect(screen.queryByRole('menuitem', { name: 'Fazer chamada' })).not.toBeInTheDocument();
   });
 
   it('abre o dialogo de cadastro ao clicar em Nova atividade', async () => {

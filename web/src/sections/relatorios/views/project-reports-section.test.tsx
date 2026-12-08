@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearLocalSession, signIn } from '@/auth/session';
-import type { Report, ReportPdfLink, ReportPreview } from '@/types/relatorios';
+import type { Report, ReportPdfLink, ReportPreview, ReportPreviewGoal } from '@/types/relatorios';
 import { ProjectReportsSection } from './project-reports-section';
 
 const PROJECT_ID = '00000000-0000-4000-8000-000000000301';
@@ -374,6 +374,8 @@ describe('ProjectReportsSection', () => {
         {
           id: 'meta-1',
           ordem: 1,
+          numero: '1',
+          etapas: 0,
           origem: 'PROJETO',
           objetivo: 'Oficinas culturais',
           descricao: 'Realizar oficinas no semestre',
@@ -496,6 +498,248 @@ describe('ProjectReportsSection', () => {
     expect(lastRectifyPayload).toEqual({
       motivo: 'Conferência de listas físicas.',
       justificativas: [{ metaId: 'meta-1', texto: 'Após reposição, restaram 20 vagas ociosas.' }],
+    });
+  });
+
+  it('na retificacao, a etapa aparece pelo numero na justificativa e no bloqueio', async () => {
+    const etapa: ReportPreviewGoal = {
+      id: 'etapa-1',
+      ordem: 1,
+      numero: '1.1',
+      etapas: 0,
+      origem: 'PROJETO',
+      objetivo: 'Oficinas culturais',
+      descricao: 'Ensaios abertos',
+      indicador: 'Ensaios',
+      modalidadeAfericao: 'QUANTITATIVA',
+      parametroPlanejado: '10',
+      unidade: 'ensaios',
+      periodoInicio: '2025-01-01',
+      periodoFim: '2025-06-30',
+      situacao: 'EM_ANDAMENTO',
+      rascunho: false,
+      resultado: {
+        id: 'res-etapa',
+        dataReferencia: '2025-06-28',
+        descricao: '5 ensaios',
+        valorAlcancado: 5,
+        parametroPlanejado: 10,
+        percentual: 50,
+        alcance: 'PARCIALMENTE_CUMPRIDA',
+        registradoPor: { id: 'u2', nome: 'Ana' },
+        registradoEm: '2025-06-28T10:00:00.000Z',
+      },
+      percentual: 50,
+      status: 'PARCIALMENTE_CUMPRIDA',
+    };
+    const meta: ReportPreviewGoal = {
+      ...etapa,
+      id: 'meta-1',
+      numero: '1',
+      etapas: 1,
+      descricao: 'Oficinas no semestre',
+      resultado: null,
+      percentual: null,
+      status: null,
+    };
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      [LIST]: () => ({ status: 200, body: [REPORT] }),
+      [PREVIEW]: () => ({
+        status: 200,
+        body: {
+          projeto: {
+            id: PROJECT_ID,
+            codigo: 'P01',
+            titulo: 'Oficinas Culturais',
+            instrumentoId: 'inst-1',
+            inicio: '2025-01-01',
+            fim: '2026-12-31',
+          },
+          periodo: { from: '2025-01-01', to: '2025-06-30' },
+          metas: [meta, etapa],
+        } satisfies ReportPreview,
+      }),
+      [RECTIFY]: () => ({
+        status: 422,
+        body: {
+          code: 'REPORT_FINALIZATION_BLOCKED',
+          message: 'Há metas pendentes.',
+          details: {
+            pendencias: [
+              {
+                metaId: 'etapa-1',
+                ordem: 1,
+                numero: '1.1',
+                descricao: 'Ensaios abertos',
+                motivo: 'SEM_JUSTIFICATIVA',
+                alcance: 'PARCIALMENTE_CUMPRIDA',
+                percentual: 50,
+              },
+            ],
+          },
+        },
+      }),
+    });
+
+    renderSection();
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Ações do relatório de 01/01/2025 a 30/06/2025, versão 1',
+      }),
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Retificar relatório' }));
+    expect(await screen.findByLabelText('Justificativa da etapa 1.1')).toHaveValue('');
+    fireEvent.change(screen.getByLabelText('Motivo da retificação'), {
+      target: { value: 'Conferência das listas.' },
+    });
+    const submit = screen.getByRole('button', { name: 'Emitir retificação' });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Etapa 1.1 (Ensaios abertos):');
+    expect(alert).not.toHaveTextContent('Meta 1');
+  });
+
+  describe('retificacao bloqueada depois que a meta mudou', () => {
+    function previewWith(alcance: 'CUMPRIDA' | 'PARCIALMENTE_CUMPRIDA', resultadoId = 'res-1') {
+      const percentual = alcance === 'CUMPRIDA' ? 100 : 50;
+      return {
+        projeto: {
+          id: PROJECT_ID,
+          codigo: 'P01',
+          titulo: 'Oficinas Culturais',
+          instrumentoId: 'inst-1',
+          inicio: '2025-01-01',
+          fim: '2026-12-31',
+        },
+        periodo: { from: '2025-01-01', to: '2025-06-30' },
+        metas: [
+          {
+            id: 'meta-1',
+            ordem: 1,
+            numero: '1',
+            etapas: 0,
+            origem: 'PROJETO',
+            objetivo: 'Oficinas culturais',
+            descricao: 'Realizar oficinas no semestre',
+            indicador: 'Jovens atendidos',
+            modalidadeAfericao: 'QUANTITATIVA',
+            parametroPlanejado: '100',
+            unidade: 'jovens',
+            periodoInicio: '2025-01-01',
+            periodoFim: '2025-06-30',
+            situacao: 'EM_ANDAMENTO',
+            rascunho: false,
+            resultado: {
+              id: resultadoId,
+              dataReferencia: '2025-06-28',
+              descricao: 'Lista de presença',
+              valorAlcancado: percentual,
+              parametroPlanejado: 100,
+              percentual,
+              alcance,
+              registradoPor: { id: 'u2', nome: 'Ana' },
+              registradoEm: '2025-06-28T10:00:00.000Z',
+            },
+            percentual,
+            status: alcance,
+          },
+        ],
+      } satisfies ReportPreview;
+    }
+
+    const META_1_SEM_JUSTIFICATIVA = {
+      metaId: 'meta-1',
+      ordem: 1,
+      descricao: 'Realizar oficinas no semestre',
+      motivo: 'SEM_JUSTIFICATIVA',
+    };
+    const META_9_SEM_RESULTADO = {
+      metaId: 'meta-9',
+      ordem: 9,
+      descricao: 'Meta fora da apuração',
+      motivo: 'SEM_RESULTADO_REGISTRADO',
+    };
+
+    async function rectifyBlocked(previews: (ReportPreview | null)[], pendencias: unknown[]) {
+      await signedInAs('PRESIDENCIA_GESTAO', {
+        [LIST]: () => ({ status: 200, body: [REPORT] }),
+        [PREVIEW]: () => {
+          const next = previews.length > 1 ? previews.shift() : previews[0];
+          return next
+            ? { status: 200, body: next }
+            : { status: 500, body: { code: 'INTERNAL', message: 'x' } };
+        },
+        [RECTIFY]: () => ({
+          status: 422,
+          body: { code: 'REPORT_FINALIZATION_BLOCKED', message: 'x', details: { pendencias } },
+        }),
+      });
+      renderSection();
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'Ações do relatório de 01/01/2025 a 30/06/2025, versão 1',
+        }),
+      );
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Retificar relatório' }));
+      fireEvent.change(await screen.findByLabelText('Motivo da retificação'), {
+        target: { value: 'Conferência das listas.' },
+      });
+      const submit = screen.getByRole('button', { name: 'Emitir retificação' });
+      await waitFor(() => expect(submit).toBeEnabled());
+      submit.focus();
+      fireEvent.click(submit);
+    }
+
+    it('mostra o que o bloqueio devolveu e, com a apuracao nova, pede a justificativa da meta', async () => {
+      await rectifyBlocked(
+        [previewWith('CUMPRIDA'), previewWith('PARCIALMENTE_CUMPRIDA', 'res-2')],
+        [META_1_SEM_JUSTIFICATIVA, META_9_SEM_RESULTADO],
+      );
+
+      const alert = await screen.findByRole('alert');
+      await waitFor(() => expect(alert).toHaveTextContent('Meta 9 (Meta fora da apuração):'));
+      expect(alert).toHaveTextContent('Meta 1 (Realizar oficinas no semestre):');
+      expect(await screen.findByLabelText('Justificativa da meta 1')).toHaveValue('');
+    });
+
+    it('sem a apuracao atualizada, segue a lista do bloqueio', async () => {
+      await rectifyBlocked([previewWith('CUMPRIDA'), null], [META_1_SEM_JUSTIFICATIVA]);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Meta 1 (Realizar oficinas no semestre):',
+      );
+    });
+
+    it('leva o foco ao que falta', async () => {
+      await rectifyBlocked([previewWith('CUMPRIDA')], [META_9_SEM_RESULTADO]);
+
+      const alert = await screen.findByRole('alert');
+      await waitFor(() => expect(alert).toHaveFocus());
+    });
+
+    it('sem a lista do bloqueio, pede para recarregar em vez de nao mostrar nada', async () => {
+      await rectifyBlocked([previewWith('CUMPRIDA')], []);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'A retificação foi bloqueada. Recarregue a página para ver o que falta.',
+      );
+    });
+
+    it('com a apuracao nova resolvendo tudo, diz que ja da para retificar', async () => {
+      await rectifyBlocked(
+        [previewWith('CUMPRIDA'), previewWith('CUMPRIDA', 'res-2')],
+        [{ ...META_1_SEM_JUSTIFICATIVA, motivo: 'SEM_RESULTADO_REGISTRADO' }],
+      );
+
+      const alert = await screen.findByRole('alert');
+      await waitFor(() =>
+        expect(alert).toHaveTextContent('Já está tudo resolvido. Emita a retificação de novo.'),
+      );
+      expect(alert).not.toHaveTextContent(/Recarregue/);
+      expect(screen.getByRole('button', { name: 'Emitir retificação' })).toBeEnabled();
     });
   });
 

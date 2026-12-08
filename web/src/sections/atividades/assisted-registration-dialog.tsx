@@ -18,6 +18,7 @@ import {
 import { FieldGroup } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/toast';
+import { useSession } from '@/auth/hooks/use-session';
 import { ApiError } from '@/lib/api';
 import { isValidCpf } from '@/lib/br';
 import { usePublicForm } from '@/queries/inscricao-publica';
@@ -41,15 +42,19 @@ import {
   submissionOf,
   type RegistrationFormValues,
 } from '../inscricao-publica/registration-form';
+import { answersOf, answersRule, QuestionFields } from '../inscricao-publica/question-fields';
+import type { PerguntaPublica } from '@/types/perguntas';
 
 type FormValues = RegistrationFormValues & { avisoLido: boolean };
 
 const NOTHING_ASKED: CampoInscricao[] = [];
+const NO_QUESTIONS: PerguntaPublica[] = [];
 
 function schemaFor(
   asked: readonly CampoInscricao[],
   hasTerm: boolean,
   reusing: DuplicateCheckParticipant | null,
+  perguntas: readonly PerguntaPublica[],
 ) {
   return z
     .object({
@@ -58,7 +63,8 @@ function schemaFor(
         .boolean()
         .refine(Boolean, 'Confirme que leu o aviso de tratamento de dados para a pessoa.'),
     })
-    .superRefine(guardianRule);
+    .superRefine(guardianRule)
+    .superRefine(answersRule(perguntas));
 }
 
 const DEFAULT_VALUES: FormValues = { ...EMPTY_REGISTRATION, avisoLido: false };
@@ -96,6 +102,8 @@ function reuseSubmission(
     body.responsavelNome = values.responsavelNome.trim();
     body.responsavelTelefone = values.responsavelTelefone;
   }
+  const respostas = answersOf(form.perguntas, values.respostas);
+  if (respostas) body.respostas = respostas;
   return body;
 }
 
@@ -129,8 +137,9 @@ function useDuplicate(open: boolean, key: CampoInscricao | undefined, value: str
 }
 
 /**
- * Inscrição presencial registrada pelo Núcleo (HU-08): os mesmos campos e regras do formulário
- * público, com o aviso de dados lido para a pessoa e o reaproveitamento de cadastro existente.
+ * Inscrição presencial registrada pela Gestão ou pelo Núcleo: os mesmos campos e regras do
+ * formulário público, com o aviso de dados lido para a pessoa e o reaproveitamento de cadastro
+ * existente.
  */
 export function AssistedRegistrationDialog({
   open,
@@ -143,6 +152,8 @@ export function AssistedRegistrationDialog({
   onClose: () => void;
   onSuccess?: (res: AssistedRegistrationResponse) => void;
 }) {
+  const { session } = useSession();
+  const searchesRecord = session?.perfil === 'NUCLEO_PEDAGOGICO';
   const create = useCreateAssistedRegistration(activity?.id ?? '');
   const registration = useRegistration(activity?.id, open);
   const publicForm = usePublicForm(registration.data?.codigoPublico ?? '');
@@ -153,7 +164,11 @@ export function AssistedRegistrationDialog({
   const [failure, setFailure] = useState<string | null>(null);
 
   const termo = Boolean(form?.termo);
-  const schema = useMemo(() => schemaFor(asked, termo, reusing), [asked, termo, reusing]);
+  const perguntas = form?.perguntas ?? NO_QUESTIONS;
+  const schema = useMemo(
+    () => schemaFor(asked, termo, reusing, perguntas),
+    [asked, termo, reusing, perguntas],
+  );
   // O useForm relê as opções a cada render: o resolver acompanha o esquema atual.
   const methods = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -162,7 +177,11 @@ export function AssistedRegistrationDialog({
   const { control } = methods;
   const birthDate = useWatch({ control, name: 'dataNascimento' });
   const keyValue = useWatch({ control, name: key === 'CPF' ? 'cpf' : 'email' });
-  const [duplicate, setDuplicate] = useDuplicate(open && !reusing, key, keyValue ?? '');
+  const [duplicate, setDuplicate] = useDuplicate(
+    open && !reusing && searchesRecord,
+    key,
+    keyValue ?? '',
+  );
 
   const showsField = (campo: CampoInscricao) =>
     asked.includes(campo) && !reusing?.camposDisponiveis.includes(FIELD_OF[campo]);
@@ -200,6 +219,12 @@ export function AssistedRegistrationDialog({
       ) {
         methods.setValue('avisoLido', false);
         methods.setValue('aceiteTermo', false);
+        void publicForm.refetch();
+      }
+      if (
+        error instanceof ApiError &&
+        (error.code === 'QUESTION_NOT_ASKED' || error.code === 'MISSING_ANSWERS')
+      ) {
         void publicForm.refetch();
       }
       setFailure(failureOf(error));
@@ -329,6 +354,8 @@ export function AssistedRegistrationDialog({
                 </div>
               )}
             </FieldGroup>
+
+            <QuestionFields perguntas={perguntas} control={control} />
 
             <section aria-labelledby="aviso-presencial" className="flex flex-col gap-2">
               <h3 id="aviso-presencial" className="text-sm font-medium">

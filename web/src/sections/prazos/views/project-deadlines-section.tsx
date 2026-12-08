@@ -25,6 +25,7 @@ import {
   TermList,
 } from '@/sections/inicio/home-widgets';
 import { REACHES, SITUATIONS } from '@/sections/metas/format';
+import { goalLabel } from '@/sections/metas/goal-tree';
 import type {
   ProjectTimeline,
   RequirementSituation,
@@ -47,7 +48,7 @@ function GoalEvent({ goal, date, hoje }: { goal: TimelineGoal; date: string; hoj
   return (
     <>
       <p className="font-medium wrap-break-word">
-        Meta {goal.ordem} · {goal.objetivo}
+        {goalLabel(goal)} · {goal.objetivo}
       </p>
       <GoalOwner
         responsavel={goal.responsavel}
@@ -116,7 +117,7 @@ function Timeline({ timeline }: { timeline: ProjectTimeline }) {
             {undated.map((goal) => (
               <li key={goal.metaId} className="min-w-0">
                 <p className="text-sm wrap-break-word">
-                  Meta {goal.ordem} · {goal.objetivo}
+                  {goalLabel(goal)} · {goal.objetivo}
                 </p>
                 <GoalOwner responsavel={goal.responsavel} setor={goal.setor} />
               </li>
@@ -139,7 +140,7 @@ function RequirementBadge({ situacao }: { situacao: RequirementSituation }) {
 function linkedGoalText(goal: TimelineRequirement['metas'][number], projectId: string): string {
   return [
     ...(goal.projetoId === projectId ? [] : [goal.projetoCodigo]),
-    `Meta ${goal.ordem}`,
+    goalLabel(goal),
     goal.rascunho ? 'Rascunho' : SITUATIONS[goal.situacao],
     ...(goal.alcance ? [REACHES[goal.alcance]] : []),
   ].join(' · ');

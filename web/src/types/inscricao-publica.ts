@@ -1,4 +1,5 @@
 import type { CampoInscricao, SituacaoInscricao } from './inscricoes';
+import type { PerguntaPublica, RespostaValor } from './perguntas';
 
 export interface PublicActivity {
   titulo: string;
@@ -25,6 +26,8 @@ export interface PublicForm {
   prazoHora: string | null;
   /** WhatsApp do Instituto para dúvidas, só dígitos com DDD. */
   contatoWhatsapp: string | null;
+  /** Perguntas próprias ativas da atividade, na ordem da equipe. */
+  perguntas?: PerguntaPublica[];
 }
 
 export interface PublicSubmission {
@@ -42,6 +45,8 @@ export interface PublicSubmission {
   autorizaImagem: boolean;
   responsavelNome?: string;
   responsavelTelefone?: string;
+  /** Só as perguntas respondidas, pelo id. */
+  respostas?: Record<string, RespostaValor>;
 }
 
 export interface SubmittedRegistration {

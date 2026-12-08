@@ -24,6 +24,7 @@ import {
   UpcomingActivityList,
   WelcomeCard,
 } from '../home-widgets';
+import { CaptureHome } from '../capture-home';
 
 function count(value: number, one: string, many: string): string {
   return `${value} ${value === 1 ? one : many}`;
@@ -276,6 +277,15 @@ export function HomeView() {
   }
 
   const data = dashboard.data;
+  if (data.usuario.perfil === 'CAPTACAO') {
+    return (
+      <CaptureHome
+        greeting={greetingAt(new Date())}
+        name={firstName(data.usuario.nome)}
+        subtitle={subtitleOf(data)}
+      />
+    );
+  }
   if (data.painel) return <PanelHome dashboard={data} panel={data.painel} />;
   if (data.contas) return <AdminHome dashboard={data} />;
   return (

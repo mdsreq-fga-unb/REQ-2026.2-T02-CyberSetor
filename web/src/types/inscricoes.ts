@@ -1,4 +1,5 @@
-import type { CanalPedido } from './participantes';
+import type { CanalPedido, Revocation } from './participantes';
+import type { RespostaInscricao, RespostaValor } from './perguntas';
 
 export const CAMPOS_MINIMOS = ['NOME', 'TELEFONE', 'DATA_NASCIMENTO', 'CONSENTIMENTOS'] as const;
 
@@ -20,7 +21,7 @@ export interface Registration {
   camposMinimos: CampoMinimo[];
   camposAdicionais: CampoInscricao[];
   campoDuplicidade: CampoDuplicidade;
-  /** Toda inscrição aguarda a confirmação da vaga pelo Núcleo. */
+  /** Toda inscrição aguarda a confirmação da vaga pela Gestão ou pelo Núcleo. */
   confirmacaoPelaEquipe: boolean;
   /** Com as vagas preenchidas, novas inscrições entram na lista de espera. */
   listaEspera: boolean;
@@ -71,7 +72,7 @@ export interface UpdateRegistrationInput {
 
 export type SituacaoInscricao = 'CONFIRMADA' | 'LISTA_ESPERA' | 'CANCELADA';
 
-/** Pessoa inscrita na atividade, como o Núcleo Pedagógico vê (HU-07c). */
+/** Pessoa inscrita na atividade, como a Gestão e o Núcleo Pedagógico veem. */
 export interface RegisteredPerson {
   id: string;
   participanteId: string;
@@ -83,8 +84,11 @@ export interface RegisteredPerson {
   situacao: SituacaoInscricao;
   posicaoEspera: number | null;
   inscritoEm: string;
+  /** Dadas na inscrição; continuam verdadeiras depois da revogação. */
   autorizaComunicados: boolean;
   autorizaImagem: boolean;
+  comunicadosRevogacao: Revocation | null;
+  imagemRevogacao: Revocation | null;
   responsavelNome: string | null;
   responsavelTelefone: string | null;
   /** Cancelamento ou desistência: data do pedido e canal. */
@@ -94,8 +98,10 @@ export interface RegisteredPerson {
    * antigo com o mesmo CPF ou e-mail. Só o indicador; os dados do outro cadastro não vêm (RNF05).
    */
   cadastroExistente: CadastroExistente | null;
-  /** Último contato feito pelo Núcleo (data e hora). */
+  /** Último contato feito pela Gestão ou pelo Núcleo (data e hora). */
   contatoEm: string | null;
+  /** Respostas às perguntas próprias, na ordem das perguntas; só as respondidas. */
+  respostas?: RespostaInscricao[];
 }
 
 export type CadastroExistente = 'REAPROVEITADO' | 'EMAIL' | 'CPF';
@@ -114,7 +120,7 @@ export interface RegistrationList {
   inscricoes: RegisteredPerson[];
 }
 
-/** Inscrição presencial registrada pelo Núcleo (HU-08). */
+/** Inscrição presencial registrada pela Gestão ou pelo Núcleo. */
 export interface CreateAssistedRegistrationInput {
   reaproveitarParticipanteId?: string;
   nome?: string;
@@ -131,6 +137,7 @@ export interface CreateAssistedRegistrationInput {
   autorizaImagem: boolean;
   responsavelNome?: string;
   responsavelTelefone?: string;
+  respostas?: Record<string, RespostaValor>;
 }
 
 export interface AssistedRegistrationResponse {

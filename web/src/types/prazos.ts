@@ -5,6 +5,8 @@ export type RequirementSituation = 'ATENDIDO' | 'PENDENTE' | 'SEM_META';
 export interface TimelineGoal {
   metaId: string;
   ordem: number;
+  /** Número pela ordem: "1" na meta, "1.2" na etapa. */
+  numero: string;
   objetivo: string;
   periodoFim: string | null;
   situacao: GoalSituation;
@@ -23,6 +25,7 @@ export interface TimelineRequirement {
   metas: {
     metaId: string;
     ordem: number;
+    numero: string;
     objetivo: string;
     situacao: GoalSituation;
     rascunho: boolean;

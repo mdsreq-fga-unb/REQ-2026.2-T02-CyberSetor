@@ -24,6 +24,7 @@ import { DateField, DecimalField } from '@/components/form/fields';
 import { formatNumber, todayInBrasilia } from '@/lib/br';
 import { dateSchema } from '@/lib/schemas';
 import { REACHES, plannedNumber, reachOf } from './format';
+import { goalLabel } from './goal-tree';
 
 const DECIMAL = /^\d+(\.\d{1,2})?$/;
 
@@ -143,7 +144,7 @@ export function GoalResultDialog({
     <Dialog open={open} onOpenChange={(next) => !next && !form.formState.isSubmitting && close()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Resultado da meta {goal?.ordem}</DialogTitle>
+          <DialogTitle>Resultado da {goal ? goalLabel(goal).toLowerCase() : 'meta'}</DialogTitle>
           <DialogDescription>{goal?.objetivo}</DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={onSubmit}>

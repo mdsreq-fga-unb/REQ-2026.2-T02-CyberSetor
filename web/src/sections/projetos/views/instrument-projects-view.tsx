@@ -2,8 +2,8 @@
 
 import { ArrowLeftIcon, ChevronRightIcon, FolderKanbanIcon, PlusIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
 import { useSession } from '@/auth/hooks/use-session';
 import { SITUATION_EDITORS } from '@/auth/profiles';
 import { ListPagination } from '@/components/list/list-pagination';
@@ -84,19 +84,14 @@ function InstrumentSummary({ instrument }: { instrument: Instrument }) {
 /** Com este parâmetro a página lista a parte única em vez de abrir direto a página dela. */
 export const PARTS_PARAM = 'partes';
 
-const noSubscription = () => () => {};
-
 export function InstrumentProjectsView({ instrumentId }: { instrumentId: string }) {
   const { session } = useSession();
   const router = useRouter();
   const instrument = useInstrument(instrumentId);
   const projects = useProjects(instrumentId);
   const pagination = usePagination(projects.data);
-  const listParts = useSyncExternalStore(
-    noSubscription,
-    () => new URLSearchParams(window.location.search).has(PARTS_PARAM),
-    () => true,
-  );
+  // Pelo link, o navegador só troca o endereço depois de mostrar a página; o roteador já sabe.
+  const listParts = useSearchParams().has(PARTS_PARAM);
   const single = projects.data?.length === 1 ? projects.data[0] : undefined;
   const redirecting = !!single && !listParts;
   const form = useDialogState<{ project: Project | null }>();

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type ComponentProps, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,6 +17,7 @@ import { ApiError } from '@/lib/api';
 import { useChangeSituation } from '@/queries/metas';
 import type { Goal, GoalSituation } from '@/types/metas';
 import { SITUATIONS, SITUATION_ORDER } from './format';
+import { goalLabel } from './goal-tree';
 
 function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
@@ -31,6 +32,7 @@ export function GoalSituationDialog({
   onClose,
   onChanged,
   onConflict,
+  finalFocus,
 }: {
   open: boolean;
   projectId: string;
@@ -38,6 +40,7 @@ export function GoalSituationDialog({
   onClose: () => void;
   onChanged: (goal: Goal) => void;
   onConflict: (goal: Goal) => void;
+  finalFocus?: ComponentProps<typeof DialogContent>['finalFocus'];
 }) {
   const change = useChangeSituation(projectId);
   const [chosen, setChosen] = useState<GoalSituation | null>(null);
@@ -90,9 +93,9 @@ export function GoalSituationDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !change.isPending && close()}>
-      <DialogContent>
+      <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
-          <DialogTitle>Situação da meta {goal?.ordem}</DialogTitle>
+          <DialogTitle>Situação da {goal ? goalLabel(goal).toLowerCase() : 'meta'}</DialogTitle>
           <DialogDescription>{goal?.objetivo}</DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={onSubmit}>

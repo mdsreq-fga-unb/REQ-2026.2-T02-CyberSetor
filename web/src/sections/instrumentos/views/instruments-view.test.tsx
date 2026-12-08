@@ -77,6 +77,7 @@ describe('instrumentos', () => {
     clearLocalSession();
     vi.unstubAllGlobals();
     push.mockClear();
+    window.localStorage.clear();
   });
 
   it('lista numa tabela com valor em reais e vigencia em datas', async () => {
@@ -334,4 +335,87 @@ describe('instrumentos', () => {
       expect(within(menu).queryByRole('menuitem', { name: 'Mudar situação' })).toBeNull();
     },
   );
+
+  describe('captacao', () => {
+    const APLICADO: Instrument = {
+      ...EMENDA,
+      id: '00000000-0000-4000-8000-000000000109',
+      nome: 'Oficinas de verão',
+      codigo: 'INS 070',
+      situacao: 'APLICADO',
+    };
+
+    it('filtra os projetos em captacao e em execucao, e lembra o filtro', async () => {
+      await signedInAs('PRESIDENCIA_GESTAO', {
+        'GET /instruments': () => ({ status: 200, body: [EMENDA, APLICADO] }),
+      });
+      renderView();
+
+      const filters = await screen.findByRole('group', { name: 'Filtro dos projetos' });
+      fireEvent.click(within(filters).getByRole('button', { name: 'Em captação' }));
+      const table = screen.getByRole('table');
+      expect(within(table).getByText('Oficinas de verão')).toBeInTheDocument();
+      expect(within(table).queryByText('Escola Carnavalesca')).not.toBeInTheDocument();
+      expect(window.localStorage.getItem('cybersetor-projetos-filtro')).toBe('CAPTACAO');
+
+      fireEvent.click(within(filters).getByRole('button', { name: 'Em execução' }));
+      expect(within(table).getByText('Escola Carnavalesca')).toBeInTheDocument();
+      expect(within(table).queryByText('Oficinas de verão')).not.toBeInTheDocument();
+    });
+
+    it('filtro sem projeto mostra o aviso e volta a todos', async () => {
+      await signedInAs('PRESIDENCIA_GESTAO', {
+        'GET /instruments': () => ({ status: 200, body: [EMENDA] }),
+      });
+      renderView();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Em captação' }));
+      expect(screen.getByText('Nenhum projeto neste filtro')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Ver todos os projetos' }));
+      expect(await screen.findByRole('table')).toBeInTheDocument();
+    });
+
+    it('a captacao cadastra e muda a situacao, sem abrir o projeto', async () => {
+      const calls = await signedInAs('CAPTACAO', {
+        'GET /instruments': () => ({ status: 200, body: [APLICADO] }),
+        [`PATCH /instruments/${APLICADO.id}/situation`]: () => ({
+          status: 200,
+          body: { ...APLICADO, situacao: 'APROVADO' },
+        }),
+      });
+      renderView();
+
+      expect(await screen.findByRole('button', { name: 'Novo projeto' })).toBeInTheDocument();
+      fireEvent.click(await screen.findByRole('button', { name: /Ações do projeto/ }));
+      expect(screen.queryByRole('link', { name: 'Oficinas de verão' })).not.toBeInTheDocument();
+      const menu = await screen.findByRole('menu');
+      expect(
+        within(menu)
+          .getAllByRole('menuitem')
+          .map((item) => item.textContent),
+      ).toEqual(['Mudar situação']);
+      fireEvent.click(within(menu).getByRole('menuitem', { name: 'Mudar situação' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Mudar situação' });
+      expect(
+        within(dialog)
+          .getAllByRole('option')
+          .map((option) => option.textContent),
+      ).toEqual([
+        'Aplicado',
+        'Aprovado',
+        'Conta aberta',
+        'Aguardando recurso',
+        'Em execução',
+        'Travado',
+      ]);
+      fireEvent.change(within(dialog).getByLabelText('Situação'), {
+        target: { value: 'APROVADO' },
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar situação' }));
+      expect(await screen.findByText('Situação atualizada')).toBeInTheDocument();
+      expect(calls.find((call) => call.key.endsWith('/situation'))?.body).toMatchObject({
+        situacao: 'APROVADO',
+      });
+    });
+  });
 });

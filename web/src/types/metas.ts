@@ -60,7 +60,12 @@ export interface Goal {
   id: string;
   versao: number;
   projetoId: string;
+  /** Posição da meta no projeto, ou da etapa dentro da meta. */
   ordem: number;
+  /** Meta da qual esta é etapa (um nível só). */
+  metaPaiId?: string | null;
+  /** Número pela ordem: "1" na meta, "1.2" na etapa. */
+  numero?: string;
   origem: GoalOrigin;
   objetivo: string;
   descricao: string;
@@ -101,4 +106,6 @@ export interface GoalInput {
   resultadoEsperado: string;
   responsavelId: string | null;
   setorId: string | null;
+  /** Só na criação da etapa. */
+  metaPaiId?: string;
 }

@@ -111,6 +111,30 @@ describe('requisitos do instrumento', () => {
     expect(screen.queryByRole('button', { name: 'Ações da exigência' })).not.toBeInTheDocument();
   });
 
+  it('o perfil sem consulta ve o texto do perfil, e a falha do servidor pede tentar de novo', async () => {
+    await signedInAs('CAPTACAO', {
+      [LIST]: () => ({ status: 403, body: { code: 'FORBIDDEN', message: 'Sem permissão.' } }),
+    });
+    renderSection(false);
+
+    expect(
+      await screen.findByText('O seu perfil não consulta as exigências do projeto.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Não foi possível carregar as exigências/)).not.toBeInTheDocument();
+
+    cleanup();
+    vi.unstubAllGlobals();
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [LIST]: () => ({ status: 500, body: { code: 'INTERNAL', message: 'erro' } }),
+    });
+    renderSection(false);
+
+    expect(
+      await screen.findByText('Não foi possível carregar as exigências. Tente de novo.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/O seu perfil não consulta/)).not.toBeInTheDocument();
+  });
+
   it('cadastra o requisito pelo estado vazio', async () => {
     const calls = await signedInAs('PRESIDENCIA_GESTAO', {
       [LIST]: () => ({ status: 200, body: [] }),

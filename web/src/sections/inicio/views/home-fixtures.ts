@@ -22,6 +22,7 @@ export const PANEL: Panel = {
     {
       metaId: '00000000-0000-4000-8000-000000000301',
       ordem: 4,
+      numero: '4',
       objetivo: 'Entregar o relatório parcial',
       periodoFim: '2026-10-25',
       alerta: 'VENCIDA',
@@ -31,6 +32,7 @@ export const PANEL: Panel = {
     {
       metaId: '00000000-0000-4000-8000-000000000302',
       ordem: 2,
+      numero: '2',
       objetivo: 'Realizar oficinas nas regiões atendidas',
       periodoFim: '2026-10-28',
       alerta: 'VENCENDO',
@@ -40,6 +42,7 @@ export const PANEL: Panel = {
     {
       metaId: '00000000-0000-4000-8000-000000000303',
       ordem: 1,
+      numero: '1',
       objetivo: 'Formar jovens em linguagens artísticas',
       periodoFim: '2026-11-20',
       alerta: 'VENCENDO',
@@ -51,6 +54,7 @@ export const PANEL: Panel = {
     {
       metaId: '00000000-0000-4000-8000-000000000302',
       ordem: 2,
+      numero: '2',
       objetivo: 'Realizar oficinas nas regiões atendidas',
       periodoFim: '2026-10-28',
       alerta: 'VENCENDO',

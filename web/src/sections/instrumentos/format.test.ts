@@ -2,6 +2,7 @@ import type { Instrument } from '@/types/instrumentos';
 import {
   documentFileProblem,
   formatBytes,
+  inCapture,
   instrumentName,
   situationDetail,
   situationVariant,
@@ -27,10 +28,22 @@ describe('projeto', () => {
     expect(situationVariant('TRAVADO')).toBe('warning');
     expect(situationVariant('AGUARDANDO_RECURSO')).toBe('secondary');
     expect(situationVariant('EM_EXECUCAO')).toBe('secondary');
+    expect(situationVariant('APLICADO')).toBe('outline');
+    expect(situationVariant('CONTA_ABERTA')).toBe('secondary');
     expect(situationDetail(BASE)).toBe('desde 10/11');
     expect(situationDetail({ ...BASE, situacaoPrevisao: '2026-12-15' })).toBe(
       'desde 10/11 · previsão 15/12/2026',
     );
+  });
+
+  it('em captacao vai de aplicado a aguardando recurso', () => {
+    expect(
+      (['APLICADO', 'APROVADO', 'CONTA_ABERTA', 'AGUARDANDO_RECURSO'] as const).every((situacao) =>
+        inCapture({ situacao }),
+      ),
+    ).toBe(true);
+    expect(inCapture({ situacao: 'EM_EXECUCAO' })).toBe(false);
+    expect(inCapture({ situacao: 'TRAVADO' })).toBe(false);
   });
 
   it('situacao sem data de inicio nao quebra', () => {

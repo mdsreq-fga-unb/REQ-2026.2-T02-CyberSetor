@@ -12,12 +12,14 @@ import {
 import { useProjectFiles } from '@/queries/arquivos';
 import type { Pasta, ProjectFile } from '@/types/arquivos';
 import type { Goal } from '@/types/metas';
+import { goalKind, goalLabel } from '../metas/goal-tree';
 import { FilesTable } from './files-table';
 
 export function GoalEvidenceDialog({
   open,
   projectId,
   goal,
+  goals,
   canRemove,
   onRemove,
   onClose,
@@ -25,16 +27,19 @@ export function GoalEvidenceDialog({
   open: boolean;
   projectId: string;
   goal: Goal | null;
+  goals: Goal[];
   canRemove: (pasta: Pasta) => boolean;
   onRemove: (file: ProjectFile) => void;
   onClose: () => void;
 }) {
   const files = useProjectFiles(projectId, goal?.id, open && Boolean(goal));
+  const label = goal ? goalLabel(goal).toLowerCase() : 'meta';
+  const kind = goal ? goalKind(goal).toLowerCase() : 'meta';
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Comprovações da meta {goal?.ordem}</DialogTitle>
+          <DialogTitle>Comprovações da {label}</DialogTitle>
           <DialogDescription>{goal?.objetivo}</DialogDescription>
         </DialogHeader>
         {files.isPending ? (
@@ -42,11 +47,12 @@ export function GoalEvidenceDialog({
         ) : files.error && !files.data ? (
           <ListError message="Não foi possível carregar as comprovações. Tente de novo." />
         ) : files.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhuma comprovação ligada a esta meta.</p>
+          <p className="text-sm text-muted-foreground">Nenhuma comprovação ligada a esta {kind}.</p>
         ) : (
           <FilesTable
-            caption={`Comprovações da meta ${goal?.ordem ?? ''}.`}
+            caption={`Comprovações da ${label}.`}
             files={files.data}
+            goals={goals}
             showFolder
             canRemove={canRemove}
             onRemove={onRemove}

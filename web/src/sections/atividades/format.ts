@@ -3,6 +3,14 @@ import type { ActivityMeta, ActivityRegistrationStatus } from '@/types/atividade
 
 export type RegistrationTone = 'open' | 'full' | 'closed' | 'none';
 
+// Mesmos tons dos destaques da tela inicial (home-widgets).
+export const REGISTRATION_TONE_CLASS: Record<RegistrationTone, string> = {
+  open: 'border-transparent bg-success/10 text-success',
+  full: 'border-transparent bg-warning/20 text-warning-strong',
+  closed: 'text-muted-foreground',
+  none: 'text-muted-foreground',
+};
+
 /** Situação da inscrição na lista de atividades: texto e tom do selo. */
 export function registrationStatus(inscricao: ActivityRegistrationStatus | null): {
   label: string;

@@ -2,11 +2,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { clearLocalSession, signIn } from '@/auth/session';
+import { DashboardLayout } from '@/layouts/dashboard/dashboard-layout';
 import type { Instrument } from '@/types/instrumentos';
 import type { Goal } from '@/types/metas';
 import type { Project } from '@/types/projetos';
 import type { Requirement } from '@/types/requisitos';
 import { ProjectGoalsView } from './project-goals-view';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => '/instrumentos/i-1/projetos/p-1',
+}));
 
 const INSTRUMENT: Instrument = {
   id: '00000000-0000-4000-8000-000000000401',
@@ -205,5 +211,164 @@ describe.each([
 
     await expect.element(screen.getByText('Em andamento (1)')).toBeVisible();
     await expect.element(screen.getByTestId('frame')).toMatchScreenshot(`metas-quadro-${device}`);
+  });
+});
+
+const MANY_GOALS: Goal[] = [
+  ...GOALS,
+  ...Array.from({ length: 9 }, (_, index) => ({
+    ...BASE,
+    id: `00000000-0000-4000-8000-0000000008${String(10 + index)}`,
+    ordem: 4 + index,
+    objetivo: `Realizar a oficina ${4 + index}`,
+  })),
+];
+
+describe.each([1280, 1100])('fim da pagina de metas em %i px', (width) => {
+  beforeEach(async () => {
+    await page.viewport(width, 800);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/login')) {
+          return json({ accessToken: 't', perfil: 'PRESIDENCIA_GESTAO', deveTrocarSenha: false });
+        }
+        if (url.endsWith('/activities')) return json([]);
+        if (url.endsWith('/reports')) return json([]);
+        if (url.endsWith('/auth/session')) {
+          return json({
+            usuarioId: 'gestao',
+            nome: 'Gestão',
+            perfil: 'PRESIDENCIA_GESTAO',
+            setor: null,
+          });
+        }
+        if (url.endsWith('/goals')) return json(MANY_GOALS);
+        if (url.includes('/goals/') || url.includes('/files')) return json([]);
+        if (url.endsWith('/requirements')) return json(REQUIREMENTS);
+        if (url.includes('/projects/')) return json(PROJECT);
+        return json(INSTRUMENT);
+      }),
+    );
+    await signIn('gestao@instituto.org.br', 'senha-de-teste-longa');
+    window.location.hash = 'metas';
+  });
+
+  afterEach(() => {
+    clearLocalSession();
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+    window.location.hash = '';
+    window.scrollTo(0, 0);
+  });
+
+  it('a ultima meta sobe acima do aviso e o painel aberto fica abaixo da barra superior', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const screen = await render(
+      <QueryClientProvider client={client}>
+        <DashboardLayout>
+          <ProjectGoalsView instrumentId={INSTRUMENT.id} projectId={PROJECT.id} />
+        </DashboardLayout>
+      </QueryClientProvider>,
+    );
+    await expect.element(screen.getByRole('button', { name: 'Ações da meta 12' })).toBeVisible();
+    const rows = [...document.querySelectorAll('button[aria-label^="Ações da meta"]')].map(
+      (actions) => actions.closest('li')!,
+    );
+    const lastRowGap = () => window.innerHeight - rows.at(-1)!.getBoundingClientRect().bottom;
+    const toEnd = () => window.scrollTo(0, document.documentElement.scrollHeight);
+
+    toEnd();
+    expect(window.scrollY).toBeGreaterThan(0);
+    expect(lastRowGap()).toBeGreaterThanOrEqual(96);
+
+    await screen.getByRole('button', { name: /^1 · Promover/ }).click();
+    const panel = screen.getByRole('complementary', { name: BASE.objetivo });
+    await expect.element(panel).toBeVisible();
+    toEnd();
+    expect(window.scrollY).toBeGreaterThan(0);
+    const bar = document.querySelector('header')!.getBoundingClientRect();
+    const box = panel.element().getBoundingClientRect();
+    expect(box.top).toBeGreaterThanOrEqual(bar.bottom);
+    expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+    expect(lastRowGap()).toBeGreaterThanOrEqual(96);
+  });
+});
+
+const MANY_FILES = Array.from({ length: 8 }, (_, index) => ({
+  id: `00000000-0000-4000-8000-0000000006${String(index).padStart(2, '0')}`,
+  projetoId: PROJECT.id,
+  pasta: 'DOCUMENTACAO',
+  metas: [],
+  atividade: null,
+  dataReferencia: '2026-03-10',
+  descricao: `Documento ${index + 1}`,
+  nomeArquivo: `documento-${index + 1}.pdf`,
+  tipoConteudo: 'application/pdf',
+  tamanho: 20480,
+  enviadoPor: { id: 'gestao', nome: 'Gestão' },
+  enviadoEm: '2026-03-11T12:00:00.000Z',
+}));
+
+describe.each([
+  [1280, 900],
+  [360, 800],
+])('fim da aba de arquivos em %i px', (width, height) => {
+  beforeEach(async () => {
+    await page.viewport(width, height);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/login')) {
+          return json({ accessToken: 't', perfil: 'PRESIDENCIA_GESTAO', deveTrocarSenha: false });
+        }
+        if (url.endsWith('/activities')) return json([]);
+        if (url.endsWith('/reports')) return json([]);
+        if (url.endsWith('/auth/session')) {
+          return json({
+            usuarioId: 'gestao',
+            nome: 'Gestão',
+            perfil: 'PRESIDENCIA_GESTAO',
+            setor: null,
+          });
+        }
+        if (url.includes('/files')) return json(MANY_FILES);
+        if (url.endsWith('/goals')) return json(GOALS);
+        if (url.includes('/goals/')) return json([]);
+        if (url.endsWith('/requirements')) return json(REQUIREMENTS);
+        if (url.includes('/projects/')) return json(PROJECT);
+        return json(INSTRUMENT);
+      }),
+    );
+    await signIn('gestao@instituto.org.br', 'senha-de-teste-longa');
+    window.location.hash = 'arquivos';
+  });
+
+  afterEach(() => {
+    clearLocalSession();
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+    window.location.hash = '';
+    window.scrollTo(0, 0);
+  });
+
+  it('o ultimo arquivo sobe acima do aviso de removido', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const screen = await render(
+      <QueryClientProvider client={client}>
+        <DashboardLayout>
+          <ProjectGoalsView instrumentId={INSTRUMENT.id} projectId={PROJECT.id} />
+        </DashboardLayout>
+      </QueryClientProvider>,
+    );
+    await expect
+      .element(screen.getByRole('button', { name: 'Ações de documento-8.pdf' }))
+      .toBeInTheDocument();
+    const last = document.querySelector('button[aria-label="Ações de documento-8.pdf"]')!;
+
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    expect(window.scrollY).toBeGreaterThan(0);
+    const row = last.closest('tr')!;
+    expect(window.innerHeight - row.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(96);
   });
 });

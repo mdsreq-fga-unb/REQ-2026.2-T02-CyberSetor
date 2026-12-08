@@ -1,14 +1,18 @@
 'use client';
 
+import { cn } from 'cn';
 import { CalendarDaysIcon, PlusIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useSession } from '@/auth/hooks/use-session';
+import { ATTENDANCE_READERS } from '@/auth/profiles';
 import type { Perfil } from '@/auth/types';
 import { ListPagination } from '@/components/list/list-pagination';
 import { ListCard, ListEmpty, ListError, TableSkeleton } from '@/components/list/list-states';
 import { RowActionsMenu, type RowAction } from '@/components/list/row-actions-menu';
 import { usePagination } from '@/components/list/use-pagination';
+import { MonthAgenda, type AgendaItem } from '@/components/month-agenda';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Table,
   TableBody,
@@ -20,30 +24,55 @@ import {
 } from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
 import { useDialogState } from '@/hooks/use-dialog-state';
+import { useStoredChoice } from '@/hooks/use-stored-choice';
 import { ApiError } from '@/lib/api';
 import { useActivities } from '@/queries/atividades';
 import type { Activity } from '@/types/atividades';
 import type { Instrument } from '@/types/instrumentos';
+import type { Goal } from '@/types/metas';
 import type { Project } from '@/types/projetos';
-import { formatActivityWhen } from '@/lib/br';
+import { formatActivityWhen, formatTime, todayInBrasilia } from '@/lib/br';
+import { paths } from '@/routes/paths';
+import { goalLabel, goalNumber } from '@/sections/metas/goal-tree';
 import { ActivityFormDialog } from '../activity-form-dialog';
 import { AssistedRegistrationDialog } from '../assisted-registration-dialog';
-import { RegistrationFormDialog } from '../registration-form-dialog';
-import { RegistrationListDialog } from '../registration-list-dialog';
 import { RegistrationShareDialog } from '../registration-share-dialog';
 import { RegistrationToggleDialog } from '../registration-toggle-dialog';
-import { metaBadgeLabel, registrationStatus, type RegistrationTone } from '../format';
-import type { Registration } from '@/types/inscricoes';
-
-// Mesmos tons dos destaques da tela inicial (home-widgets).
-const TONE_CLASS: Record<RegistrationTone, string> = {
-  open: 'border-transparent bg-success/10 text-success',
-  full: 'border-transparent bg-warning/20 text-warning-strong',
-  closed: 'text-muted-foreground',
-  none: 'text-muted-foreground',
-};
+import { metaBadgeLabel, REGISTRATION_TONE_CLASS, registrationStatus } from '../format';
 
 const EDITORS: Perfil[] = ['PRESIDENCIA_GESTAO', 'NUCLEO_PEDAGOGICO'];
+
+const VIEWS = ['LISTA', 'AGENDA'] as const;
+type ActivitiesView = (typeof VIEWS)[number];
+const VIEW_LABEL: Record<ActivitiesView, string> = { LISTA: 'Lista', AGENDA: 'Agenda' };
+
+function ViewToggle({
+  view,
+  onChange,
+}: {
+  view: ActivitiesView;
+  onChange: (next: ActivitiesView) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Visão das atividades"
+      className="inline-flex self-start rounded-lg border bg-muted p-0.5"
+    >
+      {VIEWS.map((option) => (
+        <Button
+          key={option}
+          variant={option === view ? 'outline' : 'ghost'}
+          aria-pressed={option === view}
+          onClick={() => onChange(option)}
+          className={option === view ? 'shadow-xs' : 'text-muted-foreground'}
+        >
+          {VIEW_LABEL[option]}
+        </Button>
+      ))}
+    </div>
+  );
+}
 
 function loadFailure(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) {
@@ -61,10 +90,10 @@ function Responsible({ activity }: { activity: Activity }) {
   );
 }
 
-function RegistrationBadge({ activity }: { activity: Activity }) {
+function RegistrationBadge({ activity, className }: { activity: Activity; className?: string }) {
   const status = registrationStatus(activity.inscricao);
   return (
-    <Badge variant="outline" className={TONE_CLASS[status.tone]}>
+    <Badge variant="outline" className={cn(REGISTRATION_TONE_CLASS[status.tone], className)}>
       {status.label}
     </Badge>
   );
@@ -72,11 +101,11 @@ function RegistrationBadge({ activity }: { activity: Activity }) {
 
 function RegistrationStatus({
   activity,
-  onOpen,
+  openHref,
   onShare,
 }: {
   activity: Activity;
-  onOpen?: () => void;
+  openHref?: string;
   onShare?: () => void;
 }) {
   return (
@@ -92,31 +121,38 @@ function RegistrationStatus({
               Divulgar
             </Button>
           )
-        : onOpen && (
-            <Button
-              variant="outline"
-              onClick={onOpen}
+        : openHref && (
+            <Link
+              href={openHref}
               aria-label={`Abrir inscrição de ${activity.titulo}`}
+              className={buttonVariants({ variant: 'outline' })}
             >
               Abrir inscrição
-            </Button>
+            </Link>
           )}
     </div>
   );
 }
 
-function ActivitySummary({ activity }: { activity: Activity }) {
+function ActivitySummary({ activity, goals }: { activity: Activity; goals: Goal[] }) {
+  const metas = activity.metas.map((meta) => {
+    const goal = goals.find((item) => item.id === meta.id);
+    return {
+      id: meta.id,
+      number: goal ? goalNumber(goal) : String(meta.ordem),
+      label: goal ? goalLabel(goal) : metaBadgeLabel(meta),
+    };
+  });
   return (
     <div className="flex flex-col gap-1">
       <span className="font-medium">{activity.titulo}</span>
       <span className="text-sm text-muted-foreground">{activity.modalidade.nome}</span>
       <div className="mt-1 flex flex-wrap gap-1">
-        {activity.metas
-          .slice()
-          .sort((a, b) => a.ordem - b.ordem)
+        {metas
+          .sort((a, b) => a.number.localeCompare(b.number, 'pt-BR', { numeric: true }))
           .map((meta) => (
             <Badge key={meta.id} variant="secondary">
-              {metaBadgeLabel(meta)}
+              {meta.label}
             </Badge>
           ))}
       </div>
@@ -126,8 +162,12 @@ function ActivitySummary({ activity }: { activity: Activity }) {
       <span className="text-muted-foreground md:hidden">
         <Responsible activity={activity} />
       </span>
+      {/* Numa linha só, o selo mais longo alargava a tabela além do cartão no celular. */}
       <span className="mt-1 md:hidden">
-        <RegistrationBadge activity={activity} />
+        <RegistrationBadge
+          activity={activity}
+          className="h-auto max-w-full shrink whitespace-normal"
+        />
       </span>
     </div>
   );
@@ -136,36 +176,60 @@ function ActivitySummary({ activity }: { activity: Activity }) {
 export function ProjectActivitiesSection({
   instrument,
   project,
+  goals,
 }: {
   instrument: Instrument;
   project: Project;
+  goals: Goal[];
 }) {
   const { session } = useSession();
   const activities = useActivities(project.id);
   const pagination = usePagination(activities.data);
   const form = useDialogState<{ activity: Activity | null }>();
-  const registrationForm = useDialogState<{ activity: Activity }>();
-  const registrationShare = useDialogState<{
-    activity: Activity;
-    initialRegistration?: Registration;
-  }>();
+  const registrationShare = useDialogState<{ activity: Activity }>();
   const registrationToggle = useDialogState<{ activity: Activity }>();
-  const registrationList = useDialogState<Activity>();
   const assistedRegistration = useDialogState<{ activity: Activity }>();
 
   const canEdit = session !== null && EDITORS.includes(session.perfil) && instrument.ativo === true;
-  // Os nomes dos inscritos são só do Núcleo Pedagógico, mesmo com o instrumento inativo (RNF04).
-  const seesNames = session?.perfil === 'NUCLEO_PEDAGOGICO';
-  const hasActions = canEdit || seesNames;
+  // Os nomes dos inscritos são da Gestão e do Núcleo Pedagógico, mesmo com o projeto inativo.
+  const seesNames = session !== null && EDITORS.includes(session.perfil);
+  const readsAttendance = session !== null && ATTENDANCE_READERS.includes(session.perfil);
+  const recordsAttendance =
+    session !== null && EDITORS.includes(session.perfil) && instrument.ativo === true;
+  const hasActions = canEdit || seesNames || readsAttendance;
+  const [storedView, chooseView] = useStoredChoice('cybersetor-atividades-visao', VIEWS);
+  const view = storedView ?? 'LISTA';
+  const today = todayInBrasilia();
+
+  const registrationHref = (activity: Activity, aba?: 'inscritos') =>
+    `${paths.dashboard.activityRegistration(instrument.id, project.id, activity.id)}${aba ? `#${aba}` : ''}`;
+  const opensRegistration = (activity: Activity) =>
+    canEdit || (seesNames && activity.inscricao !== null);
+
+  const agendaItems: AgendaItem[] = (activities.data ?? []).map((activity) => ({
+    id: activity.id,
+    date: activity.data,
+    title: activity.titulo,
+    detail: activity.horaInicio
+      ? `${formatTime(activity.horaInicio)} · ${activity.local}`
+      : activity.local,
+    href: opensRegistration(activity) ? registrationHref(activity) : undefined,
+  }));
 
   function actionsFor(activity: Activity): RowAction[] {
     const actions: RowAction[] = [];
+    if (readsAttendance && activity.data <= today) {
+      actions.push({
+        label: recordsAttendance ? 'Fazer chamada' : 'Ver chamada',
+        href: paths.dashboard.activityAttendance(instrument.id, project.id, activity.id),
+      });
+    }
     if (canEdit) {
       actions.push(
         { label: 'Editar atividade', onSelect: () => form.show({ activity }) },
         {
-          label: activity.inscricao ? 'Configurar inscrição' : 'Abrir inscrição',
-          onSelect: () => registrationForm.show({ activity }),
+          label: activity.inscricao ? 'Inscrição' : 'Abrir inscrição',
+          href: registrationHref(activity),
         },
       );
       if (activity.inscricao) {
@@ -185,7 +249,7 @@ export function ProjectActivitiesSection({
           onSelect: () => assistedRegistration.show({ activity }),
         });
       }
-      actions.push({ label: 'Ver inscritos', onSelect: () => registrationList.show(activity) });
+      actions.push({ label: 'Ver inscritos', href: registrationHref(activity, 'inscritos') });
     }
     return actions;
   }
@@ -207,9 +271,11 @@ export function ProjectActivitiesSection({
       </div>
 
       {instrument.ativo === false && (
-        <p className="text-muted-foreground">
-          Instrumento inativo: não recebe nem altera atividades.
-        </p>
+        <p className="text-muted-foreground">Projeto inativo: não recebe nem altera atividades.</p>
+      )}
+
+      {activities.data && activities.data.length > 0 && (
+        <ViewToggle view={view} onChange={chooseView} />
       )}
 
       {activities.error && !activities.data ? (
@@ -220,6 +286,13 @@ export function ProjectActivitiesSection({
           title="Nenhuma atividade cadastrada neste projeto"
           description="Cadastre as atividades realizadas no projeto vinculadas a modalidades e metas."
           action={createButton || undefined}
+        />
+      ) : view === 'AGENDA' && activities.data ? (
+        <MonthAgenda
+          items={agendaItems}
+          today={today}
+          label="Agenda das atividades"
+          emptyText={(month) => `Nenhuma atividade em ${month}.`}
         />
       ) : (
         <ListCard>
@@ -253,7 +326,7 @@ export function ProjectActivitiesSection({
                 pagination.pageRows.map((activity) => (
                   <TableRow key={activity.id}>
                     <TableCell className="px-4 py-3 whitespace-normal">
-                      <ActivitySummary activity={activity} />
+                      <ActivitySummary activity={activity} goals={goals} />
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <div className="flex flex-col gap-1">
@@ -267,7 +340,7 @@ export function ProjectActivitiesSection({
                     <TableCell className="hidden md:table-cell">
                       <RegistrationStatus
                         activity={activity}
-                        onOpen={canEdit ? () => registrationForm.show({ activity }) : undefined}
+                        openHref={canEdit ? registrationHref(activity) : undefined}
                         onShare={canEdit ? () => registrationShare.show({ activity }) : undefined}
                       />
                     </TableCell>
@@ -300,56 +373,16 @@ export function ProjectActivitiesSection({
         }
       />
 
-      <RegistrationFormDialog
-        open={registrationForm.open}
-        activity={registrationForm.value?.activity ?? null}
-        instrumentAtivo={instrument.ativo}
-        onClose={registrationForm.close}
-        onSaved={(saved) => {
-          toast.add({
-            type: 'success',
-            title: `Inscrição da atividade "${registrationForm.value?.activity?.titulo ?? ''}" salva`,
-          });
-          if (registrationForm.value?.activity) {
-            registrationShare.show({
-              activity: registrationForm.value.activity,
-              initialRegistration: saved,
-            });
-          }
-        }}
-        onOpenShare={(saved) => {
-          if (registrationForm.value?.activity) {
-            registrationShare.show({
-              activity: registrationForm.value.activity,
-              initialRegistration: saved,
-            });
-          }
-        }}
-      />
-
       <RegistrationToggleDialog
         activity={registrationToggle.open ? (registrationToggle.value?.activity ?? null) : null}
         onClose={registrationToggle.close}
         onDone={(message) => toast.add({ type: 'success', title: message })}
       />
 
-      <RegistrationListDialog
-        open={registrationList.open}
-        activity={registrationList.value}
-        editable={instrument.ativo === true}
-        onClose={registrationList.close}
-      />
-
       <RegistrationShareDialog
         open={registrationShare.open}
         activity={registrationShare.value?.activity ?? null}
-        initialRegistration={registrationShare.value?.initialRegistration}
         onClose={registrationShare.close}
-        onOpenConfigure={
-          canEdit && registrationShare.value?.activity
-            ? () => registrationForm.show({ activity: registrationShare.value!.activity })
-            : undefined
-        }
       />
 
       <AssistedRegistrationDialog

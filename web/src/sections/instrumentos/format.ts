@@ -10,14 +10,34 @@ export const INSTRUMENT_TYPES: Record<InstrumentType, string> = {
   PARCERIA: 'Parceria',
 };
 
+/** Na ordem do caminho do projeto, da captação à execução. */
 export const INSTRUMENT_SITUATIONS: Record<InstrumentSituation, string> = {
-  EM_EXECUCAO: 'Em execução',
+  APLICADO: 'Aplicado',
+  APROVADO: 'Aprovado',
+  CONTA_ABERTA: 'Conta aberta',
   AGUARDANDO_RECURSO: 'Aguardando recurso',
+  EM_EXECUCAO: 'Em execução',
   TRAVADO: 'Travado',
 };
 
-export function situationVariant(situacao: InstrumentSituation): 'secondary' | 'warning' {
-  return situacao === 'TRAVADO' ? 'warning' : 'secondary';
+/** Antes da execução: da proposta enviada ao recurso que ainda não chegou. */
+export const CAPTURE_SITUATIONS: readonly InstrumentSituation[] = [
+  'APLICADO',
+  'APROVADO',
+  'CONTA_ABERTA',
+  'AGUARDANDO_RECURSO',
+];
+
+export function inCapture(instrument: Pick<Instrument, 'situacao'>): boolean {
+  return CAPTURE_SITUATIONS.includes(instrument.situacao);
+}
+
+export function situationVariant(
+  situacao: InstrumentSituation,
+): 'outline' | 'secondary' | 'warning' {
+  if (situacao === 'TRAVADO') return 'warning';
+  if (situacao === 'APLICADO') return 'outline';
+  return 'secondary';
 }
 
 export function situationDetail(instrument: Instrument): string {

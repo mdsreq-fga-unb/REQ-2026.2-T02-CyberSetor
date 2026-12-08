@@ -26,6 +26,7 @@ import { useUploadProjectFile } from '@/queries/arquivos';
 import type { Activity } from '@/types/atividades';
 import { PASTAS, type Pasta, type ProjectFile } from '@/types/arquivos';
 import type { Goal } from '@/types/metas';
+import { goalNumber } from '../metas/goal-tree';
 import { FILE_ACCEPT, PASTA_LABEL, fileProblem } from './format';
 
 const schema = z.object({
@@ -204,7 +205,7 @@ export function FileUploadDialog({
                           }
                         />
                         <span>
-                          {goal.ordem} · {goal.objetivo}
+                          {goalNumber(goal)} · {goal.objetivo}
                         </span>
                       </label>
                     ))}
