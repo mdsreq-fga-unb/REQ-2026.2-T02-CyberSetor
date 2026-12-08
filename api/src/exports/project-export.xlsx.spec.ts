@@ -113,6 +113,24 @@ describe('buildProjectExportXlsx (RF38, CA-13.1)', () => {
     expect(nominal.getCell(4).value).toBe('Presente');
   });
 
+  it('formata a planilha: quebra de texto, larguras por coluna e cabeçalho com estilo', async () => {
+    const sheet = await load(DATA);
+    const header = rowStarting(sheet, 'Seção');
+    expect(header?.getCell(1).font?.bold).toBe(true);
+    expect(header?.getCell(1).fill).toMatchObject({ type: 'pattern', pattern: 'solid' });
+    expect(header?.getCell(1).border?.bottom?.style).toBe('thin');
+
+    const meta = rowStarting(sheet, '1');
+    expect(meta?.getCell(3).alignment).toMatchObject({ wrapText: true, vertical: 'top' });
+    expect(meta?.getCell(14).alignment?.horizontal).toBe('right');
+    expect(meta?.height).toBeGreaterThan(15);
+
+    const widths = [1, 3, 4, 18].map((column) => sheet.getColumn(column).width ?? 0);
+    expect(new Set(widths).size).toBeGreaterThan(1);
+    expect(Math.max(...widths)).toBeLessThanOrEqual(48);
+    expect(rowStarting(sheet, 'Legenda')?.getCell(1).fill).toMatchObject({ type: 'pattern' });
+  });
+
   it('guarda números como número e texto que pareceria fórmula como texto', async () => {
     const sheet = await load(DATA);
     const meta = rowStarting(sheet, '1');
