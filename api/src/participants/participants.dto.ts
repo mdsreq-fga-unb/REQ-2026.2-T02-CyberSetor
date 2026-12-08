@@ -207,7 +207,7 @@ export class ParticipantSummaryResponse {
   @ApiProperty({ nullable: true })
   email!: string | null;
 
-  @ApiProperty({ description: 'Inscrições com vaga confirmada' })
+  @ApiProperty({ description: 'Todas as inscrições, em qualquer situação, como na ficha' })
   inscricoes!: number;
 
   @ApiProperty({

@@ -561,7 +561,7 @@ describe('Vagas, lista de espera e inscritos da atividade (e2e)', () => {
     expect(participantes.map((p) => [p.nome, p.inscricoes])).toEqual([
       ['Pessoa 1', 1],
       ['Pessoa 2', 1],
-      ['Pessoa 3', 0],
+      ['Pessoa 3', 1],
     ]);
 
     const daGestao = (await as(Perfil.PRESIDENCIA_GESTAO).get(listPath()).expect(200))
