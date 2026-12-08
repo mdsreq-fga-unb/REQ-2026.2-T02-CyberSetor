@@ -403,14 +403,18 @@ describe('ProjectPlanSection', () => {
     } as Instrument;
     const FILES = `GET /projects/${PROJECT_ID}/files`;
 
-    function renderMatrix(actions?: PlanActions, canRegister = true) {
+    function renderMatrix(
+      actions?: PlanActions,
+      canRegister = true,
+      goals: Goal[] = [SOLTA, META, ETAPA],
+    ) {
       const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
       render(
         <QueryClientProvider client={client}>
           <Toaster>
             <ProjectPlanSection
               projectId={PROJECT_ID}
-              goals={[SOLTA, META, ETAPA]}
+              goals={goals}
               canRegister={canRegister}
               readsManagementFiles
               instrument={INSTRUMENT}
@@ -539,6 +543,21 @@ describe('ProjectPlanSection', () => {
       expect(spy.onEditGoal).toHaveBeenCalledWith(ETAPA);
       fireEvent.click(within(rows[5]).getByRole('button', { name: 'Colar várias etapas' }));
       expect(spy.onPasteSteps).toHaveBeenCalledWith(META);
+    });
+
+    it('o planejado da matriz usa vírgula decimal, como o diálogo de resultado', async () => {
+      await signedIn({
+        [PLAN]: () => ({ status: 200, body: EMPTY }),
+        [FILES]: () => ({ status: 200, body: [] }),
+      });
+      renderMatrix(actions(), true, [
+        SOLTA,
+        META,
+        { ...ETAPA, parametroPlanejado: '10.5', unidade: 'encontros' },
+      ]);
+
+      const table = await screen.findByRole('table', { name: /Metas e etapas do plano/ });
+      expect(within(table).getByText('10,5 encontros')).toBeInTheDocument();
     });
   });
 });

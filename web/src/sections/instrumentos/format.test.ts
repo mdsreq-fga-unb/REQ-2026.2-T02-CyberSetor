@@ -18,9 +18,8 @@ const BASE = {
 } as unknown as Instrument;
 
 describe('projeto', () => {
-  it('nome, titulo da primeira parte ou tipo e orgao', () => {
+  it('nome, ou tipo e orgao quando o projeto nao tem nome', () => {
     expect(instrumentName({ ...BASE, nome: 'Escola Carnavalesca' })).toBe('Escola Carnavalesca');
-    expect(instrumentName(BASE, 'Oficinas de dança')).toBe('Oficinas de dança');
     expect(instrumentName(BASE)).toBe('Termo de fomento · Secretaria de Cultura');
   });
 

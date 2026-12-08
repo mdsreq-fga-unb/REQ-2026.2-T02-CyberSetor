@@ -171,7 +171,9 @@ describe('projetos do instrumento', () => {
     renderView();
 
     await screen.findAllByText('Ana Pedagógica');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Oficinas de dança');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Emenda parlamentar · Secretaria de Cultura',
+    );
     expect(screen.getByText('Processo SEI 00150-1/2026')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mudar situação' })).not.toBeInTheDocument();
     const table = screen.getByRole('table', { name: 'Partes do projeto.' });

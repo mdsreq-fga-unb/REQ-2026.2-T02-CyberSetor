@@ -29,6 +29,7 @@ import type { Instrument, SavedInstrument } from '@/types/instrumentos';
 import type { Goal } from '@/types/metas';
 import { sendableFolders } from '@/sections/arquivos/format';
 import { InstrumentFormDialog } from '@/sections/instrumentos/instrument-form-dialog';
+import { plannedText } from '@/sections/metas/format';
 import { goalKind, goalLabel, goalNumber, goalTree } from '@/sections/metas/goal-tree';
 import { measurementMeans } from '@/sections/metas/goal-signal';
 import type { PlanVersion, RepactuatedGoal } from '@/types/plano';
@@ -212,7 +213,8 @@ function matrixGroups(goals: Goal[], canEdit: boolean, actions?: PlanActions): M
               row.objetivo
             ),
           indicador: row.indicador ?? <Missing>não informado</Missing>,
-          planejado: [row.parametroPlanejado, row.unidade].filter(Boolean).join(' ') || '—',
+          planejado:
+            [plannedText(row.parametroPlanejado), row.unidade].filter(Boolean).join(' ') || '—',
           periodo: period(row),
           equipe: row.setor?.nome ?? <Missing>sem equipe</Missing>,
           meios: means(row),
