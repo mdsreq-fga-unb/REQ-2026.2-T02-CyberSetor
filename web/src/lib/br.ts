@@ -133,12 +133,13 @@ export function formatTime(time: string): string {
   return `${Number(hours)}h${minutes === '00' ? '' : minutes}`;
 }
 
-/** Duração em minutos para "8 h", "3 h 30 min" ou "45 min". */
+/** Duração em minutos para "8 h", "3 h 30 min", "45 min" ou "1.202 h". */
 export function formatDuration(total: number): string {
   const hours = Math.floor(total / 60);
   const minutes = total % 60;
-  if (hours === 0) return `${minutes} min`;
-  return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
+  if (hours === 0 && minutes > 0) return `${minutes} min`;
+  const formatted = `${formatNumber(hours)} h`;
+  return minutes === 0 ? formatted : `${formatted} ${minutes} min`;
 }
 
 /** Horário com a carga horária: "9h às 17h · 8 h". */

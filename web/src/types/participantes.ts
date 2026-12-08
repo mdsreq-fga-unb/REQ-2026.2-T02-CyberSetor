@@ -71,6 +71,38 @@ export interface Participant {
   inscricoes: ParticipantRegistration[];
 }
 
+export interface HistoryProject {
+  id: string;
+  codigo: string;
+  titulo: string;
+  instrumentoId: string;
+}
+
+export interface HistoryActivity {
+  id: string;
+  titulo: string;
+  data: string;
+  /** Nula na atividade cadastrada antes do horário; não soma horas. */
+  cargaHorariaMinutos: number | null;
+  projeto: HistoryProject;
+  modalidade: { id: string; nome: string };
+}
+
+/** Atividades com presença confirmada e a carga horária acumulada como participante. */
+export interface ParticipantHistory {
+  participanteId: string;
+  contatoAutorizado: boolean;
+  cargaHorariaMinutos: number;
+  atividades: HistoryActivity[];
+  projetos: (HistoryProject & {
+    primeiraData: string;
+    ultimaData: string;
+    atividades: number;
+    cargaHorariaMinutos: number;
+  })[];
+  modalidades: { id: string; nome: string; atividades: number; cargaHorariaMinutos: number }[];
+}
+
 /** Correção a pedido do titular: só os campos alterados, com a justificativa (RF26). */
 export interface ParticipantCorrection {
   versao: number;

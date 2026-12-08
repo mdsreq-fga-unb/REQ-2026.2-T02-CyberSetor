@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { clearLocalSession, signIn } from '@/auth/session';
 import { Toaster } from '@/components/ui/toast';
-import type { Participant, ParticipantSummary } from '@/types/participantes';
+import type { Participant, ParticipantHistory, ParticipantSummary } from '@/types/participantes';
 import { ParticipantsView } from './participants-view';
 
 const ANA_ID = '00000000-0000-4000-8000-000000000701';
@@ -51,6 +51,62 @@ const ANA: Participant = {
   ],
 };
 
+const CULTURA = { id: 'p1', codigo: 'P01', titulo: 'Cultura Viva', instrumentoId: 'i1' };
+const RUAS = { id: 'p2', codigo: 'P02', titulo: 'Dança na Rua', instrumentoId: 'i1' };
+const OFICINA = { id: 'm1', nome: 'Oficina' };
+
+const ANA_HISTORICO: ParticipantHistory = {
+  participanteId: ANA_ID,
+  contatoAutorizado: true,
+  cargaHorariaMinutos: 150,
+  atividades: [
+    {
+      id: 'a3',
+      titulo: 'Mostra',
+      data: '2026-11-05',
+      cargaHorariaMinutos: 30,
+      projeto: CULTURA,
+      modalidade: { id: 'm2', nome: 'Apresentação' },
+    },
+    {
+      id: 'a1',
+      titulo: 'Serigrafia',
+      data: '2026-10-01',
+      cargaHorariaMinutos: null,
+      projeto: CULTURA,
+      modalidade: OFICINA,
+    },
+    {
+      id: 'a4',
+      titulo: 'Passos',
+      data: '2026-09-10',
+      cargaHorariaMinutos: 120,
+      projeto: RUAS,
+      modalidade: OFICINA,
+    },
+  ],
+  projetos: [
+    {
+      ...CULTURA,
+      primeiraData: '2026-10-01',
+      ultimaData: '2026-11-05',
+      atividades: 2,
+      cargaHorariaMinutos: 30,
+    },
+    {
+      ...RUAS,
+      primeiraData: '2026-09-10',
+      ultimaData: '2026-09-10',
+      atividades: 1,
+      cargaHorariaMinutos: 120,
+    },
+  ],
+  modalidades: [
+    { id: 'm2', nome: 'Apresentação', atividades: 1, cargaHorariaMinutos: 30 },
+    { ...OFICINA, atividades: 2, cargaHorariaMinutos: 120 },
+  ],
+};
+
 type Route = (body: unknown, url: string) => { status: number; body?: unknown };
 
 function json(status: number, body?: unknown): Response {
@@ -91,6 +147,7 @@ function renderView() {
 
 const LIST = 'GET /participants';
 const GET = `GET /participants/${ANA_ID}`;
+const HISTORY = `GET /participants/${ANA_ID}/history`;
 const PATCH = `PATCH /participants/${ANA_ID}`;
 const REVOKE = `POST /participants/${ANA_ID}/registrations/i1/revocations`;
 
@@ -161,6 +218,95 @@ describe('participantes', () => {
     expect(ficha.getByText('Imagem e voz: não')).toBeInTheDocument();
   });
 
+  it('ficha com o historico, a carga horaria por projeto e por modalidade e o convite', async () => {
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [LIST]: () => ({ status: 200, body: [ANA_RESUMO] }),
+      [GET]: () => ({ status: 200, body: ANA }),
+      [HISTORY]: () => ({ status: 200, body: ANA_HISTORICO }),
+    });
+    renderView();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Souza' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Ver ficha' }));
+
+    const ficha = within(await screen.findByRole('dialog'));
+    const historico = within(await ficha.findByRole('region', { name: 'Participação' }));
+    expect(
+      await historico.findByText('Carga horária acumulada: 2 h 30 min em 3 atividades'),
+    ).toBeInTheDocument();
+    expect(historico.getByText('Pode receber convite para novas atividades')).toBeInTheDocument();
+
+    const projetos = within(historico.getByRole('list', { name: 'Por projeto' }));
+    expect(projetos.getByText('P01 · Cultura Viva')).toBeInTheDocument();
+    expect(
+      projetos.getByText('01/10/2026 a 05/11/2026 · 2 atividades · 30 min'),
+    ).toBeInTheDocument();
+    expect(projetos.getByText('10/09/2026 · 1 atividade · 2 h')).toBeInTheDocument();
+
+    const modalidades = within(historico.getByRole('list', { name: 'Por modalidade' }));
+    expect(modalidades.getByText('Apresentação')).toBeInTheDocument();
+    expect(modalidades.getByText('1 atividade · 30 min')).toBeInTheDocument();
+    expect(modalidades.getByText('2 atividades · 2 h')).toBeInTheDocument();
+
+    const atividades = within(historico.getByRole('list', { name: 'Atividades com presença' }));
+    expect(atividades.getAllByRole('listitem').map((item) => item.firstChild?.textContent)).toEqual(
+      ['Mostra', 'Serigrafia', 'Passos'],
+    );
+    expect(atividades.getByText('05/11/2026 · P01 · Apresentação · 30 min')).toBeInTheDocument();
+    expect(
+      atividades.getByText('01/10/2026 · P01 · Oficina · sem carga horária registrada'),
+    ).toBeInTheDocument();
+  });
+
+  it('pessoa sem presenca confirmada tem historico vazio, zero hora e nao recebe convite', async () => {
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [LIST]: () => ({ status: 200, body: [ANA_RESUMO] }),
+      [GET]: () => ({ status: 200, body: ANA }),
+      [HISTORY]: () => ({
+        status: 200,
+        body: {
+          participanteId: ANA_ID,
+          contatoAutorizado: false,
+          cargaHorariaMinutos: 0,
+          atividades: [],
+          projetos: [],
+          modalidades: [],
+        },
+      }),
+    });
+    renderView();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Souza' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Ver ficha' }));
+
+    const historico = within(await screen.findByRole('region', { name: 'Participação' }));
+    expect(await historico.findByText('Carga horária acumulada: 0 h')).toBeInTheDocument();
+    expect(historico.getByText('Nenhuma presença confirmada até agora.')).toBeInTheDocument();
+    expect(
+      historico.getByText('Não convidar: sem autorização de comunicados em vigor'),
+    ).toBeInTheDocument();
+    expect(historico.queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('se o historico nao carrega, a ficha mostra os dados e avisa', async () => {
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [LIST]: () => ({ status: 200, body: [ANA_RESUMO] }),
+      [GET]: () => ({ status: 200, body: ANA }),
+      [HISTORY]: () => ({ status: 500, body: { code: 'INTERNAL', message: 'falha' } }),
+    });
+    renderView();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Souza' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Ver ficha' }));
+
+    expect(
+      await screen.findByText(
+        'Não foi possível carregar a participação. Feche a ficha e tente de novo.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('529.982.247-25')).toBeInTheDocument();
+  });
+
   it('registra a revogacao dos comunicados com canal e data, e a ficha mostra a revogacao', async () => {
     const revogada = {
       ...ANA,
@@ -171,12 +317,19 @@ describe('participantes', () => {
     const calls = await signedInAs('NUCLEO_PEDAGOGICO', {
       [LIST]: () => ({ status: 200, body: [ANA_RESUMO] }),
       [GET]: () => ({ status: 200, body: ANA }),
+      [HISTORY]: () => ({
+        status: 200,
+        body: { ...ANA_HISTORICO, contatoAutorizado: !calls.some((call) => call.key === REVOKE) },
+      }),
       [REVOKE]: () => ({ status: 200, body: revogada }),
     });
     renderView();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Souza' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Ver ficha' }));
+    expect(
+      await screen.findByText('Pode receber convite para novas atividades'),
+    ).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Registrar revogação' }));
 
     expect(await screen.findByRole('heading', { name: 'Registrar revogação' })).toBeInTheDocument();
@@ -203,6 +356,9 @@ describe('participantes', () => {
     });
     expect(
       await screen.findByText('Comunicados: revogada em 29/10/2026 (e-mail)'),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText('Não convidar: sem autorização de comunicados em vigor'),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Registrar revogação' })).not.toBeInTheDocument(),
