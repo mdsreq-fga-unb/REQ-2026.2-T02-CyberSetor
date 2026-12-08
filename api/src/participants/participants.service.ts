@@ -10,6 +10,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { AutorTipo, CampoInscricao } from '../generated/prisma/enums.js';
 import { todayInBrasilia } from '../goals/goal-deadline.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { contactAllowed, summarizeHistory } from './participant-history.js';
 import { participantSearch } from './participant-search.js';
 import {
   ageOn,
@@ -21,6 +22,7 @@ import type {
   CheckDuplicateDto,
   CorrectParticipantDto,
   DuplicateCheckResponse,
+  ParticipantHistoryResponse,
   ParticipantResponse,
   ParticipantSummaryResponse,
   RevokeAuthorizationDto,
@@ -253,6 +255,62 @@ export class ParticipantsService {
     });
     if (!row) throw new NotFoundException('Participante não encontrado.');
     return toResponse(row, todayInBrasilia());
+  }
+
+  /** Presença marcada como presente vale mesmo se a inscrição mudou depois: a pessoa esteve lá. */
+  async history(id: string): Promise<ParticipantHistoryResponse> {
+    const row = await this.prisma.participante.findUnique({
+      where: { id },
+      select: {
+        anonimizadoEm: true,
+        inscricoes: {
+          select: {
+            autorizaComunicados: true,
+            criadoEm: true,
+            comunicadosRevogadosEm: true,
+            presencas: {
+              where: { presente: true },
+              select: {
+                atividade: {
+                  select: {
+                    id: true,
+                    titulo: true,
+                    data: true,
+                    cargaHorariaMinutos: true,
+                    modalidade: { select: { id: true, nome: true } },
+                    projeto: {
+                      select: { id: true, codigo: true, titulo: true, instrumentoId: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!row) throw new NotFoundException('Participante não encontrado.');
+    const summary = summarizeHistory(
+      row.inscricoes.flatMap((inscricao) =>
+        inscricao.presencas.map(({ atividade }) => ({
+          ...atividade,
+          data: isoDate(atividade.data),
+        })),
+      ),
+    );
+    return {
+      participanteId: id,
+      contatoAutorizado:
+        !row.anonimizadoEm &&
+        contactAllowed(
+          row.inscricoes.map((inscricao) => ({
+            autorizaComunicados: inscricao.autorizaComunicados,
+            inscritoEm: inscricao.criadoEm,
+            comunicadosRevogadosEm: inscricao.comunicadosRevogadosEm,
+          })),
+        ),
+      ...summary,
+    };
   }
 
   async correct(
