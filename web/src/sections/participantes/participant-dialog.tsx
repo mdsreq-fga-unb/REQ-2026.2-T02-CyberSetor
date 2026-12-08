@@ -112,7 +112,7 @@ export function ParticipantDialog({
                   <li key={inscricao.id} className="flex flex-col gap-2 p-3">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <Link
-                        href={paths.dashboard.project(inscricao.instrumentoId, inscricao.projetoId)}
+                        href={`${paths.dashboard.activityRegistration(inscricao.instrumentoId, inscricao.projetoId, inscricao.atividade.id)}#inscritos`}
                         className="font-medium underline-offset-4 hover:underline"
                       >
                         {inscricao.atividade.titulo}
