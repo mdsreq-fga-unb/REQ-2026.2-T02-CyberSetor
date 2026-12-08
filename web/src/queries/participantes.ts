@@ -5,6 +5,7 @@ import type {
   ErasurePlan,
   Participant,
   ParticipantCorrection,
+  ParticipantHistory,
   ParticipantSummary,
   RevocationInput,
 } from '@/types/participantes';
@@ -39,6 +40,15 @@ export function useParticipant(id: string | null) {
   });
 }
 
+export function useParticipantHistory(id: string | null) {
+  return useQuery({
+    queryKey: [...participantKey(id ?? ''), 'historico'] as const,
+    queryFn: () =>
+      authorizedRequest<ParticipantHistory>(`/participants/${encodeURIComponent(id!)}/history`),
+    enabled: Boolean(id),
+  });
+}
+
 export function useRevokeAuthorization() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -57,6 +67,9 @@ export function useRevokeAuthorization() {
       ),
     onSuccess: (participant) => {
       queryClient.setQueryData(participantKey(participant.id), participant);
+      return queryClient.invalidateQueries({
+        queryKey: [...participantKey(participant.id), 'historico'],
+      });
     },
   });
 }

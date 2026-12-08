@@ -196,7 +196,7 @@ describe('visao geral: pendencias e primeiros passos', () => {
 
     const steps = screen.getByRole('list', { name: 'Primeiros passos do projeto' });
     const items = within(steps).getAllByRole('listitem');
-    expect(items).toHaveLength(5);
+    expect(items).toHaveLength(6);
     expect(items[0]).toHaveTextContent('Dados do instrumento (feito)');
     expect(items[1]).toHaveAttribute('aria-current', 'step');
     expect(within(items[1]).getByRole('button', { name: 'Começar' })).toBeInTheDocument();
@@ -220,7 +220,8 @@ describe('visao geral: pendencias e primeiros passos', () => {
     await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' });
     renderOverview({ goals: [{ ...GOAL, ordem: 1, rascunho: true }], activities: [] });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Completar' }));
+    const [meios] = await screen.findAllByRole('button', { name: 'Completar' });
+    fireEvent.click(meios);
 
     expect(await screen.findByRole('dialog', { name: 'Editar meta 1' })).toBeInTheDocument();
   });
@@ -263,11 +264,25 @@ describe('visao geral: pendencias e primeiros passos', () => {
     const items = within(
       screen.getByRole('list', { name: 'Primeiros passos do projeto' }),
     ).getAllByRole('listitem');
-    expect(items[2]).toHaveTextContent(
-      'Informar meios de aferição, período e equipe de cada meta (feito)',
-    );
-    expect(items[3]).toHaveAttribute('aria-current', 'step');
+    expect(items[2]).toHaveTextContent('Informar meios de aferição e período de cada meta (feito)');
+    expect(items[3]).toHaveTextContent('Definir a equipe de cada meta (feito)');
+    expect(items[4]).toHaveAttribute('aria-current', 'step');
     expect(screen.queryByRole('button', { name: 'Completar' })).not.toBeInTheDocument();
+  });
+
+  it('meta sem equipe, com meios e período, não fica em rascunho: o passo de meios está feito', async () => {
+    await withOverview(404, { code: 'NOT_FOUND', message: 'Cannot GET' });
+    renderOverview({
+      goals: [{ ...GOAL, ordem: 1, numero: '1', rascunho: false, setor: null }],
+      activities: [],
+    });
+
+    const items = within(
+      screen.getByRole('list', { name: 'Primeiros passos do projeto' }),
+    ).getAllByRole('listitem');
+    expect(items[2]).toHaveTextContent('Informar meios de aferição e período de cada meta (feito)');
+    expect(items[3]).toHaveTextContent('Definir a equipe de cada meta');
+    expect(within(items[3]).getByRole('button', { name: 'Completar' })).toBeInTheDocument();
   });
 
   it('o Nucleo e o Adm.-fin. veem quem completa as metas, e a gestao ve o botao no mesmo passo', async () => {
@@ -371,9 +386,9 @@ describe('visao geral: pendencias e primeiros passos', () => {
     const items = within(
       screen.getByRole('list', { name: 'Primeiros passos do projeto' }),
     ).getAllByRole('listitem');
-    expect(items[4]).toHaveAttribute('aria-current', 'step');
-    expect(items[4]).toHaveTextContent('Abrir as inscrições');
-    fireEvent.click(within(items[4]).getByRole('button', { name: 'Abrir' }));
+    expect(items[5]).toHaveAttribute('aria-current', 'step');
+    expect(items[5]).toHaveTextContent('Abrir as inscrições');
+    fireEvent.click(within(items[5]).getByRole('button', { name: 'Abrir' }));
     expect(push).toHaveBeenCalledWith(
       `/instrumentos/${INSTRUMENT_ID}/projetos/${PROJECT_ID}/atividades/atividade/inscricao`,
     );

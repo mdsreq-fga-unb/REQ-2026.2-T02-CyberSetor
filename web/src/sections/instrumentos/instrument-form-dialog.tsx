@@ -162,6 +162,17 @@ export function InstrumentFormDialog({
         await reloadAfterConflict(editing.id);
         return;
       }
+      if (error instanceof ApiError && error.code === 'INSTRUMENT_CODE_TAKEN') {
+        form.setError(
+          'codigo',
+          {
+            type: 'server',
+            message: 'Já existe um projeto com este código. Informe outro código.',
+          },
+          { shouldFocus: true },
+        );
+        return;
+      }
       setFailure(failureOf(error));
     }
   }

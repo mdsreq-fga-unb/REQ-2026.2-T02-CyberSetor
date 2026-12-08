@@ -72,15 +72,24 @@ const DEFAULT_VALUES: FormValues = { ...EMPTY_REGISTRATION, avisoLido: false };
 // Mesmo tom de aviso das atividades e do painel (tokens warning).
 const WARNING_BOX = 'rounded-md border border-warning/60 bg-warning/10 p-3 text-sm';
 
+const FAILURE_BY_CODE: Record<string, string> = {
+  ALREADY_REGISTERED: 'Esta pessoa já possui inscrição ativa nesta atividade.',
+  GUARDIAN_REQUIRED:
+    'O cadastro é de menor de 18 anos: informe o nome e o telefone do responsável legal.',
+  REGISTRATION_FULL: 'As vagas desta atividade já foram preenchidas.',
+  REGISTRATION_CLOSED: 'A inscrição desta atividade está encerrada.',
+  REGISTRATION_NOT_OPENED: 'A inscrição desta atividade ainda não foi aberta.',
+  PARTICIPANT_NOT_FOUND: 'O cadastro da pessoa não foi encontrado. Confira os dados informados.',
+  NOT_PARTICIPANT_READER: 'O seu perfil não consulta cadastros de participantes.',
+  INSTRUMENT_INACTIVE: 'O projeto está inativo e não altera inscrições.',
+};
+
 function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
-  if (error.code === 'ALREADY_REGISTERED') {
-    return 'Esta pessoa já possui inscrição ativa nesta atividade.';
-  }
-  if (error.code === 'GUARDIAN_REQUIRED') {
-    return 'O cadastro é de menor de 18 anos: informe o nome e o telefone do responsável legal.';
-  }
-  if ([400, 404, 409].includes(error.status)) return error.message;
+  const known = FAILURE_BY_CODE[error.code];
+  if (known) return known;
+  if (error.status === 403) return 'O seu perfil não tem permissão para registrar esta inscrição.';
+  if (error.status === 404) return 'A atividade não foi encontrada. Feche e confira a lista.';
   return 'Não foi possível registrar a inscrição. Tente de novo.';
 }
 

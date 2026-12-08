@@ -70,6 +70,12 @@ export function plannedNumber(value: string | null): number | null {
   return parsed > 0 ? parsed : null;
 }
 
+/** Parâmetro planejado em pt-BR; valor que não é número sai como foi informado. */
+export function plannedText(value: string | null): string | null {
+  const planned = plannedNumber(value);
+  return planned === null ? value : formatNumber(planned);
+}
+
 export function reachOf(percent: number): GoalReach {
   if (percent >= 100) return 'CUMPRIDA';
   if (percent === 0) return 'NAO_CUMPRIDA';

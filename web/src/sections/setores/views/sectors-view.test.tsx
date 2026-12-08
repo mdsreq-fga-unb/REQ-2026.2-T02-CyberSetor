@@ -119,7 +119,10 @@ describe('setores', () => {
 
     fill('coordenação pedagógica');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar equipe' }));
-    expect(await screen.findByText('Já existe setor com este nome.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Já existe uma equipe com este nome. Informe outro nome.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Já existe setor com este nome.')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Nome')).toHaveAttribute('aria-invalid', 'true');
   });
 

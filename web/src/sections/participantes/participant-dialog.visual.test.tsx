@@ -1,6 +1,6 @@
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import type { Participant } from '@/types/participantes';
+import type { Participant, ParticipantHistory } from '@/types/participantes';
 import { ParticipantDialog } from './participant-dialog';
 
 const DAVI: Participant = {
@@ -35,6 +35,39 @@ const DAVI: Participant = {
   ],
 };
 
+const CULTURA = {
+  id: 'p1',
+  codigo: 'P01',
+  titulo: 'Cultura Viva no Setor Comercial Sul',
+  instrumentoId: 'n1',
+};
+
+const HISTORICO: ParticipantHistory = {
+  participanteId: DAVI.id,
+  contatoAutorizado: false,
+  cargaHorariaMinutos: 150,
+  atividades: [
+    {
+      id: 'a0',
+      titulo: 'Oficina de percussão para iniciantes com instrumentos reciclados',
+      data: '2026-11-05',
+      cargaHorariaMinutos: 150,
+      projeto: CULTURA,
+      modalidade: { id: 'm1', nome: 'Oficina' },
+    },
+  ],
+  projetos: [
+    {
+      ...CULTURA,
+      primeiraData: '2026-11-05',
+      ultimaData: '2026-11-05',
+      atividades: 1,
+      cargaHorariaMinutos: 150,
+    },
+  ],
+  modalidades: [{ id: 'm1', nome: 'Oficina', atividades: 1, cargaHorariaMinutos: 150 }],
+};
+
 function renderRecord() {
   return render(
     <ParticipantDialog
@@ -42,6 +75,7 @@ function renderRecord() {
       participant={DAVI}
       loading={false}
       failed={false}
+      history={{ data: HISTORICO, loading: false, failed: false }}
       onClose={() => {}}
       onCorrect={() => {}}
       onRevoke={() => {}}
@@ -72,6 +106,11 @@ describe('ficha do participante', () => {
     expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
     const waiting = screen.getByText('Na lista de espera').element().getBoundingClientRect();
     expect(waiting.right).toBeLessThanOrEqual(box.getBoundingClientRect().right);
+    const invite = screen
+      .getByText('Não convidar: sem autorização de comunicados em vigor')
+      .element()
+      .getBoundingClientRect();
+    expect(invite.right).toBeLessThanOrEqual(box.getBoundingClientRect().right);
   });
 
   it('no computador, os dados seguem em tres colunas', async () => {

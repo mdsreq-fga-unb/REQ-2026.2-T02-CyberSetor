@@ -99,9 +99,7 @@ export function InstrumentProjectsView({ instrumentId }: { instrumentId: string 
   const canChangeSituation = !!session && SITUATION_EDITORS.includes(session.perfil);
   const canEdit = session?.perfil === 'PRESIDENCIA_GESTAO' && instrument.data?.ativo === true;
   const description = 'Partes do projeto.';
-  const title = instrument.data
-    ? instrumentName(instrument.data, projects.data?.[0]?.titulo)
-    : 'Projeto';
+  const title = instrument.data ? instrumentName(instrument.data) : 'Projeto';
 
   useBreadcrumbs([
     { label: 'Início', href: paths.dashboard.root },

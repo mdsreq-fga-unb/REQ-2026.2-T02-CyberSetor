@@ -103,10 +103,9 @@ function evidenceLabel(item: MissingEvidence): string {
   return `${item.numero.includes('.') ? 'Etapa' : 'Meta'} ${item.numero}`;
 }
 
-const pendingMeans = (goal: Goal) => goal.rascunho || goal.setor === null;
-
 export function firstSteps(goals: Goal[], activities: Activity[], context: StepContext): Step[] {
-  const pending = leaves(goals).filter(pendingMeans);
+  const pending = leaves(goals).filter((goal) => goal.rascunho);
+  const unteamed = leaves(goals).filter((goal) => goal.setor === null);
   const unregistered = activities.find((activity) => activity.inscricao === null);
   const registrationHref =
     unregistered && context.instrumentId && context.projectId
@@ -137,7 +136,7 @@ export function firstSteps(goals: Goal[], activities: Activity[], context: StepC
     },
     {
       id: 'meios',
-      title: 'Informar meios de aferição, período e equipe de cada meta',
+      title: 'Informar meios de aferição e período de cada meta',
       description: 'meta sem esses dados fica em rascunho e não entra no relatório',
       done: goals.length > 0 && pending.length === 0,
       action: stepAction(
@@ -145,6 +144,18 @@ export function firstSteps(goals: Goal[], activities: Activity[], context: StepC
         GOAL_EDITORS,
         'a gestão completa',
         <Button onClick={() => pending[0] && context.onEditGoal(pending[0])}>Completar</Button>,
+      ),
+    },
+    {
+      id: 'equipe',
+      title: 'Definir a equipe de cada meta',
+      description: 'cada meta com a equipe responsável',
+      done: goals.length > 0 && unteamed.length === 0,
+      action: stepAction(
+        context,
+        GOAL_EDITORS,
+        'a gestão completa',
+        <Button onClick={() => unteamed[0] && context.onEditGoal(unteamed[0])}>Completar</Button>,
       ),
     },
     {

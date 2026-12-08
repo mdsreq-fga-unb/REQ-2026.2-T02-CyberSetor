@@ -308,7 +308,7 @@ describe('metas do projeto', () => {
     renderView();
 
     const trail = screen.getByRole('navigation', { name: 'Trilha de navegação' });
-    const name = PROJECT.titulo;
+    const name = 'Parceria · Ministério do Desenvolvimento e Assistência Social';
     expect(await screen.findByRole('heading', { level: 1, name })).toBeInTheDocument();
     await vi.waitFor(() =>
       expect(

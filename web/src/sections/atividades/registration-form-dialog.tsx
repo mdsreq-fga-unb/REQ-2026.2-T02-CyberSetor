@@ -155,9 +155,22 @@ function PageFooter({ className, children }: { className?: string; children: Rea
   return <div className={cn('border-t pt-4', className)}>{children}</div>;
 }
 
+const DEADLINE_FAILURE: Record<string, string> = {
+  DEADLINE_INVALID: 'Confira o prazo: informe data e hora entre agora e a data da atividade.',
+  DEADLINE_PASSED: 'O prazo de inscrição já terminou. Informe um prazo novo para reabrir.',
+};
+
+const FAILURE_BY_CODE: Record<string, string> = {
+  REGISTRATION_ALREADY_OPENED: 'A inscrição desta atividade já foi aberta. Atualize a página.',
+  INSTRUMENT_INACTIVE: 'O projeto está inativo e não altera inscrições.',
+  DUPLICATE_KEY_NOT_ASKED:
+    'O campo que identifica cadastro repetido precisa estar entre os campos pedidos.',
+};
+
 function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
-  if (error.status === 409 || error.status === 400 || error.status === 422) return error.message;
+  const known = FAILURE_BY_CODE[error.code];
+  if (known) return known;
   if (error.status === 403) {
     return 'O seu perfil não tem permissão para configurar a inscrição desta atividade.';
   }
@@ -377,7 +390,7 @@ function RegistrationConfig({
       ) {
         form.setError(
           'prazoInscricao',
-          { type: 'server', message: error.message },
+          { type: 'server', message: DEADLINE_FAILURE[error.code] },
           { shouldFocus: true },
         );
         return;
@@ -385,7 +398,7 @@ function RegistrationConfig({
       if (error instanceof ApiError && error.code === 'DUPLICATE_KEY_NOT_ASKED') {
         form.setError(
           'campoDuplicidade',
-          { type: 'server', message: error.message },
+          { type: 'server', message: FAILURE_BY_CODE.DUPLICATE_KEY_NOT_ASKED },
           { shouldFocus: true },
         );
         return;

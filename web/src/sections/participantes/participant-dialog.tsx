@@ -14,8 +14,14 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatCpf, formatDate, formatDateTime, formatPhone } from '@/lib/br';
 import { paths } from '@/routes/paths';
-import type { Participant, ParticipantRegistration, Revocation } from '@/types/participantes';
+import type {
+  Participant,
+  ParticipantHistory,
+  ParticipantRegistration,
+  Revocation,
+} from '@/types/participantes';
 import { CANAL_LABEL, revocableOf } from './format';
+import { ParticipantHistorySection } from './participant-history';
 
 function Item({ label, value }: { label: string; value: string | null }) {
   return (
@@ -48,12 +54,13 @@ function Authorization({
   );
 }
 
-/** Ficha do participante, com as inscrições, as autorizações e o responsável legal. */
+/** Ficha do participante, com a participação, as inscrições, as autorizações e o responsável legal. */
 export function ParticipantDialog({
   open,
   participant,
   loading,
   failed,
+  history,
   onClose,
   onCorrect,
   onRevoke,
@@ -63,6 +70,7 @@ export function ParticipantDialog({
   participant: Participant | undefined;
   loading: boolean;
   failed: boolean;
+  history: { data: ParticipantHistory | undefined; loading: boolean; failed: boolean };
   onClose: () => void;
   onCorrect: () => void;
   onRevoke: (registration: ParticipantRegistration) => void;
@@ -103,6 +111,12 @@ export function ParticipantDialog({
               <Item label="Escolaridade" value={participant.escolaridade} />
             </dl>
 
+            <ParticipantHistorySection
+              history={history.data}
+              loading={history.loading}
+              failed={history.failed}
+            />
+
             <section aria-labelledby="inscricoes-da-pessoa" className="flex flex-col gap-3">
               <h3 id="inscricoes-da-pessoa" className="text-sm font-semibold">
                 Inscrições ({participant.inscricoes.length})
@@ -112,7 +126,7 @@ export function ParticipantDialog({
                   <li key={inscricao.id} className="flex flex-col gap-2 p-3">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <Link
-                        href={paths.dashboard.project(inscricao.instrumentoId, inscricao.projetoId)}
+                        href={`${paths.dashboard.activityRegistration(inscricao.instrumentoId, inscricao.projetoId, inscricao.atividade.id)}#inscritos`}
                         className="font-medium underline-offset-4 hover:underline"
                       >
                         {inscricao.atividade.titulo}
