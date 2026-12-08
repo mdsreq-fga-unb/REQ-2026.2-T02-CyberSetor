@@ -73,6 +73,7 @@ import {
   SITUATIONS,
   SITUATION_ORDER,
   missingText,
+  plannedText,
   requirementLabel,
   resultText,
 } from '../format';
@@ -115,7 +116,7 @@ function period(start: string | null, end: string | null): string {
 }
 
 function measure(goal: Goal): string | null {
-  return [goal.parametroPlanejado, goal.unidade].filter(Boolean).join(' ') || null;
+  return [plannedText(goal.parametroPlanejado), goal.unidade].filter(Boolean).join(' ') || null;
 }
 
 function ProjectSummary({ project }: { project: Project }) {
