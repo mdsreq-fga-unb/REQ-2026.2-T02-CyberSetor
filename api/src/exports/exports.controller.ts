@@ -45,7 +45,12 @@ export class ExportsController {
     @CurrentUser() user: ValidSession,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    const file = await this.service.exportProject(projectId, query, actorOf(user, res));
+    const file = await this.service.exportProject(
+      projectId,
+      query,
+      actorOf(user, res),
+      user.perfil,
+    );
     return new StreamableFile(file.content, {
       type: file.contentType,
       disposition: `attachment; filename="${file.fileName}"`,

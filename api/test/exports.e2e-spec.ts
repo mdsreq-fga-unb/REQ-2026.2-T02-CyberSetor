@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import ExcelJS from 'exceljs';
@@ -77,7 +78,7 @@ describe('Exportação dos dados do projeto em planilha (e2e, HU-13)', () => {
 
   beforeEach(async () => {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE TABLE trilha_auditoria, atividade_meta, atividade, modalidade, relatorio_meta, relatorio, resultado_meta, meta_requisito, meta, projeto, requisito_instrumento, instrumento RESTART IDENTITY CASCADE',
+      'TRUNCATE TABLE trilha_auditoria, participante, atividade_meta, atividade, modalidade, relatorio_meta, relatorio, resultado_meta, meta_requisito, meta, projeto, requisito_instrumento, instrumento RESTART IDENTITY CASCADE',
     );
 
     const instrumentoId = (
@@ -195,8 +196,8 @@ describe('Exportação dos dados do projeto em planilha (e2e, HU-13)', () => {
       .expect(201);
   }
 
-  async function createActivity(data: string, titulo: string, metaIds: string[]): Promise<void> {
-    await prisma.atividade.create({
+  async function createActivity(data: string, titulo: string, metaIds: string[]): Promise<string> {
+    const created = await prisma.atividade.create({
       data: {
         projetoId,
         modalidadeId,
@@ -210,6 +211,7 @@ describe('Exportação dos dados do projeto em planilha (e2e, HU-13)', () => {
         metas: { create: metaIds.map((metaId) => ({ metaId })) },
       },
     });
+    return created.id;
   }
 
   /**
@@ -232,6 +234,78 @@ describe('Exportação dos dados do projeto em planilha (e2e, HU-13)', () => {
     await createActivity('2025-07-15', 'Oficina fora do período', [quantitativa]);
     return { quantitativa, qualitativa };
   }
+
+  async function markAttendance(atividadeId: string): Promise<void> {
+    const mark = async (nome: string, presente: boolean) => {
+      const participante = await prisma.participante.create({
+        data: { nome, telefone: '61999998888', dataNascimento: new Date('1995-04-10') },
+      });
+      const inscricao = await prisma.inscricao.create({
+        data: {
+          atividadeId,
+          participanteId: participante.id,
+          chaveDuplicidade: `${nome}@exemplo.test`,
+          versaoAviso: 'v1',
+          avisoApresentadoEm: new Date(),
+          autorizaComunicados: false,
+          autorizaImagem: false,
+        },
+      });
+      await prisma.presenca.create({
+        data: {
+          id: randomUUID(),
+          atividadeId,
+          inscricaoId: inscricao.id,
+          presente,
+          marcadoEm: new Date(),
+          registradoPorId: ids[Perfil.NUCLEO_PEDAGOGICO],
+          justificativa: presente ? null : FREE_TEXT,
+        },
+      });
+    };
+    await mark('Joana Participante', true);
+    await mark('Mateus Faltoso', false);
+    await prisma.presenca.create({
+      data: {
+        id: randomUUID(),
+        atividadeId,
+        nomeAvulso: 'Visitante Avulso',
+        presente: true,
+        marcadoEm: new Date(),
+        registradoPorId: ids[Perfil.NUCLEO_PEDAGOGICO],
+      },
+    });
+  }
+
+  it('presenças por atividade: nomes só para quem vê nomes, contagem para os demais e total na trilha', async () => {
+    const goal = await createGoal();
+    const atividadeId = await createActivity('2025-05-12', 'Oficina de música', [goal]);
+    await markAttendance(atividadeId);
+    const query = `from=${FROM}&to=${TO}&visao=CONSOLIDADA&formato=csv`;
+
+    const nucleo = lines(
+      (await as(Perfil.NUCLEO_PEDAGOGICO).get(exportPath(query)).expect(200)).text,
+    );
+    expect(nucleo).toContain('12/05/2025;Oficina de música;2;1');
+    expect(nucleo).toContain('12/05/2025;Oficina de música;Joana Participante;Presente;Não;Não');
+    expect(nucleo).toContain('12/05/2025;Oficina de música;Mateus Faltoso;Ausente;Não;Não');
+    expect(nucleo).toContain('12/05/2025;Oficina de música;Visitante Avulso;Presente;Sim;Não');
+
+    const financeiro = (
+      await as(Perfil.ADMINISTRATIVO_FINANCEIRO).get(exportPath(query)).expect(200)
+    ).text;
+    expect(lines(financeiro)).toContain('12/05/2025;Oficina de música;2;1');
+    expect(financeiro).not.toContain('Presenças nominais');
+    for (const nome of ['Joana', 'Mateus', 'Visitante']) {
+      expect(financeiro).not.toContain(nome);
+    }
+    expect(nucleo.join('\n')).not.toContain(FREE_TEXT);
+
+    const trilha = await prisma.trilhaAuditoria.findMany({
+      where: { acao: 'PROJECT_DATA_EXPORTED' },
+    });
+    expect(trilha.map((row) => (row.depois as { presencas: number }).presencas)).toEqual([3, 3]);
+  });
 
   it('exige sessão (401), libera os perfis que consultam projetos e bloqueia os demais (403, seção 8.5.1)', async () => {
     const query = `from=${FROM}&to=${TO}&visao=CONSOLIDADA`;
@@ -396,7 +470,7 @@ describe('Exportação dos dados do projeto em planilha (e2e, HU-13)', () => {
     const all = lines(res.text);
     expect(all.some((line) => line.startsWith('Data de corte;'))).toBe(true);
     expect(all).toContain('Legenda');
-    expect(all.filter((line) => line === 'Sem registros no período.')).toHaveLength(2);
+    expect(all.filter((line) => line === 'Sem registros no período.')).toHaveLength(4);
     expect(all).toContain('Metas no período;0');
   });
 

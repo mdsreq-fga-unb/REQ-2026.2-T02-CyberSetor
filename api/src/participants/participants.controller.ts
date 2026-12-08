@@ -32,6 +32,7 @@ import {
   ErasurePlanResponse,
   DuplicateCheckResponse,
   ListParticipantsQuery,
+  ParticipantHistoryResponse,
   ParticipantResponse,
   ParticipantSummaryResponse,
   RevokeAuthorizationDto,
@@ -79,6 +80,13 @@ export class ParticipantsController {
   @ApiOkResponse({ type: ParticipantResponse })
   get(@Param('id', ParseUUIDPipe) id: string): Promise<ParticipantResponse> {
     return this.participants.get(id);
+  }
+
+  @Get(':id/history')
+  @ApiOkResponse({ type: ParticipantHistoryResponse })
+  @ApiNotFoundResponse({ description: 'Participante inexistente' })
+  history(@Param('id', ParseUUIDPipe) id: string): Promise<ParticipantHistoryResponse> {
+    return this.participants.history(id);
   }
 
   /** Correção a pedido do titular, com justificativa (HU-15a, RF26). */

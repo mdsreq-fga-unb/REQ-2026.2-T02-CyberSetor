@@ -207,7 +207,7 @@ export class ParticipantSummaryResponse {
   @ApiProperty({ nullable: true })
   email!: string | null;
 
-  @ApiProperty({ description: 'Inscrições com vaga confirmada' })
+  @ApiProperty({ description: 'Todas as inscrições, em qualquer situação, como na ficha' })
   inscricoes!: number;
 
   @ApiProperty({
@@ -301,6 +301,99 @@ export class ParticipantResponse {
 
   @ApiProperty({ type: [ParticipantRegistrationResponse] })
   inscricoes!: ParticipantRegistrationResponse[];
+}
+
+export class HistoryNamedRef {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty()
+  nome!: string;
+}
+
+export class HistoryProjectRef {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty()
+  codigo!: string;
+
+  @ApiProperty()
+  titulo!: string;
+
+  @ApiProperty()
+  instrumentoId!: string;
+}
+
+export class HistoryActivityResponse {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty()
+  titulo!: string;
+
+  @ApiProperty({ format: 'date' })
+  data!: string;
+
+  @ApiProperty({
+    nullable: true,
+    description: 'Nula na atividade cadastrada antes do horário; não soma horas',
+  })
+  cargaHorariaMinutos!: number | null;
+
+  @ApiProperty({ type: HistoryProjectRef })
+  projeto!: HistoryProjectRef;
+
+  @ApiProperty({ type: HistoryNamedRef })
+  modalidade!: HistoryNamedRef;
+}
+
+export class HistoryProjectResponse extends HistoryProjectRef {
+  @ApiProperty({ format: 'date', description: 'Primeira atividade com presença' })
+  primeiraData!: string;
+
+  @ApiProperty({ format: 'date', description: 'Última atividade com presença' })
+  ultimaData!: string;
+
+  @ApiProperty()
+  atividades!: number;
+
+  @ApiProperty()
+  cargaHorariaMinutos!: number;
+}
+
+export class HistoryModalityResponse extends HistoryNamedRef {
+  @ApiProperty()
+  atividades!: number;
+
+  @ApiProperty()
+  cargaHorariaMinutos!: number;
+}
+
+/** Atividades com presença confirmada e a carga horária acumulada como participante. */
+export class ParticipantHistoryResponse {
+  @ApiProperty()
+  participanteId!: string;
+
+  @ApiProperty({
+    description: 'Autorização de comunicados dada e não revogada: só assim cabe convite',
+  })
+  contatoAutorizado!: boolean;
+
+  @ApiProperty({ description: 'Soma das atividades com presença confirmada' })
+  cargaHorariaMinutos!: number;
+
+  @ApiProperty({
+    type: [HistoryActivityResponse],
+    description: 'Da mais recente para a mais antiga',
+  })
+  atividades!: HistoryActivityResponse[];
+
+  @ApiProperty({ type: [HistoryProjectResponse] })
+  projetos!: HistoryProjectResponse[];
+
+  @ApiProperty({ type: [HistoryModalityResponse] })
+  modalidades!: HistoryModalityResponse[];
 }
 
 export const MOTIVOS_ELIMINACAO = ['PEDIDO_TITULAR', 'FIM_FINALIDADE'] as const;
