@@ -253,6 +253,7 @@ describe('O que cada perfil vê e indicadores (e2e)', () => {
         ).id;
       const ana = await participante('Ana');
       const bia = await participante('Bia');
+      const caio = await participante('Caio');
       const inscreve = async (atividadeId: string, participanteId: string, chave: string) =>
         (
           await prisma.inscricao.create({
@@ -270,6 +271,7 @@ describe('O que cada perfil vê e indicadores (e2e)', () => {
         ).id;
       const anaNoEnsaio1 = await inscreve(comChamada, ana, 'ana');
       await inscreve(comChamada, bia, 'bia');
+      const caioNoEnsaio1 = await inscreve(comChamada, caio, 'caio');
       await inscreve(semChamada, bia, 'bia');
       await prisma.presenca.createMany({
         data: [
@@ -277,6 +279,14 @@ describe('O que cada perfil vê e indicadores (e2e)', () => {
             id: randomUUID(),
             atividadeId: comChamada,
             inscricaoId: anaNoEnsaio1,
+            presente: true,
+            marcadoEm: new Date(),
+            registradoPorId: ids[Perfil.NUCLEO_PEDAGOGICO],
+          },
+          {
+            id: randomUUID(),
+            atividadeId: comChamada,
+            inscricaoId: caioNoEnsaio1,
             presente: true,
             marcadoEm: new Date(),
             registradoPorId: ids[Perfil.NUCLEO_PEDAGOGICO],
@@ -298,6 +308,10 @@ describe('O que cada perfil vê e indicadores (e2e)', () => {
             registradoPorId: ids[Perfil.NUCLEO_PEDAGOGICO],
           },
         ],
+      });
+      await prisma.inscricao.update({
+        where: { id: caioNoEnsaio1 },
+        data: { situacao: SituacaoInscricao.CANCELADA },
       });
       await prisma.configuracaoInscricao.create({
         data: {
@@ -376,7 +390,7 @@ describe('O que cada perfil vê e indicadores (e2e)', () => {
             },
           ],
           participacaoPorModalidade: [
-            { modalidadeId: oficina.id, nome: 'Oficina contínua', atividades: 2, pessoas: 3 },
+            { modalidadeId: oficina.id, nome: 'Oficina contínua', atividades: 2, pessoas: 4 },
           ],
           metasPorSituacao: { rascunho: 1, PENDENTE: 0, EM_ANDAMENTO: 1, CONCLUIDA: 0 },
           comprovacoesPorMeta: [

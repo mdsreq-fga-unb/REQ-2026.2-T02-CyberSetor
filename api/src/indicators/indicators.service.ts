@@ -54,7 +54,10 @@ export class IndicatorsService {
             select: { participanteId: true },
           },
           presencas: {
-            select: { presente: true, inscricao: { select: { participanteId: true } } },
+            select: {
+              presente: true,
+              inscricao: { select: { participanteId: true, situacao: true } },
+            },
           },
         },
       }),
@@ -76,6 +79,12 @@ export class IndicatorsService {
         .filter((mark) => mark.presente)
         .map((mark) => mark.inscricao?.participanteId ?? null),
       chamadaFeita: activity.presencas.length > 0,
+      // Quem perdeu a confirmação depois da chamada não entra na contagem do cartão; o avulso entra.
+      presentesNaVaga: activity.presencas.filter(
+        (mark) =>
+          mark.presente &&
+          (!mark.inscricao || mark.inscricao.situacao === SituacaoInscricao.CONFIRMADA),
+      ).length,
       confirmados: activity.inscricoes.map((row) => row.participanteId),
     }));
 
@@ -102,7 +111,7 @@ export class IndicatorsService {
         data: isoDate(item.activity.data)!,
         modalidade: item.activity.modalidade.nome,
         chamadaFeita: item.chamadaFeita,
-        presentes: item.presentes.length,
+        presentes: item.presentesNaVaga,
         confirmadas: item.confirmados.length,
         avulsos: item.presentes.filter((person) => person === null).length,
       })),
