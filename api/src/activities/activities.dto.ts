@@ -39,13 +39,25 @@ export class CreateActivityDto {
   @Matches(ISO_DATE, { message: 'data deve estar no formato AAAA-MM-DD' })
   data!: string;
 
-  @ApiProperty({ example: '09:00', description: 'Hora de início, HH:MM' })
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: '09:00',
+    description: 'Hora de início, HH:MM; vem junto com a hora de fim',
+  })
+  @IsOptional()
   @Matches(HH_MM, { message: 'horaInicio deve estar no formato HH:MM' })
-  horaInicio!: string;
+  horaInicio?: string | null;
 
-  @ApiProperty({ example: '17:00', description: 'Hora de fim, HH:MM, depois do início' })
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: '17:00',
+    description: 'Hora de fim, HH:MM, depois do início',
+  })
+  @IsOptional()
   @Matches(HH_MM, { message: 'horaFim deve estar no formato HH:MM' })
-  horaFim!: string;
+  horaFim?: string | null;
 
   @ApiProperty({
     required: false,

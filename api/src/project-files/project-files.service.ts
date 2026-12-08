@@ -235,7 +235,8 @@ export class ProjectFilesService {
 
   async open(id: string, perfil: Perfil, baseUrl: string): Promise<OpenProjectFileResponse> {
     const row = await this.prisma.arquivoProjeto.findUnique({ where: { id }, select: FILE_SELECT });
-    if (!row || row.removidoEm || !canSeeFolder(perfil, row.pasta)) throw fileNotFound();
+    if (!row || row.removidoEm) throw fileNotFound();
+    if (!canSeeFolder(perfil, row.pasta)) throw folderForbidden();
     const url = await this.storage.signedUrl(
       { key: row.chave, fileName: row.nomeArquivo, contentType: row.tipoConteudo },
       this.urlTtlSeconds,
@@ -255,7 +256,7 @@ export class ProjectFilesService {
   ): Promise<ProjectFileResponse> {
     return this.prisma.$transaction(async (tx) => {
       const row = await tx.arquivoProjeto.findUnique({ where: { id }, select: FILE_SELECT });
-      if (!row || row.removidoEm || !canSeeFolder(actor.perfil, row.pasta)) throw fileNotFound();
+      if (!row || row.removidoEm) throw fileNotFound();
       if (!canWriteFolder(actor.perfil, row.pasta)) throw folderForbidden();
       await this.assertProjectEditable(tx, row.projetoId);
       const removed = await tx.arquivoProjeto.updateMany({

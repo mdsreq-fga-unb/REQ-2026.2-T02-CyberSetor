@@ -245,7 +245,11 @@ export class ActivitiesService {
       const project = await this.project(tx, projetoId);
       assertActiveInstrument(project);
       assertDateWithinProject(data.data, project);
-      const schedule = scheduleOf(data.horaInicio, data.horaFim, data.cargaHorariaMinutos ?? null);
+      const schedule = scheduleOf(
+        data.horaInicio ?? null,
+        data.horaFim ?? null,
+        data.cargaHorariaMinutos ?? null,
+      );
       await this.assertActiveModality(tx, data.modalidadeId);
       await this.assertActiveResponsible(tx, data.responsavelId);
       await this.assertMetasBelongToProject(tx, projetoId, data.metaIds);
@@ -304,16 +308,19 @@ export class ActivitiesService {
 
       const beforeResponse = toResponse(current);
       const before = valuesOf(beforeResponse);
+      const clearsSchedule = changes.horaInicio === null && changes.horaFim === null;
       const next: ActivityValues = {
         titulo: changes.titulo ?? before.titulo,
         modalidadeId: changes.modalidadeId ?? before.modalidadeId,
         responsavelId: changes.responsavelId ?? before.responsavelId,
         data: changes.data ?? before.data,
         ...scheduleOf(
-          changes.horaInicio ?? before.horaInicio,
-          changes.horaFim ?? before.horaFim,
+          changes.horaInicio === undefined ? before.horaInicio : changes.horaInicio,
+          changes.horaFim === undefined ? before.horaFim : changes.horaFim,
           changes.cargaHorariaMinutos === undefined
-            ? before.cargaHorariaMinutos
+            ? clearsSchedule
+              ? null
+              : before.cargaHorariaMinutos
             : changes.cargaHorariaMinutos,
         ),
         local: changes.local ?? before.local,
