@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearLocalSession, signIn } from '@/auth/session';
+import { Toaster } from '@/components/ui/toast';
 import type { Activity } from '@/types/atividades';
 import type { RegisteredPerson, SituacaoInscricao } from '@/types/inscricoes';
 import { RegistrationPeople } from './registration-list-dialog';
@@ -379,6 +380,82 @@ describe('RegistrationPeople', () => {
     expect(
       await screen.findByRole('region', { name: 'Aguardando confirmação (1)' }),
     ).toBeInTheDocument();
+  });
+
+  it('recusa ao confirmar a vaga aparece em texto fixo, sem a mensagem da API', async () => {
+    const ana = person('Ana Souza', 'CONFIRMADA', null);
+    const bruno = person('Bruno Lima', 'LISTA_ESPERA', 1);
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET /projects/${PROJECT_ID}/activities`]: () => ({
+        status: 200,
+        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 1 } }],
+      }),
+      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => listaEquipe([ana], [bruno]),
+      [`GET /activities/${ACTIVITY_1.id}/registration`]: () => ({
+        status: 200,
+        body: { promocaoAutomatica: false, listaEspera: true, confirmacaoPelaEquipe: true },
+      }),
+      [`POST /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(bruno.id)}/confirmation`]:
+        () => ({ status: 409, body: { code: 'NO_VACANCY', message: 'detalhe da API' } }),
+    });
+    current = client();
+    render(<Toaster>{people(ACTIVITY_1, true, true)}</Toaster>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Bruno Lima' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Confirmar vaga' }));
+
+    expect(
+      await screen.findByText('Não há vaga livre. Aumente as vagas da inscrição para confirmar.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('detalhe da API')).not.toBeInTheDocument();
+  });
+
+  it('recusa ao desfazer a confirmacao aparece em texto fixo, sem a mensagem da API', async () => {
+    const ana = person('Ana Souza', 'CONFIRMADA', null);
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET /projects/${PROJECT_ID}/activities`]: () => ({
+        status: 200,
+        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 0 } }],
+      }),
+      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => listaEquipe([ana], []),
+      [`DELETE /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(ana.id)}/confirmation`]:
+        () => ({ status: 409, body: { code: 'NOT_CONFIRMED', message: 'detalhe da API' } }),
+    });
+    renderPeople();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Souza' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Desfazer confirmação' }));
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Desfazer confirmação' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Esta inscrição não está confirmada. Atualize a lista.',
+    );
+    expect(screen.queryByText('detalhe da API')).not.toBeInTheDocument();
+  });
+
+  it('recusa ao cancelar a inscricao aparece em texto fixo, sem a mensagem da API', async () => {
+    const ana = person('Ana Souza', 'CONFIRMADA', null);
+    await signedInAs('NUCLEO_PEDAGOGICO', {
+      [`GET /projects/${PROJECT_ID}/activities`]: () => ({
+        status: 200,
+        body: [{ ...ACTIVITY_1, inscricao: { aberta: true, vagas: 2, inscritos: 1, emEspera: 0 } }],
+      }),
+      [`GET /activities/${ACTIVITY_1.id}/registrations`]: () => lista([ana], []),
+      [`POST /activities/${ACTIVITY_1.id}/registrations/${encodeURIComponent(ana.id)}/cancellation`]:
+        () => ({ status: 409, body: { code: 'ALREADY_CANCELLED', message: 'detalhe da API' } }),
+    });
+    renderPeople();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ações de Ana Souza' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cancelar inscrição' }));
+    fireEvent.change(await screen.findByLabelText('Canal do pedido'), {
+      target: { value: 'WHATSAPP' },
+    });
+    fireEvent.change(screen.getByLabelText('Data do pedido'), { target: { value: '2026-10-29' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar inscrição' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Esta inscrição já foi cancelada. Atualize a lista.',
+    );
+    expect(screen.queryByText('detalhe da API')).not.toBeInTheDocument();
   });
 
   describe('foco quando a pessoa muda de secao', () => {

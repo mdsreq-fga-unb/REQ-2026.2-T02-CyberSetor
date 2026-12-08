@@ -67,10 +67,27 @@ interface GoalChange {
 
 const NO_CHANGE: GoalChange = { parametro: '', periodoFim: '' };
 
+const FAILURE_BY_CODE: Record<string, string> = {
+  VERSION_CONFLICT:
+    'Outra pessoa alterou o plano. Recarregue a página e confira antes de registrar a nova versão.',
+  INSTRUMENT_INACTIVE: 'O projeto está inativo e não recebe nova versão do plano.',
+  PERIOD_REQUIRES_OFFICE: 'A vigência só muda por ofício. Marque a mudança de período por ofício.',
+  OFFICE_REQUIRES_PUBLICATION:
+    'Para mudar a vigência por ofício, informe a publicação, a justificativa e o novo fim da vigência.',
+  NO_GOAL_CHANGED: 'Informe ao menos uma meta repactuada.',
+  INVALID_PERIOD: 'O fim do período não pode ser anterior ao início. Corrija as datas.',
+  INVALID_PLANNED_VALUE:
+    'Na meta quantitativa, informe um número maior que zero, com até duas casas decimais.',
+  OUTSIDE_PROJECT_EXECUTION: 'O período da meta precisa ficar dentro da vigência do projeto.',
+};
+
 function failureOf(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Não foi possível falar com o servidor. Tente de novo.';
-  if ([400, 403, 404, 409].includes(error.status)) return error.message;
-  return 'Não foi possível registrar a nova versão. Tente de novo.';
+  const known = FAILURE_BY_CODE[error.code];
+  if (known) return known;
+  if (error.status === 403) return 'O seu perfil não tem permissão para registrar a nova versão.';
+  if (error.status === 404) return 'O projeto não foi encontrado. Feche e confira a lista.';
+  return 'Não foi possível registrar a nova versão. Confira os dados e tente de novo.';
 }
 
 /** Metas com alguma mudança, no formato do envio; campo em branco segue como está. */

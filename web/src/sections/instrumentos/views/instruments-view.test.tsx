@@ -180,6 +180,36 @@ describe('instrumentos', () => {
     });
   });
 
+  it('codigo repetido volta ao campo com texto fixo', async () => {
+    await signedInAs('PRESIDENCIA_GESTAO', {
+      'GET /instruments': () => ({ status: 200, body: [] }),
+      'POST /instruments': () => ({
+        status: 409,
+        body: { code: 'INSTRUMENT_CODE_TAKEN', message: 'Outro instrumento já usa este código.' },
+      }),
+    });
+    renderView();
+
+    await screen.findByText('Nenhum projeto cadastrado');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Novo projeto' })[0]);
+    fill('Nome', 'Escola Carnavalesca');
+    fill('Código do Instituto', 'INS 061');
+    fill('Tipo de instrumento', 'EMENDA');
+    fill('Órgão concedente', 'Secretaria de Cultura');
+    fill('Processo SEI', '00150-1/2026');
+    fill('Valor global', '150.000,50');
+    fill('Data de celebração', '2026-03-10');
+    fill('Início da vigência', '2026-04-01');
+    fill('Fim da vigência', '2027-03-31');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar projeto' }));
+
+    expect(
+      await screen.findByText('Já existe um projeto com este código. Informe outro código.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Outro instrumento já usa este código.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Código do Instituto')).toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('sem instrumentos, mostra o estado vazio com a acao de cadastro', async () => {
     await signedInAs('PRESIDENCIA_GESTAO', {
       'GET /instruments': () => ({ status: 200, body: [] }),

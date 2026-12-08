@@ -96,7 +96,11 @@ export function SectorFormDialog({
         return;
       }
       if (error instanceof ApiError && error.code === 'SECTOR_NAME_TAKEN') {
-        form.setError('nome', { type: 'server', message: error.message }, { shouldFocus: true });
+        form.setError(
+          'nome',
+          { type: 'server', message: 'Já existe uma equipe com este nome. Informe outro nome.' },
+          { shouldFocus: true },
+        );
         return;
       }
       setFailure(failureOf(error));
