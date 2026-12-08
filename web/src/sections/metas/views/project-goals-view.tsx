@@ -663,7 +663,7 @@ export function ProjectGoalsView({
   const singlePart = parts.data?.length === 1;
   const projectName = singlePart
     ? instrument.data
-      ? instrumentName(instrument.data, project.data?.titulo)
+      ? instrumentName(instrument.data)
       : project.data?.titulo
     : project.data?.titulo;
   const partsHref = singlePart

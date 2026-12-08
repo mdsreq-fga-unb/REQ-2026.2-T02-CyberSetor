@@ -48,12 +48,8 @@ export function situationDetail(instrument: Instrument): string {
   return parts.filter(Boolean).join(' · ');
 }
 
-export function instrumentName(instrument: Instrument, firstPartTitle?: string): string {
-  return (
-    instrument.nome ??
-    firstPartTitle ??
-    `${INSTRUMENT_TYPES[instrument.tipo]} · ${instrument.orgaoConcedente}`
-  );
+export function instrumentName(instrument: Instrument): string {
+  return instrument.nome ?? `${INSTRUMENT_TYPES[instrument.tipo]} · ${instrument.orgaoConcedente}`;
 }
 
 /** Tamanho máximo do documento formal, o mesmo da API (20 MB). */

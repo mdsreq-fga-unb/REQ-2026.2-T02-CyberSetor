@@ -192,9 +192,7 @@ export function ActivityRegistrationView({
 
   const singlePart = parts.data?.length === 1;
   const projectName =
-    singlePart && instrument.data
-      ? instrumentName(instrument.data, project.data?.titulo)
-      : project.data?.titulo;
+    singlePart && instrument.data ? instrumentName(instrument.data) : project.data?.titulo;
   const projectHref = paths.dashboard.project(instrumentId, projectId);
   const activitiesHref = `${projectHref}#atividades`;
 
