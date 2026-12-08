@@ -72,9 +72,7 @@ describe.each([
       </QueryClientProvider>,
     );
 
-    await expect
-      .element(page.getByText('Informar meios de aferição, período e equipe'))
-      .toBeVisible();
+    await expect.element(page.getByText('Informar meios de aferição e período')).toBeVisible();
     await expect.element(page.getByRole('main')).toMatchScreenshot(`passos-${name}-${device}`);
   });
 });
