@@ -3,18 +3,20 @@ import type { Actor } from '../accounts/accounts.service.js';
 import { hhmm } from '../activities/activities.service.js';
 import { AuditTrailService } from '../audit/audit-trail.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { AutorTipo } from '../generated/prisma/enums.js';
+import { AutorTipo, ItemVisibilidade, type Perfil } from '../generated/prisma/enums.js';
 import { compareGoalNumber, goalNumber } from '../goals/goal-steps.js';
 import { toDate } from '../instruments/instruments.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ReportPreviewGoalResponse } from '../projects/report-preview.dto.js';
 import { ProjectsService } from '../projects/projects.service.js';
 import { isoDate } from '../reports/reports.service.js';
+import { VisibilityService } from '../visibility/visibility.service.js';
 import type { ProjectExportQueryDto } from './exports.dto.js';
 import {
   buildProjectExportCsv,
   exportFileName,
   type ExportActivity,
+  type ExportAttendance,
   type ExportGoal,
   type ExportGoalResult,
 } from './project-export.csv.js';
@@ -59,6 +61,7 @@ export class ExportsService {
     private readonly prisma: PrismaService,
     private readonly projects: ProjectsService,
     private readonly audit: AuditTrailService,
+    private readonly visibility: VisibilityService,
   ) {}
 
   /**
@@ -69,6 +72,7 @@ export class ExportsService {
     projectId: string,
     query: ProjectExportQueryDto,
     actor: Actor,
+    perfil: Perfil,
   ): Promise<ProjectExportFile> {
     const geradoEm = new Date();
     const periodo = { from: query.from, to: query.to };
@@ -98,7 +102,12 @@ export class ExportsService {
           )
         : await this.analyticGoals(preview.metas, from, to);
 
-    const atividades = await this.activities(projectId, from, to);
+    const { atividades, presencas, totalPresencas } = await this.activities(
+      projectId,
+      from,
+      to,
+      await this.visibility.allows(perfil, ItemVisibilidade.NOMES_PESSOAS),
+    );
 
     const formato = query.formato ?? 'csv';
     const data = {
@@ -108,6 +117,7 @@ export class ExportsService {
       geradoEm,
       metas,
       atividades,
+      presencas,
     };
     const content =
       formato === 'xlsx'
@@ -128,6 +138,7 @@ export class ExportsService {
         dataCorte: geradoEm.toISOString(),
         metas: metas.length,
         atividades: atividades.length,
+        presencas: totalPresencas,
       },
       correlationId: actor.correlationId,
     });
@@ -167,7 +178,16 @@ export class ExportsService {
     return goals.map((goal) => exportGoal(goal, byGoal.get(goal.id) ?? []));
   }
 
-  private async activities(projetoId: string, from: Date, to: Date): Promise<ExportActivity[]> {
+  private async activities(
+    projetoId: string,
+    from: Date,
+    to: Date,
+    nomesVisiveis: boolean,
+  ): Promise<{
+    atividades: ExportActivity[];
+    presencas: ExportAttendance[] | null;
+    totalPresencas: number;
+  }> {
     const rows = await this.prisma.atividade.findMany({
       where: { projetoId, data: { gte: from, lte: to } },
       select: {
@@ -182,23 +202,60 @@ export class ExportsService {
         metas: {
           select: { meta: { select: { ordem: true, metaPai: { select: { ordem: true } } } } },
         },
+        presencas: {
+          select: {
+            presente: true,
+            extemporanea: true,
+            nomeAvulso: true,
+            inscricaoId: true,
+            inscricao: { select: { participante: { select: { nome: true } } } },
+          },
+        },
       },
       // O cadastro desempata atividades com a mesma data, hora e título.
       orderBy: [{ data: 'asc' }, { horaInicio: 'asc' }, { titulo: 'asc' }, { criadoEm: 'asc' }],
     });
-    return rows.map((row) => ({
-      data: isoDate(row.data),
-      horaInicio: hhmm(row.horaInicio),
-      horaFim: hhmm(row.horaFim),
-      cargaHorariaMinutos: row.cargaHorariaMinutos,
-      titulo: row.titulo,
-      modalidade: row.modalidade.nome,
-      local: row.local,
-      responsavel: row.responsavel.pessoa.nome,
-      metas: row.metas
-        .map((link) => link.meta)
-        .sort(compareGoalNumber)
-        .map((meta) => goalNumber(meta.ordem, meta.metaPai)),
-    }));
+    const atividades = rows.map((row) => {
+      const presentes = row.presencas.filter((mark) => mark.presente).length;
+      return {
+        data: isoDate(row.data),
+        horaInicio: hhmm(row.horaInicio),
+        horaFim: hhmm(row.horaFim),
+        cargaHorariaMinutos: row.cargaHorariaMinutos,
+        titulo: row.titulo,
+        modalidade: row.modalidade.nome,
+        local: row.local,
+        responsavel: row.responsavel.pessoa.nome,
+        metas: row.metas
+          .map((link) => link.meta)
+          .sort(compareGoalNumber)
+          .map((meta) => goalNumber(meta.ordem, meta.metaPai)),
+        presentes,
+        ausentes: row.presencas.length - presentes,
+      };
+    });
+    const presencas = nomesVisiveis
+      ? rows.flatMap((row) =>
+          row.presencas
+            .map((mark) => ({
+              data: isoDate(row.data),
+              atividade: row.titulo,
+              pessoa: mark.inscricao?.participante.nome ?? mark.nomeAvulso ?? '',
+              presente: mark.presente,
+              semInscricao: mark.inscricaoId === null,
+              extemporanea: mark.extemporanea,
+            }))
+            .sort(
+              (a, b) =>
+                Number(a.semInscricao) - Number(b.semInscricao) ||
+                a.pessoa.localeCompare(b.pessoa, 'pt-BR'),
+            ),
+        )
+      : null;
+    return {
+      atividades,
+      presencas,
+      totalPresencas: rows.reduce((total, row) => total + row.presencas.length, 0),
+    };
   }
 }
