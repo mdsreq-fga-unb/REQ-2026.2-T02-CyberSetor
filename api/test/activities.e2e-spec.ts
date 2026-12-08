@@ -238,7 +238,6 @@ describe('Atividades do projeto (e2e)', () => {
     ['modalidadeId', { modalidadeId: undefined }],
     ['responsavelId', { responsavelId: 'invalido' }],
     ['data', { data: '28/10/2026' }],
-    ['horaInicio', { horaInicio: undefined }],
     ['horaInicio', { horaInicio: '9h' }],
     ['horaFim', { horaFim: '24:00' }],
     ['cargaHorariaMinutos', { cargaHorariaMinutos: 0 }],
@@ -254,6 +253,36 @@ describe('Atividades do projeto (e2e)', () => {
     expect(details.errors?.some((message) => message.startsWith(campo))).toBe(true);
     expect(await prisma.atividade.count()).toBe(0);
     expect(await prisma.atividadeMeta.count()).toBe(0);
+  });
+
+  it('cadastra atividade sem horario e a leitura devolve o horario nulo', async () => {
+    const res = await post({
+      ...valid(),
+      horaInicio: undefined,
+      horaFim: undefined,
+    }).expect(201);
+    expect(res.body).toMatchObject({ horaInicio: null, horaFim: null, cargaHorariaMinutos: null });
+
+    const lida = await as(Perfil.NUCLEO_PEDAGOGICO)
+      .get(`/v1/activities/${(res.body as ActivityBody).id}`)
+      .expect(200);
+    expect(lida.body).toMatchObject({ horaInicio: null, horaFim: null, cargaHorariaMinutos: null });
+
+    const soFim = await post({ ...valid(), horaInicio: null }).expect(400);
+    expect((soFim.body as ErrorBody).code).toBe('SCHEDULE_INCOMPLETE');
+  });
+
+  it('remove o horario na edicao, limpando a carga horaria', async () => {
+    const atividade = await created({ cargaHorariaMinutos: 420 });
+    const editada = await as(Perfil.NUCLEO_PEDAGOGICO)
+      .patch(`/v1/activities/${atividade.id}`, { versao: 1, horaInicio: null, horaFim: null })
+      .expect(200);
+    expect(editada.body).toMatchObject({
+      versao: 2,
+      horaInicio: null,
+      horaFim: null,
+      cargaHorariaMinutos: null,
+    });
   });
 
   it('aceita carga horaria menor que o intervalo e recusa a maior ou fim antes do inicio', async () => {
